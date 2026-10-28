@@ -1,0 +1,36 @@
+# Local dependencies
+node_modules/
+.pnp.*
+
+# Next.js, TypeScript, and test output
+.next/
+out/
+build/
+dist/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+next-env.d.ts
+
+# Environment files and credentials
+.env*
+*.pem
+*.key
+*.p12
+*.pfx
+.npmrc
+.aws/
+credentials.json
+service-account*.json
+
+# Supabase local state (keep migrations and configuration tracked)
+supabase/.temp/
+supabase/.branches/
+
+# Vercel local state
+.vercel/
+
+# Logs and OS metadata
+*.log
+.DS_Store

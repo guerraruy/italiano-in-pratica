@@ -1,0 +1,411 @@
+# Italiano in Pratica — Implementation plan
+
+## 1. Project overview
+
+Build a small Italian grammar practice application: visitors select a published quiz edition, practice without registration, and receive reliable corrections after submission. Administrators import and correct content without redeployment. Verified, manually approved learners may save private results across devices.
+
+`SPEC.md` defines product requirements; `AGENTS.md` defines development rules. This plan covers the complete specified MVP, not its deferred features. Approval of this document does not authorize starting every task, provisioning services, paid usage, commits, pushes, or deployment. Execute only the task explicitly authorized next.
+
+Baseline inspected: only `SPEC.md` and `AGENTS.md`; no application, package manager configuration, tests, database, or Git repository exists. All commands below are proposed future validation commands, not executed checks or evidence that tooling exists.
+
+## 2. Guiding principles
+
+- Prioritize study, a short catalog-to-practice journey, and mobile usability over architectural sophistication.
+- Use Italian (`it-IT`) for every application string, quiz content, error, accessibility label, and configurable email. Use the official name and tagline from the specification. Technical documentation/code may be English.
+- Use one Next.js App Router/React application, strict TypeScript, Tailwind CSS, Supabase Auth/PostgreSQL, Zod, and Vercel. Prefer Server Components for reads and Client Components only for interaction; use Server Actions or Route Handlers for trusted writes/grading.
+- Separate rendering, quiz logic, persistence, and authorization. Proposed directories: `app/`, `components/`, `features/quiz/`, `features/admin/`, `lib/supabase/`, `lib/validation/`. Use local React state; no extra backend, monorepo, generalized CMS, or speculative abstractions.
+- Validate every write on the server. Keep private keys/explanations out of public question data, browser bundles, HTML, and RSC/API payloads until completed-test grading. Authorized admin preview is a separate protected path.
+- Preserve independent editions, immutable published revisions, and historical grades. Publish explicitly; never silently overwrite content or regrade history.
+- Introduce focused tests with each feature, not only during hardening. Keep CI to the same useful checks developers run locally.
+
+### Validation command contract
+
+Task 1.1 establishes npm with a lockfile unless a different package manager is explicitly chosen before bootstrap. Task 1.2 establishes these scripts; selectors are planned suite names to create in the owning tasks:
+
+| Command | Purpose |
+|---|---|
+| `npm run lint` | Source linting using the installed supported toolchain |
+| `npm run typecheck` | Strict TypeScript check |
+| `npm run build` | Production build and server/client boundary verification |
+| `npm run test:unit -- <suite>` | Vitest / React Testing Library targeted tests |
+| `npm run test:integration -- <suite>` | Vitest integration tests against an isolated local Supabase database |
+| `npm run test:e2e -- <suite>` | Playwright selected complete flows |
+| `supabase db reset --local` | Rebuild disposable local schema and fixtures; never target production |
+
+Run lint/typecheck for changed source and the targeted tests named below; build for framework/server-client changes and milestone gates. Use `npm ci` for reproducible later validation after dependencies exist. No command here authorizes installation now. Local Supabase tooling/runtime prerequisites must be documented when introduced; never silently replace local tests with production tests. CI should not require production secrets or a hosted project.
+
+## 3. Milestone summary
+
+| Milestone | Outcome | Tasks |
+|---|---|---:|
+| M1 — Foundation | Italian mobile shell, test harness, validated content contract, database and security base | 5 |
+| M2 — Public practice | Complete guest study flow against local published fixtures | 6 |
+| M3 — Quiz administration | Secure import, editing, editions, publication, and correction history | 6 |
+| M4 — Optional accounts | Verification/approval, private attempt persistence and history | 4 |
+| M5 — Production readiness | Abuse/privacy controls, security and usability evidence, release preparation | 5 |
+| **Total** | **Complete MVP; all tasks initially Not started** | **26** |
+
+M2 uses development-only validated fixtures so public practice can be reviewed before the content administration UI exists. Fixtures are not a permanent content-management mechanism or production content approval.
+
+## 4. Detailed implementation tasks
+
+### M1 — Foundation
+
+#### 1.1 — Bootstrap the application
+
+- **Objective/scope:** Initialize the single Next.js App Router application with React, strict TypeScript, Tailwind, focused directories, and environment-variable boundaries. Choose supported versions at execution time.
+- **Dependencies:** Approved plan and explicit task authorization.
+- **References:** FR-12, FR-13; AC-09, AC-16 (foundation).
+- **Deliverables:** Minimal runnable shell, lockfile, lint/typecheck/build scripts, ignored local secrets, documented environment template without credentials.
+- **Acceptance:** Local development and production build work; browser-safe Supabase configuration is distinguished from server-only secrets; no unnecessary libraries or services.
+- **Validation:** `npm run lint`, `npm run typecheck`, `npm run build`; inspect built client assets for secret placeholders/server-only modules.
+- **Status:** Not started.
+
+#### 1.2 — Italian mobile shell and essential test harness
+
+- **Objective/scope:** Add the Italian app shell, central strings, semantic navigation, loading/error/empty states, and minimal Vitest/RTL/Playwright plus integration-test configuration. Add a small CI workflow only when a Git remote/CI provider is authorized; document the same local checks meanwhile.
+- **Dependencies:** 1.1.
+- **References:** FR-13; AC-15, AC-16.
+- **Deliverables:** Reusable accessible controls, responsive layout, test scripts from Section 2, isolated test environment setup, shell smoke tests.
+- **Acceptance:** Correct branding and `lang="it"`; no English user-facing fallback; legible controls at 360px/390px/768px/desktop, keyboard focus, roughly 44px touch targets and 16px input text where feasible.
+- **Validation:** `npm run test:unit -- shell`; `npm run test:e2e -- shell`; inspect these widths plus reduced-motion mode and error announcements. Infrastructure tests remain minimal.
+- **Status:** Not started.
+
+#### 1.3 — Formal JSON contract and dataset validation
+
+- **Objective/scope:** Write `QUIZ_SCHEMA.md` and versioned Zod schemas matching SPEC Section 6. Distinguish public question projections from protected answer/explanation models. Define validation for drafts versus publishable complete sets.
+- **Dependencies:** 1.1; resolve the contract questions in Section 8 that affect validation.
+- **References:** FR-02, FR-03, FR-07, FR-12; AC-05, AC-06, AC-09, AC-17.
+- **Deliverables:** Documented version 1 contract, server validator, Italian path-based errors, configurable size/question limits, valid/invalid synthetic Italian fixtures.
+- **Acceptance:** Reject unsupported versions/types, duplicate question/option IDs, invalid keys/references/filter values and malformed content. Validate exactly one of six conjugation persons for each declared complete verb–tense combination; warn on partial drafts and block invalid complete publication. Fixtures cover four pronoun categories × eight variants and support a synthetic 50-verb dataset without claiming it is the official content.
+- **Validation:** `npm run test:unit -- import-schema`; test malformed/oversized JSON, the specification's incomplete sample, duplicate/missing persons, invalid options, safe plain-text rendering inputs, and complete 6/32-question fixtures.
+- **Status:** Not started.
+
+#### 1.4 — Minimal schema, Supabase clients, and local fixtures
+
+- **Objective/scope:** Add repository SQL migrations and isolated local Supabase setup. Keep browser and server clients separate; use JSONB for validated option/metadata payloads where simpler.
+- **Dependencies:** 1.1, 1.3; explicit authorization for any needed local tooling, never implicit hosted provisioning.
+- **References:** FR-06, FR-08, FR-09, FR-10, FR-11, FR-12; AC-02, AC-04, AC-09, AC-14 (foundation).
+- **Deliverables:** `profiles`, `quizzes`, `quiz_editions`, `edition_revisions`, `revision_questions`, `revision_answer_keys`, `attempts`, `attempt_answers`, `account_approval_events`; migration-backed constraints/indexes; local seed/reset instructions. Store import origin/fingerprint in revision audit metadata unless a separate table is justified.
+- **Acceptance:** Profiles map 1:1 to Auth users; edition numbers are unique per quiz, revisions per edition, and question IDs per revision. Active revision belongs to its edition; attempts/answers reference their exact content. Published snapshots including keys cannot be mutated. Seeds include two editions of 30/40 items, drafts, private keys, and synthetic role/status identities; none provision a production admin.
+- **Validation:** `supabase db reset --local`; `npm run test:integration -- schema`; verify uniqueness, foreign keys, published immutability, reset reproducibility, and private/public storage separation.
+- **Status:** Not started.
+
+#### 1.5 — Authorization and RLS groundwork
+
+- **Objective/scope:** Establish server session/role helpers and restrictive RLS for all tables, with public published-content reads and narrowly scoped trusted grading/admin access.
+- **Dependencies:** 1.4.
+- **References:** FR-09, FR-10, FR-11, FR-12; AC-09, AC-11, AC-12, AC-14.
+- **Deliverables:** Policies, server-only privileged client if justified, out-of-band admin provisioning procedure, role/status integration fixtures and tests. Ordinary profile creation must not accept privileged fields.
+- **Acceptance:** Guests see only published public fields. Students cannot discover drafts/keys or other users' data; own private access requires approval. Only verified users can be approved. Client writes cannot elevate role/status, forge scores, or edit published content. Auth state messages may use a safe server projection without granting pending users access to protected profile/history tables.
+- **Validation:** `npm run test:integration -- rls-foundation`; exercise direct anonymous/authenticated queries and forged writes for every role/status, not just UI guards. Check views/RPCs do not bypass intended policies.
+- **Status:** Not started.
+
+### M2 — Public practice
+
+#### 2.1 — Public catalog and edition overview
+
+- **Objective/scope:** Build Server Component catalog/detail screens with topic/level/category filtering and explicit edition selection.
+- **Dependencies:** 1.2, 1.4, 1.5.
+- **References:** FR-01, FR-06, FR-13; AC-01, AC-02, AC-15, AC-16.
+- **Deliverables:** Published-content queries, Italian catalog/overview, selected edition title, useful empty/error states.
+- **Acceptance:** No login required; the 30- and 40-question editions remain separately selectable; unpublished/draft/archived content is absent from new public selection. Avoid extra dashboard steps.
+- **Validation:** `npm run test:integration -- catalog`; `npm run test:e2e -- catalog`; check direct URLs and filtered empty states at planned widths.
+- **Status:** Not started.
+
+#### 2.2 — Pure selection, shuffle, normalization, and scoring logic
+
+- **Objective/scope:** Implement small testable quiz functions independent of rendering/persistence; keep protected scoring inputs in server-only composition.
+- **Dependencies:** 1.3.
+- **References:** FR-02, FR-03, FR-04, FR-05; AC-05, AC-06, AC-07, AC-10.
+- **Deliverables:** Filter/selection functions, injectable-random-source shuffle, typed-answer normalizer and deterministic scoring functions.
+- **Acceptance:** Filter before shuffle; no unselected category/tense leakage; zero selections cannot start. Complete conjugation is exactly `io`, `tu`, `lui/lei`, `noi`, `voi`, `loro`. Pronouns use `io`, `tu`, `lui`, `lei`, `noi`, `voi`, `loro (maschile)`, `loro (femminile)` in each category. Shuffle options by stable IDs; avoid immediately repeated order when possible. Trim/collapse whitespace and compare case-insensitively in Italian without ignoring accents/apostrophes; accept only enumerated variants. Score correct/total × 100 without weighting.
+- **Validation:** `npm run test:unit -- quiz-logic`; deterministic seeded tests for 0/1/many items, permutations and no mutation; 6/32-person cases, all supported question types, accent/apostrophe/gender cases, and percentage boundaries. No statistical/flaky randomness assertions.
+- **Status:** Not started.
+
+#### 2.3 — Trusted attempt start and public question delivery
+
+- **Objective/scope:** Start guest attempts on the server, fixing edition/revision, selected questions, and order without sending keys. Use a short-lived signed attempt envelope bound to an anonymous session as the proposed minimal no-guest-history design.
+- **Dependencies:** 1.5, 2.1, 2.2; confirm in-flight attempt policy in Section 8.
+- **References:** FR-01, FR-03, FR-04, FR-12; AC-01, AC-05, AC-06, AC-09.
+- **Deliverables:** Validated start endpoint/action, explicit public DTO, server-only signing/verification, documented expiration policy.
+- **Acceptance:** Only selectable published content can start; the browser cannot replace revision/question IDs/order or request hidden keys. Reject empty/invalid complete selections. Signed envelope contains no answers or revealing explanations; historical pinned revision remains valid according to the documented policy.
+- **Validation:** `npm run test:integration -- attempt-start`; test forged/expired envelopes, missing/extra question IDs, unpublished IDs, six-person selection, and public response projections. `npm run build` to inspect the server/client boundary.
+- **Status:** Not started.
+
+#### 2.4 — Server submission and final grading
+
+- **Objective/scope:** Validate a completed submission against its trusted attempt, fetch the pinned private keys, grade on the server, and return correction details only now.
+- **Dependencies:** 2.2, 2.3.
+- **References:** FR-04, FR-05, FR-12; AC-08, AC-09, AC-10.
+- **Deliverables:** Submission schema/handler and authoritative result DTO; no guest history persistence requirement.
+- **Acceptance:** Validate all selected items and reject incomplete/duplicate/foreign responses. Ignore/reject client scores, correctness flags, user IDs, and revision substitutions. Use the original immutable revision even after a correction publishes. Trusted server score determines later persistence.
+- **Validation:** `npm run test:integration -- grading`; test valid multiple-choice/text answers, incomplete/tampered submissions, pinned-revision grading, provider failure translation, and no correction exposure before successful submission.
+- **Status:** Not started.
+
+#### 2.5 — Mobile question interaction
+
+- **Objective/scope:** Render both question types with local React answer state, visible progression, filters before start, and deliberate final submission.
+- **Dependencies:** 1.2, 2.3, 2.4.
+- **References:** FR-02, FR-03, FR-13; AC-01, AC-05, AC-06, AC-08, AC-15, AC-16.
+- **Deliverables:** Shared question components, attempt screen, Italian validation and empty/incomplete selection warnings.
+- **Acceptance:** One question at a time or compact readable progression; large controls, mobile keyboards, back/next navigation preserve answers. Enter cannot accidentally submit an incomplete test; reasonable navigation-loss warning. No per-answer corrections or explanation preloading. Incomplete conjugation content cannot be presented as a complete test.
+- **Validation:** `npm run test:unit -- question-controls`; `npm run test:e2e -- practice`; exercise both types, keyboard use, answer preservation, zero results, and 360px/390px/768px/desktop.
+- **Status:** Not started.
+
+#### 2.6 — Results, retry, and guest journey proof
+
+- **Objective/scope:** Show final score, attempted count, percentage, learner/correct responses and explanations; start a fresh shuffled retry.
+- **Dependencies:** 2.5.
+- **References:** FR-01, FR-04, FR-05, FR-13; AC-01, AC-07, AC-08, AC-15, AC-16.
+- **Deliverables:** Italian results/retry screens and complete guest flow E2E tests.
+- **Acceptance:** Guest completes either question type without signup; corrections appear only after submission. Retry keeps the selected edition/filters but resets answers and creates a new attempt; choose a different order when possible. Results are accessible on small screens.
+- **Validation:** `npm run test:e2e -- guest-journey`; `npm run test:unit -- results`; controlled randomness verifies retry freshness/permutation without assuming infinite unique sequences.
+- **Status:** Not started.
+
+### M3 — Quiz administration
+
+#### 3.1 — Secure admin sign-in and dashboard
+
+- **Objective/scope:** Add Supabase email/password sign-in/session handling and protected Italian admin navigation. Reuse this auth foundation for later learner signup.
+- **Dependencies:** 1.2, 1.5.
+- **References:** FR-07, FR-08, FR-11, FR-12, FR-13; AC-14, AC-15, AC-16.
+- **Deliverables:** Login/logout, admin dashboard/list, server guards on every admin read/write, local out-of-band admin test identity.
+- **Acceptance:** Only provisioned admins access admin content/keys. Direct endpoint requests are protected; no user-editable admin flag. Failed/expired login and provider errors appear in Italian without secrets.
+- **Validation:** `npm run test:integration -- admin-auth`; `npm run test:e2e -- admin-auth`; guest/student denial, forged role claims, logout and stale sessions.
+- **Status:** Not started.
+
+#### 3.2 — JSON import into drafts and protected preview
+
+- **Objective/scope:** Support upload or paste, authoritative validation, explicit new-edition versus existing-edition revision action, and protected draft preview.
+- **Dependencies:** 1.3, 1.4, 3.1, 2.5.
+- **References:** FR-07, FR-12, FR-13; AC-03, AC-09, AC-17.
+- **Deliverables:** Italian import/report UI, transactional draft persistence, provenance/fingerprint, shared-renderer admin preview including protected keys.
+- **Acceptance:** No silent identifier collision/overwrite; invalid structure cannot persist as valid content. Incomplete drafts clearly warn and cannot publish as complete. Configured payload limits are enforced server-side; imported HTML/scripts stay plain text. Preview is never publicly cacheable or accessible.
+- **Validation:** `npm run test:integration -- import`; `npm run test:e2e -- import-preview`; malformed/oversized imports, duplicate edition action, precise error paths, partial drafts, unauthorized preview and script-like content.
+- **Status:** Not started.
+
+#### 3.3 — Visual draft editor
+
+- **Objective/scope:** Edit prompts, choices/keys, accepted answers, explanations, metadata and filters in focused forms; add/remove questions without source changes.
+- **Dependencies:** 3.2.
+- **References:** FR-07, FR-08, FR-13; AC-03, AC-15, AC-16, AC-17.
+- **Deliverables:** Italian editor with stable IDs, server validation, draft save and refreshed preview.
+- **Acceptance:** Both formats are editable on mobile; invalid references/empty answers show field errors. Save affects drafts only, and edits cannot mutate published snapshots. Prevent accidental concurrent draft overwrites with a simple version/timestamp check.
+- **Validation:** `npm run test:unit -- editor`; `npm run test:integration -- draft-edit`; `npm run test:e2e -- editor`; edit each supported field, invalid saves, stale save conflict, and narrow-screen controls.
+- **Status:** Not started.
+
+#### 3.4 — Explicit publication and independent editions
+
+- **Objective/scope:** Final-validate and publish drafts atomically, updating only the chosen edition's active revision and making public reads fresh without redeployment.
+- **Dependencies:** 3.3, 2.1.
+- **References:** FR-06, FR-07, FR-12; AC-02, AC-03, AC-17, AC-18.
+- **Deliverables:** Publish action, revision audit actor/timestamp, cache invalidation/read strategy, publication tests.
+- **Acceptance:** Two editions with 30/40 items remain separately playable. Failed validation leaves live content unchanged; incomplete advertised six-person sets cannot publish. Concurrent publication cannot create duplicate revision numbers or a partial public snapshot.
+- **Validation:** `npm run test:integration -- publication`; `npm run test:e2e -- publish-editions`; import/edit/publish in a running app then discover/play both editions without restarting/rebuilding it; test invalid and concurrent publish.
+- **Status:** Not started.
+
+#### 3.5 — Published corrections and revision history
+
+- **Objective/scope:** Create a draft from a published revision, correct it, explicitly republish, and inspect basic revision history.
+- **Dependencies:** 3.4, 2.4.
+- **References:** FR-08, FR-12; AC-04, AC-08, AC-18.
+- **Deliverables:** Correction workflow, immutable history list/detail, regression tests for pinned attempts; stored-history verification completed in 4.3.
+- **Acceptance:** Draft edits leave live content unchanged. New attempts use the corrected revision; already started attempts retain their pinned revision under the agreed policy. Old published questions/keys/audit remain inspectable only by authorized admins. No automatic grade recalculation or rollback engine.
+- **Validation:** `npm run test:integration -- revisions`; `npm run test:e2e -- corrections`; begin an attempt, publish a changed key, submit against the original revision, and verify a new attempt receives the new revision without a deployment.
+- **Status:** Not started.
+
+#### 3.6 — Copy, unpublish, and archive editions
+
+- **Objective/scope:** Copy an edition into a new independently numbered edition draft; add/remove questions; provide explicit unpublish/archive controls.
+- **Dependencies:** 3.5.
+- **References:** FR-06, FR-08, FR-12; AC-02, AC-04, AC-18.
+- **Deliverables:** Italian edition lifecycle controls and server operations with minimal audit metadata.
+- **Acceptance:** Copy never mutates its source; edition numbers stay unique. Unpublish/archive hides content from new public starts without deleting revision/history records. Other editions stay playable; existing attempts/history follow the documented visibility policy.
+- **Validation:** `npm run test:integration -- edition-lifecycle`; `npm run test:e2e -- edition-lifecycle`; verify direct public URLs, source independence, numbering collision, and preserved references after archive.
+- **Status:** Not started.
+
+### M4 — Optional accounts
+
+#### 4.1 — Registration and verified learner sessions
+
+- **Objective/scope:** Extend auth with optional registration, email verification/callback, Italian pending/rejected/suspended states, and learner session handling.
+- **Dependencies:** 3.1, 1.5, 2.6.
+- **References:** FR-09, FR-12, FR-13; AC-11, AC-12, AC-15, AC-16.
+- **Deliverables:** Signup/verification/status pages and configurable Italian Auth email templates; safe status projection from server.
+- **Acceptance:** New accounts start pending with no private-history privilege; approval requires verified email. Unverified/pending/rejected/suspended people can still practice publicly. Callback/redirect handling rejects unsafe destinations and errors are Italian.
+- **Validation:** `npm run test:integration -- learner-auth`; `npm run test:e2e -- registration`; use isolated local email capture/test verification rather than live user emails; cover verification failures, all account states and guest continuation.
+- **Status:** Not started.
+
+#### 4.2 — Account approval administration
+
+- **Objective/scope:** Add pending queue and approve/reject/suspend/reactivate actions with server verification and audit.
+- **Dependencies:** 4.1.
+- **References:** FR-09, FR-11, FR-12, FR-13; AC-11, AC-12, AC-14, AC-15, AC-16.
+- **Deliverables:** Italian mobile-usable approval UI, constrained status transitions, actor/timestamp events.
+- **Acceptance:** Only admins act; unverified accounts cannot be approved. Ordinary student operations cannot demote/suspend admins. Status changes take effect on the next protected request, including existing sessions; public practice remains available unless abuse-limited.
+- **Validation:** `npm run test:integration -- account-approval`; `npm run test:e2e -- account-approval`; forged actor/status, non-admin calls, duplicate/concurrent action, suspension of an active session, and audit accuracy.
+- **Status:** Not started.
+
+#### 4.3 — Persist authoritative learner attempts and answers
+
+- **Objective/scope:** Atomically save completed attempts/item results for approved learners, deriving identity from the session and score from trusted grading.
+- **Dependencies:** 4.2, 2.4, 3.5.
+- **References:** FR-04, FR-08, FR-10, FR-12; AC-04, AC-10, AC-12, AC-14.
+- **Deliverables:** Persistence integration, idempotent submission handling, own-data RLS regression tests.
+- **Acceptance:** Pending/rejected/suspended users cannot read/write protected history; their guest practice still works. Retries are separate attempts; repeated network delivery of one submission does not duplicate records. Store original revision and per-item answers/results without recalculating old grades after corrections. Do not backfill guest history implicitly.
+- **Validation:** `npm run test:integration -- saved-attempts`; manipulate score/account/revision, repeat submission, simulate failure between attempt/answers, suspend before submit, and correct content after a stored attempt. Verify old grade and original item data remain intact.
+- **Status:** Not started.
+
+#### 4.4 — Personal history and basic progress
+
+- **Objective/scope:** Read-only private history, original attempt detail, and simple performance by quiz; support the same approved account on multiple devices.
+- **Dependencies:** 4.3.
+- **References:** FR-10, FR-12, FR-13; AC-04, AC-12, AC-13, AC-14, AC-15, AC-16.
+- **Deliverables:** Italian history/progress pages and authorized original-revision result retrieval.
+- **Acceptance:** Only the owner sees saved results; a second browser session sees the same completed attempts. Historical detail uses the original revision/results even after correction/archive. No advanced analytics, rankings, or synchronization of unfinished attempts.
+- **Validation:** `npm run test:integration -- history`; `npm run test:e2e -- history`; two isolated browser contexts for the same approved user, another user's direct IDs, revoked approval, empty history, archived edition and narrow screens.
+- **Status:** Not started.
+
+### M5 — Production readiness
+
+#### 5.1 — Abuse limits and operational error handling
+
+- **Objective/scope:** Add basic per-IP/session limits for signup, anonymous grading, and sensitive writes; bounded requests and safe Italian failures. Reuse PostgreSQL/available platform controls instead of adding a service by default.
+- **Dependencies:** 3.6, 4.2; settle multi-instance limiter details before public release.
+- **References:** FR-04, FR-09, FR-12, FR-13; AC-09, AC-12, AC-16.
+- **Deliverables:** Documented thresholds/windows, cleanup rules and trusted IP handling; practical signup bot challenge if justified, safe logs and error responses.
+- **Acceptance:** Limits work across Vercel instances; no memory-only production limiter or per-question CAPTCHA. No secrets, answer keys or unnecessary learner responses in logs; retries/provider outages fail clearly without corrupting state.
+- **Validation:** `npm run test:integration -- abuse-controls`; `npm run test:e2e -- error-states`; test threshold/reset, forged IP headers, session changes, unauthorized writes and Italian outage feedback. Bot challenges, if used, use test configuration.
+- **Status:** Not started.
+
+#### 5.2 — Privacy, retention, and account erasure
+
+- **Objective/scope:** Document minimal collected data/purposes and retention; provide Italian privacy information and a usable account deletion/erasure workflow.
+- **Dependencies:** 4.4; obtain owner decisions on retention and privacy text.
+- **References:** FR-10, FR-12, FR-13; AC-12, AC-14, AC-16; SPEC Section 8.
+- **Deliverables:** Privacy/help UI, documented retention schedule, authenticated erasure workflow/runbook, appropriate cascade/anonymization behavior for audit records.
+- **Acceptance:** No public email exposure or default marketing/tracking. Erasure removes private learner data and Auth identity as defined without breaking published content/audit integrity; required exceptions are explicit. Do not present implementation checks as legal certification.
+- **Validation:** `npm run test:integration -- privacy-erasure`; `npm run test:e2e -- privacy`; prove ownership checks, removal of attempts/answers/profile, session revocation and no collateral deletion of another user's data/content.
+- **Status:** Not started.
+
+#### 5.3 — Full security and historical-integrity regression
+
+- **Objective/scope:** Consolidate security evidence across actual routes, RLS, bundles, and content/account lifecycles; fix only discovered gaps.
+- **Dependencies:** 3.6, 4.4, 5.1, 5.2.
+- **References:** FR-04, FR-06, FR-08, FR-09, FR-10, FR-11, FR-12; AC-04, AC-08, AC-09, AC-10, AC-11, AC-12, AC-13, AC-14.
+- **Deliverables:** Final role/status access matrix results and security regression evidence.
+- **Acceptance:** Direct database/API attacks cannot read keys/drafts, cross-user records or admin data; tampered identities/scores never persist. Inspect actual initial HTML, RSC responses, network traffic, public queries and built client chunks using unique private-key/explanation fixture markers (ordinary visible choice text may also be a correct answer). No secret credentials in browser artifacts. Private caches do not leak across sessions.
+- **Validation:** `npm run test:integration -- security`; `npm run test:e2e -- security`; `npm run build` plus client-artifact inspection. Repeat pinned/stored-revision correction, suspension, cross-user and forged-submit cases against the complete system.
+- **Status:** Not started.
+
+#### 5.4 — Complete-flow mobile, accessibility, and Italian audit
+
+- **Objective/scope:** Verify guest, admin, registration/approval and saved-history journeys end to end with representative datasets and failure states.
+- **Dependencies:** 5.3.
+- **References:** FR-01 through FR-13; AC-01 through AC-18 (release regression).
+- **Deliverables:** Playwright journey coverage, viewport evidence, manual accessibility/language review and focused fixes.
+- **Acceptance:** Key flows work at 360px, 390px, 768px and a recorded desktop width (proposed 1280px), without overflow/clipped controls. Check touch size, 16px inputs, keyboard/Enter/focus, labels/headings, screen-reader error/results announcements, contrast and reduced motion aiming at WCAG 2.2 AA. Inspect admin errors, configurable emails, metadata and accessibility strings for Italian; a string search alone is insufficient. Official dataset checks remain blocked until content is supplied, not silently replaced by synthetic proof.
+- **Validation:** `npm run test:e2e -- journeys`; run all viewport projects; manual keyboard/screen-reader, contrast and Italian review. Reconfirm six conjugation items, 32 pronoun items, 30/40 editions, retry, correction timing, and no-redeploy import/correction workflows.
+- **Status:** Not started.
+
+#### 5.5 — Production configuration and deployment preparation
+
+- **Objective/scope:** Prepare release instructions/configuration for Vercel and one Supabase project, without provisioning or deploying unless separately authorized.
+- **Dependencies:** 5.4 and all milestone gates passed; explicit external-operation approval for any hosted verification.
+- **References:** FR-01, FR-07, FR-09, FR-12, FR-13; AC-01, AC-03, AC-09, AC-11, AC-16, AC-18.
+- **Deliverables:** Environment inventory, migration/release runbook, Auth redirect/email configuration checklist, secure admin bootstrap, cache/rate-limit settings, backup/restore and application rollback procedure, release evidence and outstanding blockers.
+- **Acceptance:** Local/production secrets are separated; no automatic production deployment. Clean build/tests are reproducible; release instructions preserve published data and historical grades. Hosted email, redirect, RLS and guest smoke checks have an owner and require authorized infrastructure. If no deployment is authorized, record hosted verification as pending and do not claim the application is live or fully production-verified.
+- **Validation:** `npm run lint`, `npm run typecheck`, `npm run test:unit`, `supabase db reset --local`, `npm run test:integration`, `npm run build`, `npm run test:e2e`; review runbook and environment names without printing secrets. Only after separate authorization, execute hosted smoke checks and record actual results.
+- **Status:** Not started.
+
+## 5. Dependencies and execution order
+
+Default order: **1.1 → 1.2 → 1.3 → 1.4 → 1.5 → 2.1 → 2.2 → 2.3 → 2.4 → 2.5 → 2.6 → 3.1–3.6 → 4.1–4.4 → 5.1–5.5**. Each arrow describes sequencing, not permission to continue automatically. Individual task dependency lists are authoritative if reordering is approved.
+
+- Contract validation precedes database fixtures and import; authorization precedes any public database access or admin endpoint.
+- M2 completes against isolated fixture data; it does not depend on the admin import UI or optional learner registration.
+- Admin login precedes learner signup so content administration can be delivered first; both share Supabase session helpers.
+- Historical persistence follows trusted grading and revision publication; verify stored-history invariants when M4 adds saved results.
+- No publicly exposed preview/release before basic abuse controls. M1–M4 gates are local review gates, not production launch authorization.
+- Service creation, paid calls, Git initialization/remote setup, commits/pushes and deployment require explicit authorization when relevant. A local environment prerequisite failure is a blocker to report, not permission to use a hosted database.
+
+## 6. Requirements traceability matrix
+
+Implementation tasks include their own focused tests. The validation column identifies the primary proof, with final security/usability regression in 5.3/5.4. All references below are identifiers from `SPEC.md`; none are new product requirements.
+
+| Requirement | Implementing tasks | Primary validating tasks / method |
+|---|---|---|
+| FR-01 | 2.1, 2.3, 2.5, 2.6 | 2.6 guest journey; 5.4 E2E |
+| FR-02 | 1.3, 2.2, 2.5 | 2.2 logic; 2.5 component/mobile E2E |
+| FR-03 | 1.3, 2.1, 2.2, 2.3 | 2.2 selection/permutations; 2.3 integration |
+| FR-04 | 2.2, 2.4, 2.6 | 2.4 tampering/correction tests; 5.3 security |
+| FR-05 | 2.2, 2.6 | 2.6 results/retry tests |
+| FR-06 | 1.4, 2.1, 3.4, 3.6 | 3.4 30/40 edition E2E; 3.6 copy/archive |
+| FR-07 | 1.3, 3.2, 3.3, 3.4 | 3.2 import errors; 3.4 no-redeploy E2E |
+| FR-08 | 1.4, 3.3, 3.5, 3.6, 4.3 | 3.5 revision tests; 4.3 old saved grades |
+| FR-09 | 1.5, 4.1, 4.2 | 4.1 verification; 4.2 approval tests |
+| FR-10 | 4.3, 4.4 | 4.3 persistence; 4.4 two-session history |
+| FR-11 | 1.5, 4.2 | 4.2 transitions/audit; 5.3 revoked access |
+| FR-12 | 1.4, 1.5, 2.3, 2.4, 3.1, 4.3, 5.1, 5.2 | 1.5 RLS; 5.3 full access/payload audit |
+| FR-13 | 1.2, 2.5, 2.6, 3.1–3.3, 4.1, 4.2, 4.4 | 5.4 Italian/accessibility/viewport review |
+| AC-01 | 2.1, 2.3–2.6 | 2.6 guest browse-to-results E2E |
+| AC-02 | 1.4, 2.1, 3.4, 3.6 | 3.4 simultaneously play 30/40 editions |
+| AC-03 | 3.2–3.4 | 3.4 import → preview → edit → publish E2E |
+| AC-04 | 1.4, 3.5, 4.3, 4.4 | 3.5 pinned attempt; 4.3 original saved grade |
+| AC-05 | 1.3, 2.2, 2.3, 2.5 | 1.3 completeness; 2.2 exact six; 5.4 E2E |
+| AC-06 | 1.3, 2.2, 2.5 | 2.2 32 items/eight per selected category; 5.4 |
+| AC-07 | 2.2, 2.6 | 2.2 seeded permutations; 2.6 fresh retry E2E |
+| AC-08 | 2.4–2.6 | 2.4 incomplete-submit denial; 2.6 correction timing |
+| AC-09 | 1.3–1.5, 2.3, 2.4, 3.1 | 5.3 HTML/RSC/API/database/bundle inspection |
+| AC-10 | 2.2, 2.4, 4.3 | 2.4 forged score; 4.3 stored server result |
+| AC-11 | 1.5, 4.1, 4.2 | 4.1 unverified/pending cases; 4.2 approval |
+| AC-12 | 1.5, 4.1–4.4 | 4.2/4.3 revoked private access plus guest E2E |
+| AC-13 | 4.3, 4.4 | 4.4 same account in isolated browser contexts |
+| AC-14 | 1.5, 3.1, 4.2–4.4 | 5.3 direct cross-user/admin RLS/API attacks |
+| AC-15 | 1.2, 2.1, 2.5, 2.6, 3.1–3.3, 4.1, 4.2, 4.4 | 5.4 all named flows at 360px/390px plus wider sizes |
+| AC-16 | 1.2 and every UI task | 5.4 language audit including errors/admin/aria/email |
+| AC-17 | 1.3, 3.2–3.4 | 3.2 path errors; 3.4 invalid publication blocked |
+| AC-18 | 3.4–3.6 | 3.4/3.5 running-app import/correction with no rebuild |
+
+No FR or AC is deferred from the MVP. Official content verification and hosted environment checks may remain blocked pending inputs/authorization; this is not a waiver of coverage. Deferred features are listed in Section 8.
+
+## 7. Milestone acceptance gates
+
+| Gate | Objective evidence required |
+|---|---|
+| M1 | All 1.x tasks complete; lint/typecheck/build, shell/schema tests, local reset and RLS-foundation integration pass. Public/private data boundaries and pending-account behavior demonstrated. |
+| M2 | All 2.x tasks complete; guest plays both formats and both fixture editions without login; exact-six and 32-item selection, retry, final-only grading, payload separation and mobile E2E pass. Review a working local study flow. |
+| M3 | All 3.x tasks complete; admin imports/edits/publishes new independent editions without rebuild, invalid publication fails, corrections preserve old snapshots/pinned attempts, copy/unpublish/archive and unauthorized access tests pass. |
+| M4 | All 4.x tasks complete; verified approval flow, rejection/suspension restrictions, atomic authoritative storage, original historical results, cross-user isolation and cross-session history pass. |
+| M5 | All 5.x code/documentation work complete; full local validation and language/accessibility/security reviews recorded; no unexplained failures. Official dataset verification and authorized hosted smoke checks must pass before declaring full production acceptance. Without hosted authorization, mark release preparation complete but hosted verification/launch pending. |
+
+Each gate records exact commands, environment/fixture version, results and manual observations. A passing local gate never implies deployment approval. Fix failures in the authorized task or report the next required task; do not silently widen scope.
+
+## 8. Risks, assumptions, and unresolved decisions
+
+No direct conflict between `SPEC.md` and `AGENTS.md` was found. The documents leave the following choices open; proposed defaults below are planning assumptions, not changes to requirements.
+
+| Issue | Proposed approach / decision needed | Resolve by |
+|---|---|---|
+| Official exercise content is absent: four pronoun category names, intended 50 verbs, tense coverage and original question sets are not enumerated. | Obtain owner-supplied/reviewed content. Synthetic Italian fixtures prove engine behavior only; record official dataset acceptance separately. Do not invent category names as authoritative. | Contract examples in 1.3; final content verification before M5 acceptance |
+| JSON exposes `shuffleQuestions`, but behavior requires shuffling every new attempt. | Propose accepting only `true` for published MVP quizzes or reporting a clear unsupported-setting error; confirm rather than silently honoring `false` against AC-07. Options remain configurable. | 1.3 |
+| Contract does not define how a complete conjugation set is declared. | Document a minimal backward-compatible convention in `QUIZ_SCHEMA.md`, including metadata semantics and completeness checks; preserve Section 6's supported shape. No second incompatible format. | 1.3 |
+| Missing vs blank answers, percentage display rounding and Unicode equivalence are unspecified. | Propose requiring a nonblank response for every item before submission; store correct/total, round only the displayed percentage. Normalize Unicode representation if needed, but never strip accents/apostrophes or accept unlisted apostrophe variants. Confirm and test these choices. | 2.2–2.4 |
+| Attempts spanning correction/unpublication/archive, session expiry or approval changes need an explicit policy. | Propose short-lived signed guest attempt envelopes bound to a session, preserving pinned revisions until expiry even if catalog visibility changes. Suspension revokes saving/history immediately while allowing guest grading. Retention/erasure must not invalidate required revision references. Document expiration and replay policy; do not build an examination system. | 2.3; recheck 3.6/4.3 |
+| Pending users need to see status while profile RLS restricts private data. | Use a minimal trusted server status projection; do not broaden own-profile read policies to unlock protected data or trust stale client claims. | 1.5/4.1 |
+| Import limits, rate thresholds and distributed limiter implementation are not specified. | Select configurable documented bounds against representative fixtures. Prefer a small atomic PostgreSQL counter or available platform control; account for multiple Vercel instances, trusted IP extraction, minimal data retention and counter cleanup. Justify any additional paid service before seeking authorization. | Limits in 1.3; production abuse design in 5.1 |
+| Import audit storage and revision concurrency are unspecified. | Prefer revision audit metadata/fingerprint and transactional unique revision numbering; use a simple stale-draft check instead of collaborative editing infrastructure. | 1.4/3.3/3.4 |
+| Local database runtime and hosted resources are absent. | Document local Supabase CLI/runtime requirements when authorized. Hosted project creation, credentials, admin identity and Vercel setup require explicit authorization. Git initialization and CI provider setup are separate decisions. | 1.1/1.4; hosted setup before 5.5 smoke checks |
+| Privacy retention periods, erasure handling of audit identities, and owner/legal details are not supplied. | Obtain concrete owner decisions; document and test them. Keep logs/import fingerprints minimal and private. No invented legal guarantee or default tracking. | 5.2 |
+| Configurable Italian Auth emails and production redirects require real environment checks. | Prepare templates locally; verify provider configuration and delivery only with authorized resources/test recipients. Do not send unsolicited email or mark hosted checks passed locally. | 4.1/5.5 |
+
+Deferred per SPEC Sections 5/13: additional question types, automatic historical regrading, global question-bank deduplication, advanced analytics/recommendations, gamification, social/groups, in-app AI generation, offline PWA/sync, payments, automatic approval at scale and multilingual UI. One-click revision rollback is also deferred because history inspection and explicit correction publication satisfy the MVP. Simple per-quiz progress remains in scope.
+
+## 9. Progress-tracking conventions
+
+- Every task starts **Not started**. Use **In progress**, **Blocked**, or **Complete** only when supported by actual work; record the blocker or completion evidence beside the task. Blocked is not complete.
+- Start only the currently authorized task after reading both authoritative documents and inspecting files/Git status. Reconfirm prerequisites and the task's assumptions; stop if a required product decision is unresolved.
+- Record changed files, actual validation commands/outcomes, manual checks and unresolved risks. Do not mark tests passed unless executed; distinguish not run, environment-blocked, failed and passed.
+- A task is complete only when its acceptance criteria and required checks pass, or an explicit owner decision records an allowed scope change. Track authorized hosted operations separately from local work.
+- At task end, report results and stop. Do not automatically begin the next task, install unrelated tooling, initialize services, commit, push, deploy or incur paid API usage. Preserve unrelated work and the authoritative documents.

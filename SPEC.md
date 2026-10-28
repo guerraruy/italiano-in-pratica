@@ -1,0 +1,388 @@
+# Italiano in Pratica — Product and Technical Specification
+
+**Status:** Proposed baseline for implementation  
+**Official product name:** Italiano in Pratica  
+**Italian tagline:** *Esercitati, impara, migliora.*  
+**Suggested repository name:** `italiano-in-pratica`  
+**Specification version:** 1.0.1 (branding update)  
+**Date:** 2026-10-28  
+**Primary stack:** Next.js (App Router), React, TypeScript, Supabase (PostgreSQL + Auth), Vercel  
+**Primary audience:** People practicing Italian grammar, especially B1/B2 learners  
+**Authoritative language for this document:** English  
+**Mandatory application interface language:** **Italian (it-IT), everywhere**
+
+> **Purpose:** Build a small, reliable, mobile-first Italian grammar practice application. Users must be able to start practicing quickly, without registration. The administrator creates exercise content with ChatGPT, imports it as structured JSON, reviews and corrects it in the application, and publishes multiple independently accessible versions of a test. Optional accounts allow learners to save and synchronize their progress, subject to administrator approval.
+
+## 1. Product principles and boundaries
+
+1. **Study first.** Every core feature must directly support practicing Italian or administering the exercises.
+2. **Mobile first.** Design and implement learner screens for narrow smartphones before wider screens. Desktop must also work well.
+3. **All visible UI is Italian.** See Section 3. This applies to *all* user roles and states. The displayed app name is **Italiano in Pratica**.
+4. **No login wall.** Browsing the catalog, answering exercises, and seeing corrections must work without an account.
+5. **Simple, maintainable design.** One Next.js app, one Supabase project, no independent API server, no microservices or unnecessary state libraries.
+6. **Content separate from code.** A new quiz or question set is imported as JSON and published from the administration UI, without source-code edits or redeployment.
+7. **Keep all published editions accessible.** Creating a new edition must never silently replace an earlier published edition.
+8. **Correct mistakes safely.** An administrator can fix imported or published questions; historical submissions must retain the exact revision used for grading.
+9. **Limited costs and personal data.** Avoid per-question remote AI calls, collect minimal learner data, and build basic abuse protections.
+10. **No speculative features.** Advanced analytics, gamification, recommendations, PWA/offline sync, payments, social/community features and in-app AI generation are explicitly outside the MVP.
+
+## 1.1 Functional requirements (MVP)
+
+| ID | Requirement |
+|---|---|
+| FR-01 | Public catalog with quiz and edition selection; no required registration. |
+| FR-02 | Mobile-first multiple-choice and typed-answer exercises. |
+| FR-03 | Metadata-based filters and randomized question/option order. |
+| FR-04 | Server-side grading and explanations only after final submission. |
+| FR-05 | Retry, scores and clear Italian feedback. |
+| FR-06 | Multiple independently published editions of each quiz. |
+| FR-07 | Admin JSON import, validation, preview and publication. |
+| FR-08 | Admin visual correction of imported/published questions using draft revisions and publication history. |
+| FR-09 | Optional accounts, email verification and manual admin approval. |
+| FR-10 | Approved learner's private saved attempt history and cross-device access. |
+| FR-11 | Administrative approval/rejection/suspension of registered users. |
+| FR-12 | Secure isolation of answer keys, learner data and admin operations. |
+| FR-13 | Italian-only interface and accessibility support on phone and desktop. |
+
+These are functional IDs for traceability; the acceptance criteria in Section 11 specify how to verify them. Features outside the initial delivery are listed in Section 13.
+
+## 2. Roles and permissions
+
+### 2.1 Visitor (`guest`)
+
+- Can view and filter published quizzes and editions, complete an exercise, view the final grade and explanations, and retry.
+- Does not have to provide an email, log in, or request approval.
+- May have in-progress session state in the browser, but cross-device progress is not promised. The MVP need not retain anonymous history after the session.
+- Cannot access administration functions or private learner histories.
+
+### 2.2 Registered learner (`student`)
+
+- Signs up with email verification and must be **manually approved** by an administrator before account-only functionality becomes available.
+- While pending or rejected, can continue to practice using the same public guest flow.
+- When approved, can store completed attempts, view personal history and basic progress, and use the same account on multiple devices.
+- Can access only their own private profile and attempt records.
+
+### 2.3 Administrator (`admin`)
+
+- Can import JSON, create quizzes and editions, edit questions and answer keys, preview, publish/unpublish/archive, inspect revision history, and approve/reject/suspend accounts.
+- Can view operational administrative information and import records; access to learner data must be limited to what is genuinely needed.
+- Administrator status is provisioned securely out of band; **never** grant `admin` through a client-controlled signup field or editable profile form.
+
+### 2.4 Approval statuses
+
+`pending`, `approved`, `rejected`, `suspended`.
+
+- New verified accounts start as `pending`.
+- Only admins can change approval status; record the actor and timestamp of changes.
+- A suspended user loses account-only privileges but may use public practice unless separately rate-limited for abuse.
+- Admin accounts cannot be suspended or demoted using ordinary student-facing operations.
+
+## 3. Language policy — mandatory
+
+**Every application interface string shown to visitors, students or administrators must be in Italian (`it-IT`).** Use the official app name **Italiano in Pratica** consistently in page headings, navigation, metadata, emails and admin views, and use the tagline *Esercitati, impara, migliora.* where appropriate. This includes:
+
+- Navigation, page titles, buttons, forms, placeholders, filters, tooltips and empty states.
+- Signup, login, email-verification and account-approval states.
+- Validation messages, errors, confirmations, notifications and loading messages.
+- Admin import/editor/revision/publishing screens.
+- Grades, result summaries, answer explanations, accessibility labels and metadata visible to users.
+- Email templates sent by the application (where configurable), legal notices and user-facing help.
+
+The development repository, source comments and technical documents may be in English. JSON property names and internal identifiers may be in English. Quiz prompts, alternatives and explanations **must be written in Italian**. Do not hard-code English UI text or expose raw provider/technical error messages to users. Prefer a small central Italian strings module; full internationalization tooling is unnecessary until additional UI languages are explicitly requested.
+
+Sample Italian labels (illustrative): `Tutti i test`, `Scegli un test`, `Versione 1`, `Inizia`, `Conferma le risposte`, `Riprova`, `Risposte corrette`, `La tua risposta`, `Spiegazione`, `Accedi`, `Registrati`, `In attesa di approvazione`, `Importa JSON`, `Modifica domanda`, `Salva bozza`, `Pubblica`, `Richieste di registrazione`.
+
+## 4. Core user journeys
+
+### UJ-01: Practice as visitor
+
+1. Open the public catalog without signing in.
+2. Filter by topic, level or category, and choose a quiz and **edition**.
+3. Set quiz-specific filters when provided (e.g. verb and tense).
+4. Answer the selected questions on a phone or desktop.
+5. Submit the **completed test**; then view the score, correct answers, mistakes and concise explanations.
+6. Click `Riprova` to start a new attempt with an appropriately reshuffled order.
+
+### UJ-02: Save progress as student
+
+1. Request an account and verify email.
+2. See an Italian-language pending-approval message until approval.
+3. Continue guest practice if desired.
+4. After approval, sign in, complete tests, and view saved results and simple performance by quiz.
+
+### UJ-03: Import and publish
+
+1. In a ChatGPT conversation, request a quiz in the documented JSON contract.
+2. As an admin, import the file or paste JSON.
+3. Validate the data structure and content constraints; show errors with precise field/question references in Italian.
+4. Preview the full quiz, including the answer key, with the same core rendering used by students.
+5. Save it as a draft; edit errors if necessary; publish explicitly.
+6. The new edition appears in the public catalog without a new deployment.
+
+### UJ-04: Publish several editions
+
+- A quiz is a *family/topic*, such as `Passato prossimo`.
+- An **edition** (`Versione 1`, `Versione 2`, etc.) is a separately selectable published question set under that family.
+- Example: edition 1 has 30 questions; edition 2 has 40 new questions; an optional edition 3 may combine content from the first two.
+- Adding an edition does not hide or overwrite other published editions.
+- Admin can create an edition by importing a new JSON set, or by copying an existing edition and adding/removing questions.
+- Edition numbering is unique within each quiz; the public UI always shows the edition chosen.
+
+### UJ-05: Fix a question after import or publication
+
+- Admin opens an edition, locates a question, and edits its prompt, choices, acceptable answers, explanation, metadata or filters in a simple visual form.
+- Edits to a published edition produce a **draft revision**. The live edition remains on its currently published revision until admin explicitly publishes the corrected revision.
+- Published revisions are immutable and retain a basic audit trail; the current published revision determines what a new student sees.
+- Existing attempts retain their original revision and original grade. The MVP **does not automatically recalculate historic grades**; a future manual regrading feature may be added separately.
+- Provide a basic history list and at least the ability to inspect previous revisions. A one-click rollback is desirable but can be deferred if implementing it adds undue complexity.
+
+## 5. Quiz behavior
+
+### 5.1 Initial question types
+
+- **`multiple-choice`**: single correct option; options have stable IDs; render as large, accessible touch targets.
+- **`text-input`**: user types an answer; one or more accepted answers; text normalization policy is explicit and tested.
+
+Additional types such as matching, sentence ordering and multi-blank exercises are **out of MVP**. Keep the data contract extendable but do not implement them yet.
+
+### 5.2 Filters, selection and randomization
+
+- Quiz JSON defines available question-level metadata (e.g. `category`, `verb`, `tense`, `person`) and selectable filters.
+- The engine filters first, builds the attempt's question list, then shuffles the question order at the start of **every new attempt**. Shuffle choices separately for multiple-choice when enabled.
+- A rerun must create a fresh attempt and **attempt** a different permutation when more than one order is possible; if practical, ensure it differs from the immediately preceding order. Randomness cannot guarantee unique sequences forever.
+- Selection must not accidentally show questions belonging to unselected categories or verb tenses.
+- If a filter produces zero questions, show an Italian empty-state message and block starting the attempt.
+- All six persons for conjugation are: `io`, `tu`, `lui/lei`, `noi`, `voi`, `loro`. The UI can label `lui/lei` as one grammatical-person slot, not two separate questions.
+- **Conjugation acceptance criterion:** when one verb and one tense are selected, show **exactly six questions**, not 18, one per grammatical person, assuming the imported dataset is complete. Do not start an incomplete six-person attempt without an explicit clear warning.
+- The preexisting pronoun exercise should be reproducible with **four categories × eight specified persons/variants = 32 questions** in the complete dataset, with per-category filtering. Those eight variants are `io`, `tu`, `lui`, `lei`, `noi`, `voi`, `loro (maschile)`, `loro (femminile)`; this is distinct from the six conjugation-person slots. The conjugation exercise should support selecting from the intended 50 common verbs when that complete dataset has been imported.
+
+### 5.3 Correction and scores
+
+- Primary behavior: show corrections **after submitting the completed test**, not after each answer.
+- Show number correct, number attempted, percentage, correct response, learner response and explanation for each item.
+- Each item is scored as correct/incorrect in the MVP; percentage = correct answers / total questions × 100. Do not create a complex weighting system.
+- Text answers: trim surrounding whitespace, collapse repeated interior whitespace, and compare case-insensitively under Italian locale. **Do not silently ignore accents or apostrophes**; these may be grammatically meaningful. Multiple explicitly accepted gender/number variants are allowed.
+- For grammatical forms with gender agreement, JSON must enumerate appropriate acceptable variants (e.g. `sono andato`, `sono andata`) when both are valid in the exercise.
+- Avoid revealing private answer keys in initial page HTML, React Server Component payloads, public database queries or client-side bundles. Grade on the server at submission time; only then return item-level correct answers and explanations.
+- This is a learning tool, not a secure examination product. Rate-limit anonymous grading to discourage automated answer harvesting; anti-cheat infrastructure is not required.
+
+## 6. JSON import contract (version 1)
+
+This section defines the **minimum supported import shape**. A dedicated `QUIZ_SCHEMA.md` or versioned Zod schema may further specify details; it must not contradict this document.
+
+```json
+{
+  "schemaVersion": 1,
+  "quiz": {
+    "slug": "passato-prossimo",
+    "title": "Passato prossimo",
+    "description": "Esercizi sul passato prossimo.",
+    "level": "B1"
+  },
+  "edition": {
+    "number": 1,
+    "title": "Versione 1",
+    "settings": {
+      "shuffleQuestions": true,
+      "shuffleOptions": true,
+      "correctionMode": "after-submit"
+    }
+  },
+  "filters": [
+    {
+      "key": "verb",
+      "label": "Verbo",
+      "values": ["andare"]
+    },
+    {
+      "key": "tense",
+      "label": "Tempo verbale",
+      "values": ["passato prossimo"]
+    }
+  ],
+  "questions": [
+    {
+      "id": "andare-pp-io",
+      "type": "text-input",
+      "prompt": "Coniuga 'andare' al passato prossimo: io",
+      "metadata": {
+        "verb": "andare",
+        "tense": "passato prossimo",
+        "person": "io"
+      },
+      "acceptedAnswers": ["sono andato", "sono andata"],
+      "explanation": "'Andare' usa l'ausiliare 'essere'."
+    }
+  ]
+}
+```
+
+**Note:** This small sample has only one question to show the format; it is **not** a complete six-person conjugation dataset and must not pass the complete-set validation for a real six-person test.
+
+For multiple-choice items, use `options: [{"id":"a","text":"mi"}, ...]` plus `correctOptionId`. Each option ID must be unique within the question.
+
+### Import requirements
+
+- Validate with Zod on the **server** before persisting. Client-side validation may add immediate feedback but cannot replace server validation.
+- Check supported `schemaVersion`, duplicate quiz/edition identifiers, uniqueness of question IDs, allowed question types, required fields, valid option references and answer keys, and valid filter values.
+- Validate consistency for declared complete conjugation sets: one question per grammatical person for each advertised verb–tense combination. Import may allow a partial draft with clear warnings, but publication of a selectable complete-six configuration must fail until corrected.
+- Never silently overwrite an existing published edition. Require a clearly selected action: **create new edition** or **create draft revision of an existing edition**.
+- Provide an Italian error report with paths such as `questions[12].acceptedAnswers`, suitable for fixing problems without changing the code.
+- Limit upload size and number of questions per import with configurable documented limits. Sanitize/render content as plain text; do not evaluate imported JavaScript or unsafe HTML.
+- Drafts may be saved before publication; publishing requires a final validation pass.
+- Keep an import origin/audit entry and a copy or fingerprint of the submitted payload for troubleshooting, without duplicating every historical learner response.
+
+## 7. Database design — deliberately minimal
+
+Use Supabase PostgreSQL with SQL migrations kept in the repository. Prefer few tables with clear responsibility over a complicated content management system.
+
+| Table | Core purpose |
+|---|---|
+| `profiles` | Auth user ID, display name, role, approval status, timestamps |
+| `quizzes` | Quiz family: slug, Italian title/description, level, catalog metadata |
+| `quiz_editions` | Edition number, quiz ID, visibility/archive status, active published revision ID |
+| `edition_revisions` | Immutable published snapshots (and working drafts), revision number, metadata, editor, timestamp |
+| `revision_questions` | Ordered question data per revision; **public question fields only** |
+| `revision_answer_keys` | Private accepted answers, correct option ID and post-submission explanations; separate from public queryable content |
+| `attempts` | Approved user ID, edition/revision IDs, submitted timestamp, item count, score |
+| `attempt_answers` | Per-question responses and result, attached to an attempt |
+| `account_approval_events` | Admin action, applicant ID, status transition and timestamp |
+
+Simplifications:
+
+- It is acceptable to store validated question payloads as `jsonb` rather than normalizing every option and filter into separate tables.
+- A **revision** is a snapshot of an edition's contents; do not build a general-purpose Git-like revision system in the database.
+- Duplicating question text across a few edition snapshots is acceptable initially. Complex cross-edition question deduplication is **not** required for the MVP.
+- The latest published revision is the only one used for **new** attempts; historical attempts continue pointing to their original revision.
+- Imported content, registered profiles and attempts persist in PostgreSQL; temporary guest inputs need not be saved there.
+- Explanations that contain or disclose correct answers belong in private answer-key storage until a completed attempt has been graded.
+
+### 7.1 Auth and access policy
+
+- Supabase Auth manages sign-up, email verification and sessions.
+- `profiles` maps 1:1 to `auth.users`; approve only verified accounts.
+- Public RLS access is restricted to published quiz/edition/revision **public fields**; never make answer-key tables publicly readable.
+- Student RLS access: only own approved-profile data and own attempts/answers.
+- Admin operations use server-side authorization checks and restrictive RLS or privileged server access where justified. Never expose service-role keys to the browser.
+- Carefully design public content views/RPCs so `draft` revisions are not discoverable by guests or students.
+- Grade answers through a trusted server function using the revision identified by the submitted attempt. Do not trust client-submitted scores, correct flags or account IDs.
+- Test RLS and negative authorization cases before launch.
+
+## 8. Registration, approval and abuse protection
+
+1. Public practice requires no login.
+2. Signup requires email verification; initial status is `pending`.
+3. The admin UI lists pending applications and supports `Approva`, `Rifiuta`, `Sospendi` and (where appropriate) `Riattiva`.
+4. Pending/rejected/suspended accounts have no access to authenticated history features; they may still access public practice.
+5. Implement basic per-IP/session rate limits for signup, anonymous grading and sensitive endpoints. Apply CAPTCHA or bot challenges to signup where practical, **not to every quiz question**.
+6. Do not promise that manual approval alone prevents anonymous endpoint abuse.
+7. Keep collection of personal information minimal. Do not expose student email addresses in public responses.
+8. Provide basic Italian privacy information, account deletion/erasure workflow and retention rules consistent with applicable EU data-protection obligations. Avoid marketing email and tracking by default.
+9. User-facing feedback must be in Italian, including after rejection or suspension.
+
+## 9. Mobile-first UI and accessibility
+
+### 9.1 Navigation and page requirements
+
+**Student-facing pages:** public home/catalog, quiz/edition overview, interactive attempt, final results, login/signup/verification/pending approval, and personal history for approved accounts.
+
+**Admin pages:** simple dashboard, quiz and edition list, import/preview, question editor and revision history, and registration approval queue.
+
+- Primary student journey should take only a few taps: `Catalogo` → `Test` → `Versione` → `Inizia`.
+- Avoid complex dashboards or multiple navigation levels before a learner can answer a question.
+- On narrow screens, show one question at a time (or a compact, readable progression), a visible progress indicator, and a large primary action.
+- Input fields must work well with mobile keyboards; support Enter appropriately without accidentally submitting an incomplete test.
+- Prevent accidental loss of an in-progress attempt on navigation where reasonable.
+- Prefer simple responsive vertical layouts; no side-scrolling tables, tiny radio buttons or hover-only controls.
+- Design admin edit/import screens to be usable on mobile as well, though desktop may be more efficient for long editing sessions.
+
+### 9.2 Concrete responsive acceptance criteria
+
+- Test key flows at **360px, 390px, 768px and desktop widths**.
+- No unintended horizontal page scrolling or clipped controls at these viewport widths.
+- Primary touch controls should meet roughly **44 × 44 CSS px** touch target guidance where feasible.
+- Body text and inputs must remain legible; use approximately 16px default form input text to avoid mobile zoom issues.
+- Labels associated with inputs; visible keyboard focus; semantic headings and form controls; screen-reader announcements for validation and final results.
+- Support reduced-motion preferences and good contrast, aiming at **WCAG 2.2 AA**.
+- All aria labels and visible assistive text are in Italian.
+
+## 10. Technology and code structure
+
+- **Framework:** Next.js App Router + React + TypeScript.
+- **Deployment:** Vercel. Use environments for local development and production; deployment is never automatic to production without user approval during development.
+- **Backend:** Supabase Auth and PostgreSQL; no separately deployed Node/Express API.
+- **Styling:** Tailwind CSS; a small set of accessible components (shadcn/ui where useful), not a large design system.
+- **State:** local React state/hooks; add a state-management library only after a specific need emerges.
+- **Validation:** Zod schemas shared where safe, authoritative server-side validation for all writes.
+- **Backend interaction:** Server Components for catalog/detail pages; Client Components for quiz interactions; Server Actions or Route Handlers for submissions and admin changes.
+- **Testing:** Vitest + React Testing Library (logic/components), Playwright (complete flows), plus authorization/RLS integration tests.
+- **Code organization:** a single repository with focused `app/`, `components/`, `features/quiz/`, `features/admin/`, `lib/supabase/` and `lib/validation/` directories. Prefer the simplest idiomatic structure; exact folder layout is for Codex to propose.
+- **Dependency policy:** choose stable supported versions at implementation time; no premature version pinning in this specification.
+
+### 10.1 Important server/client boundary
+
+The question display model returned to the browser contains question ID, prompt, relevant metadata and choices, **never** the correct answer or explanation revealing it. On completion, the server fetches the protected key, grades against the **exact immutable revision**, and returns result details. The UI renders all result text in Italian.
+
+## 11. Quality and acceptance criteria
+
+Each criterion must have at least one specified verification method in the implementation plan.
+
+| ID | Acceptance criterion |
+|---|---|
+| AC-01 | A guest can browse and complete a published quiz without signup. |
+| AC-02 | A quiz with 30 questions and another edition with 40 questions can both remain published and separately playable. |
+| AC-03 | Admin can import validated ChatGPT JSON, preview, edit and publish, without editing source code or redeploying. |
+| AC-04 | Admin can fix a published question by publishing a new revision; new attempts use the new revision and old attempts retain the original revision. |
+| AC-05 | With one verb and one tense selected, the complete conjugation exercise contains exactly six questions, one per person. |
+| AC-06 | The four pronoun categories can be filtered individually and the complete dataset supports eight person/variant entries per category. |
+| AC-07 | Retry starts a fresh shuffled attempt; when possible its order differs from the previous attempt. |
+| AC-08 | Correct answers and explanations appear only once the completed test is submitted. |
+| AC-09 | Correct-answer data is absent from public HTML, client payloads, public APIs and client bundles before submission. |
+| AC-10 | Server independently calculates grades; manipulating a client score does not alter the stored result. |
+| AC-11 | A new account requires email verification and manual admin approval before saved-progress features are enabled. |
+| AC-12 | A pending, rejected or suspended user may still take public quizzes but cannot read or write protected learner history. |
+| AC-13 | Approved learners can sign in on a different device and see their previously saved results. |
+| AC-14 | RLS/authorization tests show a student cannot access another student's results or admin operations. |
+| AC-15 | The catalog, quiz, results, registration and admin workflows remain usable at 360px and 390px without horizontal scrolling. |
+| AC-16 | **Every visible interface string is in Italian**, including admin screens, accessibility labels and user-facing errors. |
+| AC-17 | Invalid imports show actionable Italian-language errors and cannot be published silently. |
+| AC-18 | No new deployment is needed to publish a new quiz edition or a correction. |
+
+## 12. Scope and implementation sequence
+
+**M1 — Foundation:** project bootstrap, Italian UI shell, Supabase migrations, role/auth security groundwork, basic CI/tests.
+
+**M2 — Public practice:** catalog, edition selection, two question types, filters, randomization, secure after-submit grading, results and retry; responsive mobile UI.
+
+**M3 — Admin content:** JSON import, preview, drafts, multi-edition publishing, question editing and simple immutable revisions.
+
+**M4 — Optional accounts:** email verification, admin approval queue, approved learner history and synchronization across devices.
+
+**M5 — Release hardening:** authorization/RLS and mobile E2E coverage, accessible UX, rate limits, privacy essentials, error handling, production deployment on approval.
+
+Codex should break each milestone into small, individually verifiable tasks and map all `FR`/`AC` items to implementation work. Avoid implementing out-of-scope features merely because a library makes them easy.
+
+## 13. Decisions intentionally deferred
+
+- Automatic regrading of historic attempts after an answer key correction.
+- A reusable global question bank with cross-edition deduplication.
+- Advanced analytics, leaderboards, streaks, spaced repetition and adaptive exercises.
+- In-app ChatGPT/OpenAI API calls to generate content.
+- Offline PWA install/synchronization.
+- Payments, subscriptions, organizations and teacher/student groups.
+- Automatic signup approval at scale (the data model should allow a later policy change).
+- Multi-language application interface (Italian only in the first release).
+
+## 14. Handoff requirements for Codex
+
+After this `SPEC.md` is reviewed:
+
+1. Generate `AGENTS.md` containing repository conventions, quality gates, Italian UI policy, security boundaries, scope discipline, and instructions to **not push, deploy, or incur paid API usage without explicit approval**.
+2. Generate `IMPLEMENTATION_PLAN.md` with numbered, atomic tasks, dependencies, acceptance criteria, verification commands and completion states. Reference this specification's acceptance criteria.
+3. Create a formal `QUIZ_SCHEMA.md` and versioned Zod schemas during the appropriate planned task, based on Section 6. Do not add a second incompatible JSON format.
+4. Do not implement features or initialize external services until the task plan has been reviewed and approved.
+5. Record material assumptions and unresolved design choices instead of silently changing product requirements.
+
+---
+
+**Definition of success:** A learner can open the application on a phone, choose a published Italian grammar test, practice immediately, and see reliable corrections. The administrator can create, correct and publish more content through a simple Italian-language interface. Approved accounts can save progress; the architecture remains small and affordable.
