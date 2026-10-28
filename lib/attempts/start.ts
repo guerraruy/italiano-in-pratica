@@ -1,0 +1,58 @@
+import "server-only";
+import type { createClient } from "@/lib/supabase/server";
+import type { PublicQuestion } from "@/lib/quiz/public-question";
+import { selectQuestions } from "@/lib/quiz/selection";
+import { issueAttempt } from "./envelope";
+import { AttemptError, attemptMessages } from "./errors";
+import { startRequestSchema } from "./validation";
+
+/** Public-key/RLS reads only. Explicit edition/revision checks also constrain admin
+ * sessions, whose database policies otherwise allow reading unpublished content.
+ */
+export async function startAttempt(client: Awaited<ReturnType<typeof createClient>>, input: unknown, session: string) {
+  const parsed = startRequestSchema.safeParse(input);
+  if (!parsed.success) throw new AttemptError(attemptMessages.invalid);
+  const { editionId, filters } = parsed.data;
+  const serviceError = () => new AttemptError(attemptMessages.service, 503);
+  const unavailable = () => new AttemptError(attemptMessages.unavailable, 404);
+  const { data: edition, error } = await client.from("quiz_editions")
+    .select("id,number,active_revision_id").eq("id", editionId).eq("visibility", "published").maybeSingle();
+  if (error) throw serviceError();
+  if (!edition) throw unavailable();
+  const { data: revision, error: revisionError } = await client.from("published_revisions")
+    .select("id,title,settings,schema_version").eq("id", edition.active_revision_id).eq("edition_id", edition.id).maybeSingle();
+  if (revisionError) throw serviceError();
+  if (!revision) throw unavailable();
+  if (revision.schema_version !== 1 || revision.settings?.shuffleQuestions !== true
+    || typeof revision.settings.shuffleOptions !== "boolean" || revision.settings.correctionMode !== "after-submit") throw serviceError();
+
+  const questions: PublicQuestion[] = [];
+  // Fetch every page: pool sizes must not silently truncate at PostgREST's cap.
+  for (let offset = 0; ; offset += 1000) {
+    const { data, error: questionError } = await client.from("revision_questions")
+      .select("question_id,type,prompt,metadata,options").eq("revision_id", revision.id)
+      .order("position").range(offset, offset + 999);
+    if (questionError || !data) throw serviceError();
+    for (const row of data) {
+      const base = { id: row.question_id, prompt: row.prompt, metadata: row.metadata };
+      if (row.type === "text-input") questions.push({ ...base, type: "text-input" });
+      else if (row.type === "multiple-choice") questions.push({ ...base, type: "multiple-choice", options: row.options });
+      else throw serviceError();
+    }
+    if (data.length < 1000) break;
+  }
+  // Abort if visibility or active revision changed during the paginated reads.
+  const { data: current, error: currentError } = await client.from("quiz_editions").select("id")
+    .eq("id", editionId).eq("visibility", "published").eq("active_revision_id", revision.id).maybeSingle();
+  if (currentError) throw serviceError();
+  if (!current) throw unavailable();
+  let selected: PublicQuestion[];
+  try { selected = selectQuestions(questions, filters, revision.settings); }
+  catch { throw new AttemptError(attemptMessages.selection); }
+  const { envelope, context } = issueAttempt(edition.id, revision.id, filters, selected, session);
+  return {
+    envelope, attemptId: context.attemptId,
+    edition: { id: edition.id, number: edition.number, title: revision.title }, revisionId: revision.id,
+    filters: context.filters, createdAt: context.createdAt, expiresAt: context.expiresAt, questions: selected,
+  };
+}
