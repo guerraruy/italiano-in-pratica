@@ -8,6 +8,7 @@
   body { margin: 0; }
   h1, h2, p, a, button { overflow-wrap: anywhere; }
   button, input, select, textarea { font: inherit; font-size: 1rem; }
+  button:disabled { cursor: not-allowed; opacity: 0.55; }
   button, a { -webkit-tap-highlight-color: transparent; }
   :focus-visible { outline: 3px solid #047857; outline-offset: 4px; }
   ::selection { background: #a7f3d0; color: #022c22; }

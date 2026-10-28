@@ -1,0 +1,148 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { QuestionControls } from "@/components/question-controls";
+import type { PracticeFilter, PublicAttempt } from "@/lib/attempts/public-attempt";
+import type { AttemptResult } from "@/lib/attempts/result";
+import { categoryLabel } from "@/lib/catalog/catalog";
+import { PRONOUN_VARIANTS } from "@/lib/quiz/metadata";
+import { practiceIt as t } from "@/lib/strings/practice-it";
+
+export function Practice({ editionId, filters }: { editionId: string; filters: PracticeFilter[] }) {
+  const [selection, setSelection] = useState<Record<string, string>>({});
+  const [attempt, setAttempt] = useState<PublicAttempt | null>(null);
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [index, setIndex] = useState(0);
+  const [review, setReview] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [expired, setExpired] = useState(false);
+  // Keep the successful trusted DTO in memory for the results UI in Task 2.6.
+  const [result, setResult] = useState<AttemptResult | null>(null);
+  const locked = useRef(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const unfinished = attempt !== null && result === null;
+
+  useEffect(() => {
+    if (!unfinished) return;
+    const beforeUnload = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
+    const onLink = (event: MouseEvent) => {
+      const anchor = (event.target as Element).closest?.("a[href]");
+      if (anchor && !anchor.getAttribute("href")?.startsWith("#") && !window.confirm(t.leave)) {
+        event.preventDefault(); event.stopPropagation();
+      }
+    };
+    window.addEventListener("beforeunload", beforeUnload);
+    document.addEventListener("click", onLink, true);
+    return () => { window.removeEventListener("beforeunload", beforeUnload); document.removeEventListener("click", onLink, true); };
+  }, [unfinished]);
+
+  useEffect(() => {
+    if (!attempt || result) return;
+    const check = () => { if (Date.now() >= attempt.expiresAt * 1000) setExpired(true); };
+    check();
+    const timer = window.setInterval(check, 1000);
+    return () => window.clearInterval(timer);
+  }, [attempt, result]);
+
+  useEffect(() => { if (attempt) heading.current?.focus(); }, [index, review, attempt, result]);
+
+  async function start() {
+    if (locked.current || attempt) return;
+    if (filters.some((filter) => selection[filter.key] && !filter.values.includes(selection[filter.key]))) {
+      setError(t.invalid); return;
+    }
+    locked.current = true; setBusy(true); setError("");
+    try {
+      const response = await fetch("/api/attempts/start", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ editionId, filters: Object.fromEntries(Object.entries(selection).filter(([, value]) => value).map(([key, value]) => [key, [value]])) }) });
+      if (!response.ok) { setError(response.status === 400 ? t.selection : t.startError); return; }
+      const data: PublicAttempt = await response.json();
+      setAttempt(data);
+    } catch { setError(t.startError); }
+    finally { locked.current = false; setBusy(false); }
+  }
+
+  const answerFor = (id: string) => Object.hasOwn(answers, id) ? answers[id] : "";
+  const valid = (question: PublicAttempt["questions"][number]) => {
+    const value = answerFor(question.id);
+    return question.type === "multiple-choice" ? question.options.some((option) => option.id === value) : value.trim().length > 0 && value.length <= 10000;
+  };
+  const count = attempt?.questions.filter(valid).length ?? 0;
+  async function submit() {
+    if (!attempt || locked.current || result || expired) return;
+    if (count !== attempt.questions.length) { setError(t.incomplete); return; }
+    if (Date.now() >= attempt.expiresAt * 1000) { setExpired(true); return; }
+    locked.current = true; setBusy(true); setError("");
+    try {
+      const response = await fetch("/api/attempts/submit", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ envelope: attempt.envelope, answers: attempt.questions.map((question) => ({ questionId: question.id, answer: answers[question.id] })) }) });
+      if (!response.ok) {
+        const data = await response.json();
+        if (response.status === 400 && data.error === "Il tentativo non è valido o è scaduto. Inizia un nuovo test.") setExpired(true);
+        else setError(response.status === 400 ? t.invalidAnswers : t.submitError);
+        return;
+      }
+      setResult(await response.json() as AttemptResult);
+    } catch { setError(t.submitError); }
+    finally { locked.current = false; setBusy(false); }
+  }
+
+  const panel = "mt-8 rounded-2xl border border-stone-200 bg-white p-5 sm:p-8";
+  if (result) return <section className={panel} aria-labelledby="practice-title">
+    <h2 id="practice-title" ref={heading} tabIndex={-1} className="text-2xl font-semibold">{t.submitted}</h2>
+    <p role="status" className="mt-4">{t.confirmation}</p>
+  </section>;
+  if (!attempt) return <section className={panel} aria-labelledby="practice-title">
+    <h2 id="practice-title" className="text-2xl font-semibold text-emerald-950">{t.configure}</h2>
+    <p className="mt-3 text-stone-600">{t.instructions}</p>
+    <p className="mt-3 text-sm text-stone-600">{t.limits}</p>
+    <form className="mt-5" onSubmit={(event) => { event.preventDefault(); void start(); }}>
+      <fieldset disabled={busy} className="grid min-w-0 gap-4 sm:grid-cols-2">
+        <legend className="sr-only">{t.configure}</legend>
+        {filters.map((filter) => <div key={filter.key} className="min-w-0">
+          <label htmlFor={`filter-${filter.key}`} className="block font-semibold">{filter.label}</label>
+          <select id={`filter-${filter.key}`} value={selection[filter.key] ?? ""} className="mt-2 min-h-12 w-full rounded-lg border border-stone-500 px-3 py-2"
+            onChange={(event) => setSelection({ ...selection, [filter.key]: event.target.value })}>
+            <option value="">{t.all}</option>
+            {filter.values.map((value) => <option key={value} value={value}>{filter.key === "category" ? categoryLabel(value) : filter.key === "pronounVariant" ? PRONOUN_VARIANTS[value as keyof typeof PRONOUN_VARIANTS] ?? value : value}</option>)}
+          </select>
+        </div>)}
+      </fieldset>
+      {error && <p role="alert" className="mt-4 font-medium text-red-800">{error}</p>}
+      <button className="action-primary mt-5 w-full sm:w-auto" type="submit" disabled={busy}>{busy ? t.starting : t.start}</button>
+      <span className="sr-only" role="status">{busy ? t.starting : ""}</span>
+    </form>
+  </section>;
+
+  const question = attempt.questions[index];
+  return <section className={panel} aria-labelledby="practice-title" aria-busy={busy}>
+    <p className="font-medium text-emerald-900" role="status">{t.progress(count, attempt.questions.length)}</p>
+    <progress className="mt-3 h-3 w-full accent-emerald-800" value={count} max={attempt.questions.length} aria-label="Risposte inserite" />
+    <p className="mt-3 text-sm text-stone-600">{t.limits}</p>
+    {expired && <p role="alert" className="mt-4 font-medium text-red-800">{t.expired}</p>}
+    {error && <p role="alert" className="mt-4 font-medium text-red-800">{error}</p>}
+    <h2 id="practice-title" ref={heading} tabIndex={-1} className="mt-6 text-2xl font-semibold text-emerald-950">
+      {review ? t.reviewTitle : t.question(index + 1, attempt.questions.length)}
+    </h2>
+    {review ? <>
+      <ol className="mt-5 grid gap-4">{attempt.questions.map((item, position) => <li key={item.id} className="rounded-xl border border-stone-300 p-4">
+        <p className="font-semibold">{t.question(position + 1, attempt.questions.length)}</p><p className="mt-2 break-words">{item.prompt}</p>
+        <p className="mt-2 break-words">{valid(item) ? `${t.answer}: ${item.type === "multiple-choice" ? item.options.find((option) => option.id === answerFor(item.id))?.text : answerFor(item.id)}` : t.unanswered}</p>
+        <button type="button" className="action-secondary mt-3" disabled={busy} aria-label={`${t.edit}: domanda ${position + 1}`} onClick={() => { setIndex(position); setReview(false); setError(""); }}>{t.edit}</button>
+      </li>)}</ol>
+      {count < attempt.questions.length && <p className="mt-5 font-medium">{t.incomplete}</p>}
+      <button type="button" className="action-primary mt-5 w-full" disabled={busy || expired || count !== attempt.questions.length} onClick={() => void submit()}>{busy ? t.submitting : t.submit}</button>
+    </> : <>
+      <p className="mt-4 text-xl leading-relaxed break-words">{question.prompt}</p>
+      <p className="mt-3 text-sm font-semibold">{valid(question) ? t.answered : t.unanswered}</p>
+      <QuestionControls key={question.id} question={question} answer={answerFor(question.id)} onChange={(value) => setAnswers({ ...answers, [question.id]: value })} />
+      <div className="mt-6 flex flex-wrap gap-3">
+        <button type="button" className="action-secondary flex-1" disabled={index === 0} onClick={() => setIndex(index - 1)}>{t.previous}</button>
+        {index < attempt.questions.length - 1 && <button type="button" className="action-primary flex-1" onClick={() => setIndex(index + 1)}>{t.next}</button>}
+      </div>
+      <button type="button" className="action-secondary mt-4 w-full" onClick={() => { setReview(true); setError(""); }}>{t.review}</button>
+    </>}
+    <span className="sr-only" role="status">{busy ? t.submitting : ""}</span>
+  </section>;
+}

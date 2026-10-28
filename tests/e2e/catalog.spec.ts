@@ -43,8 +43,7 @@ test("catalog: anonymous browse, independent editions and mobile navigation", as
     await expect(page).toHaveURL(`/catalogo/ripasso-sintetico/${version}`);
     await expect(page.getByRole("heading", { level: 1 })).toContainText(`Versione ${version}`);
     await expect(page.getByText(`${count} domande disponibili`, { exact: true })).toBeVisible();
-    await expect(page.getByText("La pratica sarà disponibile prossimamente.")).toBeVisible();
-    await expect(page.getByRole("button", { name: /Inizia/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Inizia il test" })).toBeVisible();
     await layout(page);
     await page.screenshot({ path: info.outputPath(`edition-${version}.png`), fullPage: true });
     await page.getByRole("link", { name: "Versioni disponibili" }).click();
