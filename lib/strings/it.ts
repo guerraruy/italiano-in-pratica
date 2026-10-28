@@ -7,6 +7,17 @@ export const it = {
   skipToContent: "Vai al contenuto",
   backHome: "Torna alla pagina iniziale",
   introduction: "Uno spazio per esercitarti con la grammatica italiana, un passo alla volta.",
+  catalog: {
+    title: "Scegli un test", description: "Esplora i test e scegli una versione. Non serve un account.",
+    navigation: "Catalogo", back: "Torna al catalogo", editions: "Versioni disponibili",
+    level: "Livello", topic: "Argomento", category: "Categoria", all: "Tutti",
+    apply: "Applica filtri", clear: "Rimuovi filtri", filters: "Filtra i test",
+    empty: "Nessun test disponibile", emptyDescription: "Non ci sono ancora test pubblicati. Torna a trovarci presto.",
+    noResults: "Nessun test corrisponde ai filtri scelti.",
+    choose: "Scegli una versione per consultarne i dettagli.",
+    unavailable: "La pratica sarà disponibile prossimamente.",
+    questions: "domande disponibili", version: "Versione",
+  },
   empty: {
     title: "Ci stiamo preparando",
     description: "Gli esercizi saranno disponibili prossimamente. Torna a trovarci per iniziare a praticare.",

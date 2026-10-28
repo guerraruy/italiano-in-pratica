@@ -15,6 +15,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Link href="/" className="nav-link inline-flex min-h-11 items-center rounded-lg px-3 font-medium text-stone-700">
               {it.home}
             </Link>
+            <Link href="/catalogo" className="nav-link inline-flex min-h-11 items-center rounded-lg px-3 font-medium text-stone-700">{it.catalog.navigation}</Link>
           </nav>
         </div>
       </header>

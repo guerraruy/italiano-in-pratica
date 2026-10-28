@@ -8,13 +8,14 @@ import ErrorPage from "@/app/error";
 import NotFound from "@/app/not-found";
 
 describe("Italian application shell", () => {
-  it("provides semantic navigation, a skip link and an honest empty state", () => {
+  it("provides semantic navigation, a skip link and a public catalog entry", () => {
     render(<AppShell><HomePage /></AppShell>);
     expect(screen.getByRole("navigation", { name: "Navigazione principale" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Vai al contenuto" })).toHaveAttribute("href", "#contenuto");
     expect(screen.getByRole("main")).toHaveAttribute("id", "contenuto");
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Esercitati, impara, migliora.");
-    expect(screen.getByRole("region", { name: "Ci stiamo preparando" })).toHaveTextContent("Gli esercizi saranno disponibili prossimamente.");
+    expect(screen.getByRole("region", { name: "Scegli un test" })).toHaveTextContent("Non serve un account.");
+    expect(screen.getByRole("region").querySelector("a")).toHaveAttribute("href", "/catalogo");
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 

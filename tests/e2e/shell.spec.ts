@@ -15,7 +15,7 @@ async function expectResponsiveControls(page: Page) {
   }
 }
 
-test("shell: Italian branding, semantics and responsive empty state", async ({ page }, testInfo) => {
+test("shell: Italian branding, semantics and responsive catalog entry", async ({ page }, testInfo) => {
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("lang", "it");
   await expect(page).toHaveTitle("Italiano in Pratica");
@@ -23,7 +23,7 @@ test("shell: Italian branding, semantics and responsive empty state", async ({ p
   await expect(page.getByRole("banner").getByRole("link", { name: "Italiano in Pratica" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Navigazione principale" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Esercitati, impara, migliora.");
-  await expect(page.getByRole("region", { name: "Ci stiamo preparando" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Scegli un test" })).toBeVisible();
   await expect(page.getByRole("main")).toHaveCount(1);
   await expectResponsiveControls(page);
   if (testInfo.project.name === "reduced-motion-390") {

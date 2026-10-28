@@ -1,6 +1,6 @@
 # Italiano in Pratica
 
-Italian mobile-first application shell. Product requirements are in `SPEC.md`, development rules in `AGENTS.md`, and task progress in `IMPLEMENTATION_PLAN.md`.
+Italian mobile-first grammar practice application. Product requirements are in `SPEC.md`, development rules in `AGENTS.md`, and task progress in `IMPLEMENTATION_PLAN.md`.
 
 ## Local development
 
@@ -16,7 +16,7 @@ Commands:
 - `npm run test:integration -- <suite>` — isolated Node-based Vitest integration suites (see prerequisites below).
 - `npm run test:e2e -- shell` — Playwright shell tests against the existing production build; run `npm run build` first. Omit `-- shell` for all E2E tests.
 
-The shell uses Server Components and system fonts; no database, external project, credentials, or font downloads are needed. Reusable Italian copy lives in `lib/strings/it.ts`. Only the error boundaries require client interaction. The home page is a preparation/empty state; catalog, practice, accounts and administration remain future work.
+The shell uses Server Components and system fonts; no database, external project, credentials, or font downloads are needed. Reusable Italian copy lives in `lib/strings/it.ts`. Only the error boundaries require client interaction. The home page links to the public catalog at `/catalogo`; practice, accounts and administration remain future work.
 
 ## Test prerequisites and isolation
 
@@ -26,13 +26,13 @@ Vitest uses separate `unit` (jsdom with RTL cleanup) and `integration` (Node, se
 
 Run local validation in this order: `npm run lint`, `npm run typecheck`, `npm run test:unit -- shell`, `npm run build`, `npm run test:e2e -- shell`. No CI workflow is added because CI execution/provider setup has not been explicitly authorized. These same commands are ready for a later authorized workflow without hosted secrets.
 
-Accessibility checks here cover shell semantics and programmatic live-region assertions, plus browser keyboard/focus, responsive and reduced-motion checks. They do not constitute a full screen-reader or WCAG audit. There are no forms yet; the base stylesheet establishes 1rem input typography for future controls.
+Accessibility checks here cover shell semantics and programmatic live-region assertions, plus browser keyboard/focus, responsive and reduced-motion checks. They do not constitute a full screen-reader or WCAG audit. The catalog uses associated native select labels and the base stylesheet establishes 1rem form typography.
 
 `next.config.ts` disables Next.js's automatic agent-rule generation so running the development server does not rewrite the project's `AGENTS.md`.
 
 ## Environment boundaries
 
-`.env.example` contains placeholders only. Copy it to the ignored `.env.local` and supply the local URL/publishable key when needed. The current shell does not read or require Supabase configuration.
+`.env.example` contains placeholders only. Copy it to the ignored `.env.local` and supply the local URL/publishable key when needed. The shell builds without Supabase configuration; catalog requests require the public URL/key and a running local database.
 
 Only the Supabase URL and publishable key use `NEXT_PUBLIC_`; Next.js may inline these values into browser JavaScript, so they must be safe to share. Database access is subject to the explicit grants and RLS in the Task 1.5 migration.
 
@@ -83,9 +83,9 @@ Composite FKs ensure an active revision belongs to its edition, saved attempts p
 
 Publication's database guard checks question/key presence, matching multiple-choice references and the required shuffle setting. It does **not** replace the full Zod v1 validation and coverage checks: future import/save/publication server operations must call the existing validator again. Those operations, transaction boundaries and authorization are later tasks. The database stores completed learner attempts as correct/item counts; percentage can be derived without storing a rounded value. Ordered answer rows pin question order and can preserve displayed option order. Guest attempt envelopes are deferred to Task 2.3. Caller-managed `updated_at` timestamps support later stale-draft checks. Erasure/retention handling for editor/audit identities remains an owner decision in Task 5.2; no deletion policy is invented here.
 
-No app route uses the clients or database. Task 1.4 initially withheld every application-role grant; the subsequent Task 1.5 migration adds deliberate grants and RLS described below. Automatic API exposure of new objects is disabled locally. SQL tests connect as the disposable local database owner and switch to `anon`/`authenticated` for permission probes; owner credentials are never application credentials.
+Task 2.1 catalog routes now use the request-scoped public-key server client for published reads. Task 1.4 initially withheld every application-role grant; the subsequent Task 1.5 migration adds deliberate grants and RLS described below. Automatic API exposure of new objects is disabled locally. SQL tests connect as the disposable local database owner and switch to `anon`/`authenticated` for permission probes; owner credentials are never application credentials.
 
-`lib/supabase/browser.ts` uses the public URL/key; `lib/supabase/server.ts` is guarded by `server-only`, creates a request-scoped public-key client, and adapts Next.js cookies following the [Supabase SSR client pattern](https://supabase.com/docs/guides/auth/server-side/creating-a-client). Cookie-mutating operations require a Server Action/Route Handler; session-refresh plumbing remains later work; Task 1.5 adds identity verification in the separate authorization helpers. Neither factory authorizes a user, uses service-role credentials, or runs until called. Database query typing can be generated from the local migration when queries are introduced; no database operations are added to the shell.
+`lib/supabase/browser.ts` uses the public URL/key; `lib/supabase/server.ts` is guarded by `server-only`, creates a request-scoped public-key client, and adapts Next.js cookies following the [Supabase SSR client pattern](https://supabase.com/docs/guides/auth/server-side/creating-a-client). Cookie-mutating operations require a Server Action/Route Handler; session-refresh plumbing remains later work; Task 1.5 adds identity verification in the separate authorization helpers. Neither factory authorizes a user, uses service-role credentials, or runs until called. Database query typing can be generated from the local migration when queries are introduced; catalog database operations live separately in `lib/catalog/queries.ts`.
 
 ### Synthetic fixtures
 
@@ -112,7 +112,7 @@ The migration enables RLS on all nine tables, removes inherited application gran
 
 The [Supabase RLS guidance](https://supabase.com/docs/guides/database/postgres/row-level-security) distinguishes grants from policies and warns that owner-executed views bypass RLS. `published_revisions` intentionally uses a security-barrier, owner-executed projection with an explicit column list and active-edition/published-status predicates: direct revision access stays admin-only, and editor/provenance columns never enter the view. It accepts no parameters. No other application view is introduced. Private security-definer functions use an empty search path, fully qualified object names, and explicit execution grants. Their schema is outside the local API's exposed schemas. The only public RPC is an invoker wrapper for the caller's own status; it accepts no account ID and returns no email/name/history. The integration suite checks the function/view inventory and negative calls. PostgreSQL’s [default privilege rules](https://www.postgresql.org/docs/17/sql-alterdefaultprivileges.html) require removing the owner’s global PUBLIC EXECUTE default: a schema-local revoke cannot remove that grant. Explicit per-function grants then expose only the intended helpers.
 
-`lib/auth/authorization.ts` is server-only. `getCurrentUser()` validates the request with Auth `getUser()`; `getCurrentAccount()` obtains fresh database status using the same request-scoped public-key client. `requireAdmin()` and `requireApprovedLearner()` check verified email, live approval and the stored role. No caller account IDs, metadata roles or cached session claims authorize access. `AuthorizationError` provides consistent Italian messages and status 401/403/503 without provider details. Future handlers must catch it, return appropriate private/no-store responses and invoke a guard for each protected operation. No routes, login/session-refresh UI, grading or history writes exist here.
+`lib/auth/authorization.ts` is server-only. `getCurrentUser()` validates the request with Auth `getUser()`; `getCurrentAccount()` obtains fresh database status using the same request-scoped public-key client. `requireAdmin()` and `requireApprovedLearner()` check verified email, live approval and the stored role. No caller account IDs, metadata roles or cached session claims authorize access. `AuthorizationError` provides consistent Italian messages and status 401/403/503 without provider details. Future handlers must catch it, return appropriate private/no-store responses and invoke a guard for each protected operation. No protected routes, login/session-refresh UI, grading or history writes exist here.
 
 New Auth identities get a student/pending profile through a trigger that ignores signup metadata. Seed generation explicitly upserts the seven owner-managed synthetic profiles after that trigger, preserving the existing fixture identities. Ordinary callers cannot insert/delete profiles, update role/name/identity, forge scores or write audit records. Admin status changes reject unverified approval and admin targets, and automatically record the authenticated actor/time. Out-of-band owner changes intentionally remain privileged; the seed supplies its own synthetic audit events.
 
@@ -141,4 +141,17 @@ TEST_SUPABASE_URL=http://127.0.0.1:55321 TEST_DATABASE_URL=postgresql://postgres
 TEST_SUPABASE_URL=http://127.0.0.1:55321 TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:55322/postgres npm run test:integration -- schema
 ```
 
-RLS tests simulate gateway-validated identities by setting transaction-local roles/claims from the disposable database owner. This privileged test mechanism is unavailable to ordinary API callers; it is not a JWT-signature test. Each status receives a real private record before testing, so denied reads prove filtering. All mutations roll back. End-to-end HTTP/JWT, HTML/RSC correction-stage and account UI checks belong to later route tasks; no such features are claimed here.
+RLS tests simulate gateway-validated identities by setting transaction-local roles/claims from the disposable database owner. This privileged test mechanism is unavailable to ordinary API callers; it is not a JWT-signature test. Each status receives a real private record before testing, so denied reads prove filtering. All mutations roll back. Task 2.1 additionally tests anonymous HTTP catalog reads and HTML/RSC/script answer absence. Correction-stage, authenticated HTTP/JWT and account UI checks belong to later tasks.
+
+
+## Public catalog (Task 2.1)
+
+Routes: `/catalogo`, `/catalogo/[slug]`, and `/catalogo/[slug]/[edition-number]`. All are public Server Components. GET query parameters `level`, `category`, and `topic` combine exact filters, with a reset link and Italian empty state. The overview links directly to each published edition; no attempt or active start control exists yet. Loading, safe retryable errors and 404 recovery reuse the shell states.
+
+Reads use the existing request-scoped Supabase public-key client and RLS, explicit published visibility, and the existing `published_revisions` safe view. Only public quiz fields, edition numbers/current revision titles and question metadata are requested. Metadata pages supply categories and exact stored-pool counts; counts are not future attempt sizes. Details restrict reads to the requested quiz slug. Reads are dynamic per request, without a persistent catalog cache. No answer-key query, privileged client, migration, fixture edit or dependency is introduced.
+
+Filter options come only from visible data: `quizzes.level`, category metadata on current published questions (reserved pronoun IDs use existing Italian labels), and an optional nonblank string `catalog_metadata.topic`. The last is a read convention for the existing JSONB field, not a new column or import-contract extension. Current fixtures contain no topic, so no topic control appears. Categories are combined per quiz across its visible editions; filtering discovers quiz families and does not filter/select questions. The sequential queries favor the small MVP catalog; a large catalog may later justify a measured query optimization.
+
+Start/check/reset with the guarded loopback procedure above. Supply `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` to the app/Playwright process. For the catalog HTTP integration suite, also supply `TEST_SUPABASE_URL`, `TEST_DATABASE_URL`, and `TEST_SUPABASE_PUBLISHABLE_KEY` (the local **public anonymous/publishable** key only). Never use service-role credentials. Do not print/share the CLI's full status output, which also includes private credentials.
+
+Run `npm run test:integration -- catalog`, then `npm run build` and `npm run test:e2e -- catalog`. Run integration and browser suites sequentially: catalog integration tests temporarily change only the two synthetic editions' visibility and restore it in `finally`; browser tests need those editions published. Unit rendering/filter tests are in `tests/unit/catalog.test.tsx`. Playwright covers all five configured viewport/motion projects and saves catalog, quiz and edition screenshots under ignored `test-results/`. Always run `npm run db:stop` after validation.
