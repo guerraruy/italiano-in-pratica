@@ -34,9 +34,9 @@ Accessibility checks here cover shell semantics and programmatic live-region ass
 
 `.env.example` contains placeholders only. Copy it to the ignored `.env.local` and supply the local URL/publishable key when needed. The current shell does not read or require Supabase configuration.
 
-Only the Supabase URL and publishable key use `NEXT_PUBLIC_`; Next.js may inline these values into browser JavaScript, so they must be safe to share. Database access will still require RLS when implemented.
+Only the Supabase URL and publishable key use `NEXT_PUBLIC_`; Next.js may inline these values into browser JavaScript, so they must be safe to share. Database access is subject to the explicit grants and RLS in the Task 1.5 migration.
 
-`SUPABASE_SERVICE_ROLE_KEY` is privileged and server-only. Never prefix it with `NEXT_PUBLIC_`, put it in `next.config`'s `env` option, return it in a response, or pass it to a Client Component. Any future privileged access must live in a module guarded by `import "server-only"`. Task 1.4 deliberately creates no privileged client; Task 1.5 will justify any such access. Never put credentials in the template or commit real environment files.
+`SUPABASE_SERVICE_ROLE_KEY` is privileged and server-only. Never prefix it with `NEXT_PUBLIC_`, put it in `next.config`'s `env` option, return it in a response, or pass it to a Client Component. Any future privileged access must live in a module guarded by `import "server-only"`. No privileged application client is introduced in Tasks 1.4–1.5; future trusted grading/persistence must justify its own minimal grants. Never put credentials in the template or commit real environment files.
 
 Compatibility choices: ESLint 9 is the newest major supported by the React/import plugins in Next.js's current ESLint configuration; npm marks this line deprecated, so revisit it when those plugins support ESLint 10. Its transitive visitor-keys dependency requires Node.js 22.13+ or 24+. TypeScript 6 is supported by the current TypeScript ESLint parser; TypeScript 7 is outside its supported range. The npm lockfile fixes the installed dependency tree.
 
@@ -45,18 +45,33 @@ Compatibility choices: ESLint 9 is the newest major supported by the React/impor
 
 Prerequisites: the locked project-local Supabase CLI (`npm ci` installs it), and an already installed/running Docker-compatible runtime. No global CLI, system PostgreSQL installation, hosted login, project link or production credentials are required. Supabase's documented [local workflow](https://supabase.com/docs/guides/local-development) requires both the CLI and a container runtime. The first start downloads container images. Do not replace unavailable local infrastructure with a hosted database.
 
-Create the loopback-bound Docker network once, then start/reset **only this disposable project**:
+Use the project launcher; do not run bare `supabase start`/`db reset`. It gives every Docker published port an explicit `127.0.0.1` host IP, including temporary reset containers. Its Docker shim exists only on the child CLI's PATH; no global Docker settings or firewall rules change.
 
 ```sh
+# First use only. If it already exists, inspect/reuse it; do not recreate it.
 docker network create -o com.docker.network.bridge.host_binding_ipv4=127.0.0.1 italiano-in-pratica-local
+docker network inspect italiano-in-pratica-local --format '{{json .Options}} {{.EnableIPv6}}'
 npm run db:start
+npm run db:check
+docker ps --filter label=com.supabase.cli.project=italiano-in-pratica --format '{{.Names}} {{.Ports}}'
+# Proceed only with explicit 127.0.0.1 bindings and no :: / 0.0.0.0 publications.
 npm run db:reset
 TEST_SUPABASE_URL=http://127.0.0.1:55321 TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:55322/postgres npm run test:integration -- schema
+TEST_SUPABASE_URL=http://127.0.0.1:55321 TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:55322/postgres npm run test:integration -- rls-foundation
+# Always stop after validation; local data volumes are preserved.
+npm run db:stop
+docker ps -a --filter name=italiano-in-pratica --format '{{.Names}} {{.Ports}}'
 ```
 
-`db:start` requests that network and uses the stable project ID `italiano-in-pratica`. If the network already exists, inspect/reuse it instead of recreating it; its host-binding option must be `127.0.0.1`. The network option requests loopback binding; verify actual port bindings with `docker ps` after startup. On the validation machine, CLI 2.122.0/Docker Desktop 29.8.0 still published ports on `0.0.0.0`/`[::]`, despite the correct network option, consistent with this [upstream report](https://github.com/supabase/cli/issues/1397). Do not assume loopback isolation from the network option alone; use a trusted local environment and stop the stack when finished. No system firewall/Docker configuration was changed. Ports are API **55321**, PostgreSQL **55322**, local captured email **55324**; the shadow database port is **55320**. Keep them free. Studio, Storage, Realtime, analytics and Edge Runtime are disabled because this task does not need them. Local Auth confirms emails; configurable Italian email templates are owned by Task 4.1. No email is sent to real recipients by this setup.
+The existing network is an IPv4 bridge (`172.19.0.0/16`, IPv6 disabled) with `com.docker.network.bridge.host_binding_ipv4=127.0.0.1`. The launcher checks those binding/family settings, the project ID, and configured/effective bindings on existing project containers before start/reset. It refuses unsafe pre-existing containers. Its shim adds an explicit loopback address to CLI port publications and rejects non-loopback mappings, automatic publication and host networking. Post-operation checks stop the stack on an unsafe binding. The shim is only for the locked Supabase CLI's Docker commands, not a general-purpose Docker wrapper.
 
-`npm run db:reset` is exactly `supabase db reset --local`: it destroys/recreates this local development database and replays migrations plus seed. Never add `--linked`/`--db-url`, never apply this seed to hosting, and never use real data in this project. `npm run db:stop` stops this project's stack and preserves local data. The CLI may need permission to write its per-user settings directory in restricted environments. Do not publish the local CLI status output (it includes local keys).
+**Diagnosed limitation:** On Docker Desktop 4.92.0 / Engine 29.8.0, an inert sleep-only probe with `--network italiano-in-pratica-local -p 55320:5432` produced `0.0.0.0` and `::` publications despite the correct bridge option. The same probe with `-p 127.0.0.1:55320:5432` produced only `127.0.0.1`. This isolates the observed problem to runtime handling of implicit/default bindings; its deeper internal cause is unconfirmed. Supabase CLI 2.122.0's [container argument builder](https://github.com/supabase/cli/blob/v2.122.0/apps/cli/src/command-internal/db-bootstrap/docker-create-args.ts) emits an unspecified host IP, so `--network-id` alone did not solve it. Docker documents [default bridge bindings](https://docs.docker.com/engine/network/drivers/bridge/#default-host-binding-address) and [explicit loopback publication](https://docs.docker.com/engine/network/port-publishing/). The project launcher uses the latter; no global workaround is needed.
+
+**Verified isolation (2026-10-28):** `docker inspect` and `lsof` showed API **55321**, PostgreSQL **55322**, and captured mail **55324** bound exclusively to IPv4 loopback. Auth (9999) and PostgREST (3000) had no host publications. Studio, Storage, Realtime, analytics, Edge Runtime and the pooler are disabled. TCP probes reached the three published services at `127.0.0.1` and failed at the host LAN IPv4 address, `::1`, and every listed non-loopback IPv6 address. No external-machine probe was available; explicit bindings and host probes are the recorded evidence. Do not infer safety from startup success alone: rerun binding/socket checks after runtime/CLI changes. Other trusted local host processes and project bridge containers can still connect.
+
+`db:reset` runs `supabase db reset --local --network-id italiano-in-pratica-local` through the same launcher. It destroys/recreates only this disposable development database and replays migrations plus seed. Never use hosted/linked reset flags or real data. Shadow port **55320** is reserved and receives explicit loopback mapping if used. Local Auth requires email confirmation; configurable Italian templates belong to Task 4.1. Captured mail never sends to real recipients.
+
+The CLI may need permission to write per-user settings in restricted environments. The launcher suppresses CLI output because status includes local privileged keys; on failure it requests stack shutdown and writes private diagnostics to ignored `supabase/.temp/local-cli.log` with mode 0600. Inspect it privately; never share/commit it. No dependencies, hosted login, production credentials, system infrastructure or global configuration are added.
 
 Tests require explicit test URLs, do not load `.env.local`, and refuse hosted URLs, non-loopback hosts, unexpected database names/users/ports, and connection URL options. Before writes the schema suite checks the synthetic quiz marker. Each test rolls back its mutations; the concurrency test also rolls back its second connection. The only reset command targets the disposable local project. Run reset twice and the schema suite again when checking reset reproducibility. `npm run test:integration` now fails if no suites exist rather than treating absent coverage as success.
 
@@ -68,12 +83,62 @@ Composite FKs ensure an active revision belongs to its edition, saved attempts p
 
 Publication's database guard checks question/key presence, matching multiple-choice references and the required shuffle setting. It does **not** replace the full Zod v1 validation and coverage checks: future import/save/publication server operations must call the existing validator again. Those operations, transaction boundaries and authorization are later tasks. The database stores completed learner attempts as correct/item counts; percentage can be derived without storing a rounded value. Ordered answer rows pin question order and can preserve displayed option order. Guest attempt envelopes are deferred to Task 2.3. Caller-managed `updated_at` timestamps support later stale-draft checks. Erasure/retention handling for editor/audit identities remains an owner decision in Task 5.2; no deletion policy is invented here.
 
-No app route uses the clients or database. All nine tables and trigger functions withhold `anon`, `authenticated` and `service_role` grants; automatic API exposure of new objects is disabled locally. There are no RLS policies, authorization helpers, callable privileged RPCs or role-provisioning workflows in this task. Task 1.5 owns deliberate grants plus restrictive policies. SQL tests use only the local database owner, whose privileges are necessary for testing constraints and are never application credentials.
+No app route uses the clients or database. Task 1.4 initially withheld every application-role grant; the subsequent Task 1.5 migration adds deliberate grants and RLS described below. Automatic API exposure of new objects is disabled locally. SQL tests connect as the disposable local database owner and switch to `anon`/`authenticated` for permission probes; owner credentials are never application credentials.
 
-`lib/supabase/browser.ts` uses the public URL/key; `lib/supabase/server.ts` is guarded by `server-only`, creates a request-scoped public-key client, and adapts Next.js cookies following the [Supabase SSR client pattern](https://supabase.com/docs/guides/auth/server-side/creating-a-client). Cookie-mutating operations require a Server Action/Route Handler; session-refresh plumbing and identity verification remain later work. Neither factory authorizes a user, uses service-role credentials, or runs until called. Database query typing can be generated from the local migration when queries are introduced; no database operations are added to the shell.
+`lib/supabase/browser.ts` uses the public URL/key; `lib/supabase/server.ts` is guarded by `server-only`, creates a request-scoped public-key client, and adapts Next.js cookies following the [Supabase SSR client pattern](https://supabase.com/docs/guides/auth/server-side/creating-a-client). Cookie-mutating operations require a Server Action/Route Handler; session-refresh plumbing remains later work; Task 1.5 adds identity verification in the separate authorization helpers. Neither factory authorizes a user, uses service-role credentials, or runs until called. Database query typing can be generated from the local migration when queries are introduced; no database operations are added to the shell.
 
 ### Synthetic fixtures
 
 `tests/fixtures/database/edition-1.json` and `edition-2.json` use the existing JSON v1 contract. Each has 12 conjugation questions (two per person for `andare`/`presente`), 16 direct unstressed pronoun questions (two per each of eight variants), and generic article questions to reach 30/40. Empty filters avoid advertising invalid mixed-category filter values; observed conjugation/pronoun groups still have complete coverage. Unit and database round-trip tests validate publication coverage with the authoritative validator. These are deliberately repetitive synthetic development data, **not** the official 50-verb dataset.
 
 `npm run db:seed:generate` deterministically regenerates `supabase/seed.sql` from the JSON files; `npm run db:seed:check` fails on stale output. The seed creates one quiz, two independently published editions, one published and one draft revision per edition, separate public rows/keys, and a six-person saved conjugation attempt pinned to the first revision. Fixed IDs/timestamps/fingerprints make resets reproducible. Seven synthetic Auth/profile rows cover a local-only admin, two approved students (for future cross-user tests), pending/rejected/suspended students, and an unverified pending student. Emails use `example.invalid`; no passwords or usable sign-in credentials are provisioned. Approval event samples record actor, applicant, status transition and time. This is no production admin provisioning procedure.
+
+
+## Authorization foundation (Task 1.5)
+
+**Validated locally (2026-10-28):** Both migrations applied through the loopback-enforcing reset procedure. Schema integration passed 13/13; RLS integration passed 20/20; unit tests passed 114/114. The stack was stopped afterward and all project ports were confirmed closed. See `IMPLEMENTATION_PLAN.md` for exact commands, the initial failures and correction evidence.
+
+The migration enables RLS on all nine tables, removes inherited application grants, restricts future postgres-created public objects by default, removes the migration owner’s global default PUBLIC function-execution grant, and prevents application roles creating objects in `public`. Database owners remain trusted migration/provisioning principals; RLS does not constrain owners or other privileged PostgreSQL operators. Service-role table access remains withheld, and no privileged application client is needed yet.
+
+| Resource | Guest | Student | Verified, approved administrator |
+|---|---|---|---|
+| Quizzes/editions/questions | Only currently published, selectable content | Same public access for every account state | Read/edit content, subject to immutable published snapshots |
+| `published_revisions` | Explicit safe columns of active published revisions | Same | Same projection; full revisions available separately |
+| Revisions/provenance/keys | Denied | No rows | Read/edit drafts; published data remains immutable |
+| Profiles | Denied | Own row only when verified and approved | Read operational profiles; update student approval status only |
+| Attempts/answers | Denied | Own rows only when verified and approved; no direct writes | No learner-history access or writes |
+| Approval events | Denied | No rows | Read; status trigger writes actor/time/transitions |
+| Own account status RPC | Denied | Own role/status/verification only, including pending accounts | Own role/status/verification only |
+
+The [Supabase RLS guidance](https://supabase.com/docs/guides/database/postgres/row-level-security) distinguishes grants from policies and warns that owner-executed views bypass RLS. `published_revisions` intentionally uses a security-barrier, owner-executed projection with an explicit column list and active-edition/published-status predicates: direct revision access stays admin-only, and editor/provenance columns never enter the view. It accepts no parameters. No other application view is introduced. Private security-definer functions use an empty search path, fully qualified object names, and explicit execution grants. Their schema is outside the local API's exposed schemas. The only public RPC is an invoker wrapper for the caller's own status; it accepts no account ID and returns no email/name/history. The integration suite checks the function/view inventory and negative calls. PostgreSQL’s [default privilege rules](https://www.postgresql.org/docs/17/sql-alterdefaultprivileges.html) require removing the owner’s global PUBLIC EXECUTE default: a schema-local revoke cannot remove that grant. Explicit per-function grants then expose only the intended helpers.
+
+`lib/auth/authorization.ts` is server-only. `getCurrentUser()` validates the request with Auth `getUser()`; `getCurrentAccount()` obtains fresh database status using the same request-scoped public-key client. `requireAdmin()` and `requireApprovedLearner()` check verified email, live approval and the stored role. No caller account IDs, metadata roles or cached session claims authorize access. `AuthorizationError` provides consistent Italian messages and status 401/403/503 without provider details. Future handlers must catch it, return appropriate private/no-store responses and invoke a guard for each protected operation. No routes, login/session-refresh UI, grading or history writes exist here.
+
+New Auth identities get a student/pending profile through a trigger that ignores signup metadata. Seed generation explicitly upserts the seven owner-managed synthetic profiles after that trigger, preserving the existing fixture identities. Ordinary callers cannot insert/delete profiles, update role/name/identity, forge scores or write audit records. Admin status changes reject unverified approval and admin targets, and automatically record the authenticated actor/time. Out-of-band owner changes intentionally remain privileged; the seed supplies its own synthetic audit events.
+
+### Out-of-band admin provisioning procedure
+
+This is a runbook, not authorization to provision hosting or a real administrator. Use a trusted database-owner SQL connection and a separately verified, known Auth identity. Never use signup metadata, browser SQL, a client-editable profile or a public RPC for provisioning. After checking the selected UUID against the intended verified Auth user, run a transaction such as:
+
+```sql
+begin;
+-- Replace the placeholder with the independently verified identity UUID.
+update public.profiles p set role='admin', approval_status='approved', updated_at=now()
+where p.id='<verified-auth-user-uuid>'::uuid
+  and exists (select 1 from auth.users u where u.id=p.id and u.email_confirmed_at is not null)
+returning p.id, p.role, p.approval_status;
+-- Verify exactly the intended row before committing; otherwise rollback.
+commit;
+```
+
+Keep the provisioning actor/time in the operator's private change record. The synthetic local admin remains passwordless and is not a production identity. Normal administrative approval uses the authenticated public-key client, column-limited profile update and automatic audit trigger; it cannot provision another admin. Later publication operations must still run the authoritative server validator before mutation; database structural checks do not prove grammatical completeness.
+
+With the safely started stack above, reset and run:
+
+```sh
+npm run db:reset
+TEST_SUPABASE_URL=http://127.0.0.1:55321 TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:55322/postgres npm run test:integration -- rls-foundation
+TEST_SUPABASE_URL=http://127.0.0.1:55321 TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:55322/postgres npm run test:integration -- schema
+```
+
+RLS tests simulate gateway-validated identities by setting transaction-local roles/claims from the disposable database owner. This privileged test mechanism is unavailable to ordinary API callers; it is not a JWT-signature test. Each status receives a real private record before testing, so denied reads prove filtering. All mutations roll back. End-to-end HTTP/JWT, HTML/RSC correction-stage and account UI checks belong to later route tasks; no such features are claimed here.

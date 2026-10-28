@@ -159,16 +159,16 @@ describe("schema", () => {
     await rejects("update public.account_approval_events set new_status=previous_status", "23514");
   });
 
-  it("keeps public question storage free of private columns and withholds API grants", async () => {
+  it("keeps public question storage free of private columns and applies RLS grants", async () => {
     const columns = await db.query("select column_name from information_schema.columns where table_schema='public' and table_name='revision_questions'");
     expect(columns.rows.map((r) => r.column_name).sort()).toEqual(["revision_id", "question_id", "position", "type", "prompt", "metadata", "options"].sort());
-    const grants = await db.query(`select grantee, table_name from information_schema.role_table_grants where table_schema='public' and grantee in ('anon','authenticated','service_role')`);
-    expect(grants.rows).toEqual([]);
+    const rls = await db.query("select relrowsecurity from pg_class where oid='public.revision_questions'::regclass");
+    expect(rls.rows).toEqual([{ relrowsecurity: true }]);
     await db.query("set local role anon");
     await rejects("select * from public.revision_answer_keys", "42501");
     await db.query("reset role");
     await db.query("set local role authenticated");
-    await rejects("select * from public.profiles", "42501");
+    expect((await db.query("select * from public.profiles")).rows).toEqual([]);
     await db.query("reset role");
   });
 

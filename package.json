@@ -15,11 +15,12 @@
     "test:unit": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
     "test:e2e": "playwright test",
-    "db:start": "supabase start --network-id italiano-in-pratica-local",
-    "db:reset": "supabase db reset --local",
-    "db:stop": "supabase stop",
+    "db:start": "node scripts/local-supabase.mjs start",
+    "db:reset": "node scripts/local-supabase.mjs reset",
+    "db:stop": "node scripts/local-supabase.mjs stop",
     "db:seed:generate": "node scripts/generate-local-seed.mjs",
-    "db:seed:check": "node scripts/generate-local-seed.mjs --check"
+    "db:seed:check": "node scripts/generate-local-seed.mjs --check",
+    "db:check": "node scripts/local-supabase.mjs check"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",
