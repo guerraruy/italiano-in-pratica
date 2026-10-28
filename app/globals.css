@@ -3,3 +3,33 @@
 @theme inline {
   --font-sans: Arial, Helvetica, sans-serif;
 }
+
+@layer base {
+  body { margin: 0; }
+  h1, h2, p, a, button { overflow-wrap: anywhere; }
+  button, input, select, textarea { font: inherit; font-size: 1rem; }
+  button, a { -webkit-tap-highlight-color: transparent; }
+  :focus-visible { outline: 3px solid #047857; outline-offset: 4px; }
+  ::selection { background: #a7f3d0; color: #022c22; }
+}
+
+@layer components {
+  .action-primary, .action-secondary {
+    @apply inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-5 py-3 text-center font-semibold;
+  }
+  .action-primary { @apply bg-emerald-800 text-white hover:bg-emerald-900; }
+  .action-secondary { @apply border border-stone-300 bg-white text-emerald-900 hover:bg-stone-100; }
+  .nav-link:hover, .brand-link:hover { @apply underline underline-offset-4; }
+  .skip-link {
+    @apply fixed top-3 left-5 z-50 inline-flex min-h-11 -translate-y-32 items-center rounded-lg bg-emerald-900 px-5 py-3 font-semibold text-white;
+  }
+  .skip-link:focus { @apply translate-y-0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

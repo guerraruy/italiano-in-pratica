@@ -1,16 +1,18 @@
+import { it } from "@/lib/strings/it";
+
 export default function HomePage() {
   return (
-    <main className="mx-auto flex min-h-dvh max-w-2xl flex-col justify-center px-6 py-12 sm:px-10">
-      <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">
-        Italiano in Pratica
+    <div className="max-w-2xl">
+      <p className="mb-4 font-semibold text-emerald-800">{it.name}</p>
+      <h1 className="text-4xl leading-tight font-semibold tracking-tight text-emerald-950 sm:text-6xl">
+        {it.tagline}
       </h1>
-      <p className="mt-4 text-xl font-medium text-emerald-800">
-        Esercitati, impara, migliora.
-      </p>
-      <p className="mt-6 text-base leading-relaxed text-stone-700">
-        Uno spazio per esercitarti con la grammatica italiana.
-        Gli esercizi saranno disponibili prossimamente.
-      </p>
-    </main>
+      <p className="mt-6 max-w-xl text-lg leading-relaxed text-stone-600">{it.introduction}</p>
+      <section aria-labelledby="disponibilita" className="mt-10 rounded-2xl border border-stone-200 bg-white p-6 sm:mt-12 sm:p-8">
+        <span aria-hidden="true" className="mb-5 block h-1 w-10 rounded-full bg-emerald-700" />
+        <h2 id="disponibilita" className="text-xl font-semibold text-stone-900">{it.empty.title}</h2>
+        <p className="mt-3 max-w-lg leading-relaxed text-stone-600">{it.empty.description}</p>
+      </section>
+    </div>
   );
 }
