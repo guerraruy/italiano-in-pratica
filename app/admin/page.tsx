@@ -1,0 +1,44 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { AdminSession } from "@/components/admin-session";
+import { getAdminCatalog } from "@/lib/admin/catalog";
+import { AuthorizationError } from "@/lib/auth/authorization";
+import { adminIt } from "@/lib/strings/admin-it";
+import { it } from "@/lib/strings/it";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: adminIt.title, robots: { index: false, follow: false } };
+
+export default async function AdminPage() {
+  let quizzes;
+  try { quizzes = await getAdminCatalog(); }
+  catch (error) {
+    if (error instanceof AuthorizationError && error.status === 401) redirect("/accedi");
+    return <section className="space-y-6">
+      <h1 className="text-3xl font-bold">{adminIt.title}</h1>
+      <p role="alert">{error instanceof AuthorizationError && error.status === 403 ? adminIt.denied : adminIt.unavailable}</p>
+      <AdminSession logout />
+      <Link href="/catalogo" className="action-secondary">{it.catalog.back}</Link>
+    </section>;
+  }
+  return <section className="space-y-8">
+    <h1 className="text-3xl font-bold text-emerald-950">{adminIt.title}</h1>
+    <nav aria-label={adminIt.title} className="flex flex-wrap items-start gap-4">
+      <a href="#test" className="action-secondary">{adminIt.list}</a>
+      <AdminSession logout />
+    </nav>
+    <section id="test" className="space-y-5">
+      <h2 className="text-2xl font-bold">{adminIt.list}</h2>
+      <p>{adminIt.description}</p>
+      {!quizzes.length && <p>{adminIt.empty}</p>}
+      {quizzes.map((quiz) => <article key={quiz.id} className="space-y-4 rounded-xl border border-stone-300 bg-white p-5">
+        <h3 className="text-xl font-bold">{quiz.title}</h3>
+        {!quiz.editions.length && <p>{adminIt.noEditions}</p>}
+        <ul className="space-y-5">{quiz.editions.map((edition) => <li key={edition.number} className="space-y-2">
+          <h4 className="font-bold">{it.catalog.version} {edition.number} · {adminIt.visibility[edition.visibility]}</h4>
+          <p>{edition.hasDraft ? adminIt.hasDraft : adminIt.noDraft}</p>
+        </li>)}</ul>
+      </article>)}
+    </section>
+  </section>;
+}
