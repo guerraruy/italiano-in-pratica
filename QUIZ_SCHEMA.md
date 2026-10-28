@@ -1,0 +1,208 @@
+# Italiano in Pratica — Quiz JSON, version 1
+
+Use this contract when asking ChatGPT to generate exercises. Return **one JSON object**, without Markdown fences or comments. Write prompts, choices, explanations, titles and filter labels in Italian. Examples and test fixtures are synthetic; they are not the official educational content or the intended official 50-verb list.
+
+The contract implements [SPEC.md Section 6](SPEC.md#6-json-import-contract-version-1). Import fields remain flat within each question; there is no separate import format for public/private data.
+
+## Structure and fields
+
+Unknown properties are rejected at every object level. No coercion, default answers or automatic content correction occurs. All required strings must contain non-whitespace text. Optional strings, when supplied, must also be nonblank. Text is preserved verbatim, including meaningful accents/apostrophes. IDs are stable: retain them when editing a question or reordering options.
+
+| Field | Rule |
+|---|---|
+| `schemaVersion` | Required number, exactly `1`. |
+| `quiz` | Required object: `slug`, `title`; optional `description`, `level` (e.g. `B1`). |
+| `quiz.slug` | Lowercase ASCII letters/numbers separated by single hyphens, e.g. `passato-prossimo`. |
+| `edition` | Required object: positive integer `number`, Italian `title`, `settings`. |
+| `edition.settings` | Required booleans `shuffleQuestions`, `shuffleOptions`; `correctionMode` must be `"after-submit"`. |
+| `filters` | Required array, possibly empty. Each entry has `key`, Italian `label`, and nonempty unique string `values`. Keys cannot repeat. |
+| `questions` | Required nonempty array, subject to configured question limit. |
+| Question common fields | Required `id`, `type`, `prompt`; optional `metadata`, `explanation`. IDs unique throughout this payload. |
+| Question/option IDs | ASCII letters/numbers, hyphens and underscores; first character must be a letter or number. Case-sensitive. |
+
+`level` is a catalog label, not an additional question filter. This task checks payload identifiers; checking whether `(quiz.slug, edition.number)` already exists requires persistence and the later explicit new-edition/draft-revision action. A validator success never authorizes overwriting a published edition.
+
+### Question types and answers
+
+- `multiple-choice`: `options` contains at least two `{ "id": "a", "text": "lo" }` objects; option IDs are unique **within that question**. Required `correctOptionId` references exactly one option. This is single-answer selection; multiple correct options are unsupported.
+- `text-input`: required `acceptedAnswers` is a nonempty array of nonblank strings. Enumerate every valid alternative, such as `["sono andato", "sono andata"]`. Do not use expressions, regexes, or placeholders as answer rules.
+- `explanation` is optional for either type and always protected until corrections are authorized. Fields belonging to the other type are rejected.
+
+Validation does not grade or normalize answers. Later grading must trim, collapse interior whitespace and compare case-insensitively under Italian locale while preserving accents/apostrophes, as specified. Schema validation cannot establish linguistic correctness or verify that natural language is Italian; admin review is still necessary.
+
+### Shuffle decision
+
+Keep the existing boolean `shuffleQuestions`. `false` is accepted **only as a draft with a warning**; publication requires `true`, with an Italian error explaining the setting. This preserves the import shape while respecting SPEC Section 5.2: every new attempt, including retry, shuffles questions and attempts a different order when possible. `shuffleOptions` may be `true` or `false`. No shuffle algorithm or retry engine is implemented here.
+
+## Metadata and filters
+
+Only these question `metadata` keys and filter `key` values are supported:
+
+| Key | Meaning / values |
+|---|---|
+| `category` | Nonblank category identifier. The four pronoun IDs below are reserved; other grammar categories may use a consistent string such as `articoli`. |
+| `verb` | Nonblank infinitive label, e.g. `andare`; no fixed verb list or arbitrary tense list. |
+| `tense` | Nonblank tense label, e.g. `passato prossimo`. |
+| `person` | Conjugation only: `io`, `tu`, `lui/lei`, `noi`, `voi`, `loro`. |
+| `pronounVariant` | Pronouns only: IDs in the table below. |
+
+If any of `verb`, `tense`, `person` is present, all three are required. A reserved pronoun category requires `pronounVariant`; a pronoun variant requires a reserved category. Pronoun metadata cannot be combined with conjugation metadata on the same question. Metadata/filter strings must have no leading or trailing whitespace; comparisons are exact and case-sensitive.
+
+A declared filter requires the corresponding metadata on **every** question, and every question's value must appear in that filter's `values`. Metadata does not require a filter. Unknown filter keys, invalid person/variant values, duplicate keys/values and out-of-list question values are structural errors. A declared value with no questions produces a draft warning and prevents publication.
+
+### Pronoun identifiers and Italian labels
+
+Use identifiers in JSON and labels from `lib/quiz/metadata.ts` for the interface:
+
+| `category` | Italian label |
+|---|---|
+| `direct-unstressed` | Pronomi diretti atoni |
+| `direct-stressed` | Pronomi diretti tonici |
+| `indirect-unstressed` | Pronomi indiretti atoni |
+| `indirect-stressed` | Pronomi indiretti tonici |
+
+| `pronounVariant` | Italian label |
+|---|---|
+| `io` | io |
+| `tu` | tu |
+| `lui` | lui |
+| `lei` | lei |
+| `noi` | noi |
+| `voi` | voi |
+| `loro-masculine` | loro (maschile) |
+| `loro-feminine` | loro (femminile) |
+
+`lui/lei` is one conjugation person; `lui` and `lei` are separate pronoun variants. Do not put pronoun variants in `person`. Filter labels such as `Categoria`, `Verbo`, `Tempo verbale`, `Persona` and `Variante` are Italian; the later UI maps reserved values to the labels above.
+
+## Completeness, drafts and publication
+
+There is no extra `complete` flag or second format. **Advertising filter values declares complete selectable sets.**
+
+1. When both `verb` and `tense` filters exist, every advertised verb × tense combination must contain **at least one question for each of the six conjugation persons**. This includes wholly absent combinations. An edition advertising two verbs and two tenses therefore needs coverage of all six persons in all four combinations. Split editions or adjust advertised filters if the supplied coverage is not rectangular.
+2. Every verb/tense combination actually present in metadata is also checked, even without filters. Omitting filters cannot disguise an incomplete conjugation set.
+3. Each reserved pronoun category present in metadata or advertised by the category filter must contain **at least one question per required variant** (eight variants). A single complete category can also be published independently.
+4. Multiple questions for the same person/variant are valid when question IDs are unique. Counts need not be equal across slots. A 40-question category with five questions per variant is complete; 40 questions missing one variant are incomplete. Existing six-question conjugation and 32-question pronoun datasets remain valid minimum pools.
+5. Arbitrary other grammar categories have no special six/eight-item rule.
+
+Call `validateQuizJson(json, { mode: "draft" })` when saving a draft. Structural errors (including missing keys/answers, invalid metadata and duplicate IDs) fail in both modes. Completeness violations and `shuffleQuestions: false` return `success: true` with `warnings`; this means **valid draft**, not publishable content. The SPEC's one-question conjugation example yields five missing-person warnings.
+
+Immediately before publication, call the same validator with `{ mode: "publish" }`. All completeness/settings warnings become blocking errors. Never publish based on an earlier draft result. The caller must enforce server authorization and explicit publication; those workflows are outside Task 1.3.
+
+### Attempt selection required in Task 2.2
+
+Pool completeness is a coverage check, not an attempt-size setting. The later engine must:
+
+1. Filter the pool by the selected verb/tense or pronoun categories before selecting any questions.
+2. For a standard conjugation attempt, randomly sample one available question for each of the six persons in the selected verb/tense group: exactly six questions, even from a pool of 18 or more.
+3. For each selected complete pronoun category, randomly sample one available question for each of its eight variants: eight questions per category and 32 when all four are selected, even from a pool of 160 or more.
+4. Shuffle the selected question list, and shuffle options independently when enabled. Pin the selected stable IDs and exact revision to the attempt. Retry creates a fresh selection/attempt and attempts a different order when possible under the existing retry rule; repeated questions are allowed.
+
+Missing slots must never be filled using another person, variant or category. Pool validation does not guarantee that every later filter subset is complete; the attempt engine must check the filtered selection and apply the specified incomplete/empty-selection safeguards. Unrelated grammar categories retain their existing behavior. No random selector, new settings or question-bank system is implemented in Task 1.3.
+
+## Limits, errors and untrusted content
+
+`lib/validation/import-schema.ts` is guarded by `server-only`. The authoritative entry point accepts raw JSON text and parses it using `JSON.parse`, then Zod. Defaults:
+
+- `maxBytes`: **2,097,152 bytes (2 MiB)** of UTF-8, checked before parsing.
+- `maxQuestions`: **5,000**, checked by Zod before semantic completeness checks.
+
+Configure trusted server callers with `limits: { maxBytes, maxQuestions }`; omitted values use the defaults. Overrides must be positive safe integers. There are no public/environment-controlled overrides. These defaults allow a synthetic 50-verb × six-person set (300 questions per tense); they do not assert any official verb/tense coverage. Future upload handlers must also cap the incoming stream before buffering; this validator bounds the supplied string, not transport memory.
+
+Results are discriminated by `success`:
+
+```ts
+{ success: true, data: validatedQuiz, warnings: [{ path, message }] }
+{ success: false, errors: [{ path, message }], warnings: [] }
+```
+
+Messages intended for users are Italian. Paths use zero-based indices, e.g. `questions[12].acceptedAnswers[0]`, `questions[2].metadata.person`, `filters[0].values[0]`. `$` denotes the root (including malformed/oversized JSON). Missing persons/variants point to the advertised group or an existing question in the group. Repeated question IDs still produce errors at the repeated ID; repeated persons/variants with unique IDs do not. Parser internals and raw Zod errors are never returned. Example: `{ "path": "questions[0].correctOptionId", "message": "La risposta corretta deve indicare un'opzione esistente." }`.
+
+All imported strings are **plain text**. `<script>…</script>`, HTML attributes and `${…}` remain inert characters; no HTML parser, evaluator or template execution is used. Future UI must render text nodes/React string children and never use `dangerouslySetInnerHTML`, `eval` or executable URLs from imported text. The validation tests verify literal React escaping, not a future quiz UI. Script-like text is not silently stripped or rewritten.
+
+## Examples
+
+### Publishable small mixed-format quiz
+
+This generic grammar quiz has no conjugation metadata advertising a six-person set:
+
+```json
+{
+  "schemaVersion": 1,
+  "quiz": { "slug": "ripasso", "title": "Ripasso di grammatica", "level": "B1" },
+  "edition": {
+    "number": 1,
+    "title": "Versione 1",
+    "settings": { "shuffleQuestions": true, "shuffleOptions": true, "correctionMode": "after-submit" }
+  },
+  "filters": [],
+  "questions": [
+    {
+      "id": "luca-1",
+      "type": "multiple-choice",
+      "prompt": "Completa: Vedo Luca e ___ saluto.",
+      "options": [{ "id": "a", "text": "lo" }, { "id": "b", "text": "gli" }],
+      "correctOptionId": "a",
+      "explanation": "Il complemento oggetto richiede il pronome diretto «lo»."
+    },
+    {
+      "id": "andare-1",
+      "type": "text-input",
+      "prompt": "Completa al passato prossimo: io ___ a casa (andare).",
+      "acceptedAnswers": ["sono andato", "sono andata"]
+    }
+  ]
+}
+```
+
+### Complete conjugation payload
+
+```json
+{
+  "schemaVersion": 1,
+  "quiz": { "slug": "andare", "title": "Il verbo andare" },
+  "edition": { "number": 1, "title": "Versione 1", "settings": { "shuffleQuestions": true, "shuffleOptions": false, "correctionMode": "after-submit" } },
+  "filters": [
+    { "key": "verb", "label": "Verbo", "values": ["andare"] },
+    { "key": "tense", "label": "Tempo verbale", "values": ["presente"] }
+  ],
+  "questions": [
+    { "id": "andare-io", "type": "text-input", "prompt": "Andare al presente: io", "metadata": { "verb": "andare", "tense": "presente", "person": "io" }, "acceptedAnswers": ["vado"] },
+    { "id": "andare-tu", "type": "text-input", "prompt": "Andare al presente: tu", "metadata": { "verb": "andare", "tense": "presente", "person": "tu" }, "acceptedAnswers": ["vai"] },
+    { "id": "andare-lui-lei", "type": "text-input", "prompt": "Andare al presente: lui/lei", "metadata": { "verb": "andare", "tense": "presente", "person": "lui/lei" }, "acceptedAnswers": ["va"] },
+    { "id": "andare-noi", "type": "text-input", "prompt": "Andare al presente: noi", "metadata": { "verb": "andare", "tense": "presente", "person": "noi" }, "acceptedAnswers": ["andiamo"] },
+    { "id": "andare-voi", "type": "text-input", "prompt": "Andare al presente: voi", "metadata": { "verb": "andare", "tense": "presente", "person": "voi" }, "acceptedAnswers": ["andate"] },
+    { "id": "andare-loro", "type": "text-input", "prompt": "Andare al presente: loro", "metadata": { "verb": "andare", "tense": "presente", "person": "loro" }, "acceptedAnswers": ["vanno"] }
+  ]
+}
+```
+
+A pronoun question uses `"metadata": { "category": "direct-unstressed", "pronounVariant": "lui" }`, e.g. prompt `"Scrivi il pronome diretto atono per lui."`, accepted answers `["lo"]`. Supply all eight distinct variants for that complete category. `tests/fixtures/import-schema.ts` supplies reusable complete 6/32-item fixtures and the capacity test constructs 50 artificial verb labels; none is an official dataset.
+
+### Invalid examples (apply these changes to a valid payload)
+
+| Change | Result |
+|---|---|
+| `"schemaVersion": 2` | Unsupported version at `schemaVersion`. |
+| `"questions": [{ "id": "q1", "type": "matching", "prompt": "Abbina." }]` | Unsupported type at `questions[0].type`. |
+| `"correctOptionId": "c"` with only options `a`, `b` | Invalid answer reference at `questions[0].correctOptionId`. |
+| `"acceptedAnswers": []` | Missing answer definitions at that question's `acceptedAnswers`. |
+| Repeat a question ID or an option ID | Error at the repeated ID, even in draft mode. |
+| Remove `andare-loro` from the complete example | Draft warning / publication error for missing `loro`. |
+| Change `andare-loro` person to `voi` | Missing `loro`; publication fails. The additional `voi` question is valid by itself. |
+| Advertise a second tense without its six questions | Draft warnings / publication failure for the missing combination. |
+| `"person": "lui"` or `"pronounVariant": "lui/lei"` | Invalid metadata value; these vocabularies are distinct. |
+| `"shuffleQuestions": false` | Draft warning / publication failure; no silent override. |
+| `{ "schemaVersion": 1, }` | Malformed JSON, error at `$`. |
+
+## Public projection and protected answers
+
+After validation, the **server** calls `splitQuestionData(question)`. It returns:
+
+- `publicQuestion`: only `id`, `type`, `prompt`, optional `metadata`, and (for multiple-choice) `options` with `id`/`text`.
+- `protectedAnswer`: `questionId`, `type`, the matching `correctOptionId` or `acceptedAnswers`, plus optional `explanation`.
+
+`lib/quiz/public-question.ts` exports the browser-safe type; `lib/quiz/metadata.ts` exports safe IDs/Italian labels. Full import schemas, validated imports and answer models stay in the server-only module. The public projection omits **all** explanations, even apparently harmless ones. Visible option text may itself be a correct answer; the private field is the reference identifying which option is correct.
+
+Projection does not authorize publishing drafts or returning corrections. Only later authorized published-content/attempt routes may deliver public data; keys remain protected until completed-test grading or an authorized admin preview. Do not serialize the whole import or the paired projection result to the browser. Provenance, payload copies/fingerprints, collision checks and revision storage belong to later persistence/import tasks; no storage or endpoint is implemented here.
+
+Implementation uses [Zod's documented schemas](https://zod.dev/api) and [per-parse error customization](https://zod.dev/error-customization), with project-specific semantic checks and Italian errors.

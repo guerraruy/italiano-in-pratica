@@ -148,13 +148,13 @@ Additional types such as matching, sentence ordering and multi-blank exercises a
 ### 5.2 Filters, selection and randomization
 
 - Quiz JSON defines available question-level metadata (e.g. `category`, `verb`, `tense`, `person`) and selectable filters.
-- The engine filters first, builds the attempt's question list, then shuffles the question order at the start of **every new attempt**. Shuffle choices separately for multiple-choice when enabled.
+- The engine filters first, randomly selects one question from the available pool for each required conjugation person or pronoun variant, then shuffles the selected question order at the start of **every new attempt**. Shuffle choices separately for multiple-choice when enabled. Pool size does not determine attempt size; unrelated grammar categories do not use these special coverage/selection rules.
 - A rerun must create a fresh attempt and **attempt** a different permutation when more than one order is possible; if practical, ensure it differs from the immediately preceding order. Randomness cannot guarantee unique sequences forever.
 - Selection must not accidentally show questions belonging to unselected categories or verb tenses.
 - If a filter produces zero questions, show an Italian empty-state message and block starting the attempt.
 - All six persons for conjugation are: `io`, `tu`, `lui/lei`, `noi`, `voi`, `loro`. The UI can label `lui/lei` as one grammatical-person slot, not two separate questions.
-- **Conjugation acceptance criterion:** when one verb and one tense are selected, show **exactly six questions**, not 18, one per grammatical person, assuming the imported dataset is complete. Do not start an incomplete six-person attempt without an explicit clear warning.
-- The preexisting pronoun exercise should be reproducible with **four categories × eight specified persons/variants = 32 questions** in the complete dataset, with per-category filtering. Those eight variants are `io`, `tu`, `lui`, `lei`, `noi`, `voi`, `loro (maschile)`, `loro (femminile)`; this is distinct from the six conjugation-person slots. The conjugation exercise should support selecting from the intended 50 common verbs when that complete dataset has been imported.
+- **Conjugation acceptance criterion:** for each advertised verb–tense combination, publication requires at least one question for each of the six grammatical persons. Multiple questions per person are allowed. When one verb and one tense are selected, a standard attempt presents **exactly six questions**, one randomly sampled per person, regardless of pool size. Do not start an incomplete six-person attempt without an explicit clear warning.
+- For each selected complete pronoun category, a standard attempt presents **eight questions**, one randomly sampled per variant; selecting all four complete categories presents **32 questions**. Publication requires at least one question per variant in each advertised category, and multiple questions per variant are allowed. The eight variants are `io`, `tu`, `lui`, `lei`, `noi`, `voi`, `loro (maschile)`, `loro (femminile)`; this is distinct from the six conjugation-person slots. Existing six-question conjugation and 32-question pronoun datasets remain valid minimum pools. The conjugation exercise should support selecting from the intended 50 common verbs when that complete dataset has been imported.
 
 ### 5.3 Correction and scores
 
@@ -225,7 +225,7 @@ For multiple-choice items, use `options: [{"id":"a","text":"mi"}, ...]` plus `co
 
 - Validate with Zod on the **server** before persisting. Client-side validation may add immediate feedback but cannot replace server validation.
 - Check supported `schemaVersion`, duplicate quiz/edition identifiers, uniqueness of question IDs, allowed question types, required fields, valid option references and answer keys, and valid filter values.
-- Validate consistency for declared complete conjugation sets: one question per grammatical person for each advertised verb–tense combination. Import may allow a partial draft with clear warnings, but publication of a selectable complete-six configuration must fail until corrected.
+- Validate coverage for declared complete question pools: at least one question per grammatical person for each advertised verb–tense combination, and at least one question per required pronoun variant in each advertised pronoun category. Missing coverage produces draft warnings and blocks publication. Additional questions for an already covered person or variant are valid when their question IDs are unique. Do not impose these special completeness requirements on unrelated grammar categories. Preserve the version 1 JSON structure; selecting one question per slot for an attempt is a separate engine responsibility (Section 5.2).
 - Never silently overwrite an existing published edition. Require a clearly selected action: **create new edition** or **create draft revision of an existing edition**.
 - Provide an Italian error report with paths such as `questions[12].acceptedAnswers`, suitable for fixing problems without changing the code.
 - Limit upload size and number of questions per import with configurable documented limits. Sanitize/render content as plain text; do not evaluate imported JavaScript or unsafe HTML.
@@ -333,8 +333,8 @@ Each criterion must have at least one specified verification method in the imple
 | AC-02 | A quiz with 30 questions and another edition with 40 questions can both remain published and separately playable. |
 | AC-03 | Admin can import validated ChatGPT JSON, preview, edit and publish, without editing source code or redeploying. |
 | AC-04 | Admin can fix a published question by publishing a new revision; new attempts use the new revision and old attempts retain the original revision. |
-| AC-05 | With one verb and one tense selected, the complete conjugation exercise contains exactly six questions, one per person. |
-| AC-06 | The four pronoun categories can be filtered individually and the complete dataset supports eight person/variant entries per category. |
+| AC-05 | With one verb and one tense selected, a standard conjugation attempt contains exactly six questions, one randomly sampled per person from a pool covering all six persons; multiple questions per person are allowed in the dataset. |
+| AC-06 | The four pronoun categories can be filtered individually. A published pool covers all eight variants per advertised category and may contain multiple questions per variant. A standard attempt randomly samples one per variant: eight questions per selected category, or 32 when all four complete categories are selected. |
 | AC-07 | Retry starts a fresh shuffled attempt; when possible its order differs from the previous attempt. |
 | AC-08 | Correct answers and explanations appear only once the completed test is submitted. |
 | AC-09 | Correct-answer data is absent from public HTML, client payloads, public APIs and client bundles before submission. |
