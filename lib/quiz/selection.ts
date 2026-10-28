@@ -1,0 +1,116 @@
+import { CONJUGATION_PERSONS, FILTER_KEYS, PRONOUN_CATEGORIES, PRONOUN_VARIANTS, type QuestionMetadata } from "./metadata";
+import type { PublicQuestion } from "./public-question";
+import { randomIndex, shuffle, type RandomSource } from "./random";
+
+export type QuestionFilters = {
+  readonly [Key in keyof QuestionMetadata]?: readonly NonNullable<QuestionMetadata[Key]>[];
+};
+export type ShuffleSettings = { shuffleQuestions: boolean; shuffleOptions: boolean };
+
+/** AND across dimensions, OR within a dimension. Omitted = unrestricted; [] = none.
+ * Questions must already satisfy JSON v1 structural validation, with unique IDs.
+ */
+export function filterQuestions(questions: readonly PublicQuestion[], filters: QuestionFilters = {}): PublicQuestion[] {
+  return questions.filter((question) => FILTER_KEYS.every((key) => {
+    const values: readonly string[] | undefined = filters[key];
+    const value = question.metadata?.[key];
+    return values === undefined || (value !== undefined && values.includes(value));
+  }));
+}
+
+function clonePublicQuestion(question: PublicQuestion): PublicQuestion {
+  // Allowlist even if a caller accidentally supplies a full imported question.
+  const base = {
+    id: question.id,
+    prompt: question.prompt,
+    ...(question.metadata ? { metadata: Object.fromEntries(
+      FILTER_KEYS.flatMap((key) => question.metadata?.[key] === undefined ? [] : [[key, question.metadata[key]]]),
+    ) as QuestionMetadata } : {}),
+  };
+  return question.type === "multiple-choice"
+    ? { ...base, type: question.type, options: question.options.map(({ id, text }) => ({ id, text })) }
+    : { ...base, type: question.type };
+}
+
+/** Fresh selection on every call. No revision, session or persistence concerns here.
+ * Mixed pools are disjoint: conjugations by verb/tense, reserved pronouns by
+ * category, and all remaining questions retained exactly once.
+ */
+export function selectQuestions(
+  questions: readonly PublicQuestion[],
+  filters: QuestionFilters,
+  settings: ShuffleSettings,
+  { random = Math.random, previousQuestionIds = [] }: {
+    random?: RandomSource;
+    previousQuestionIds?: readonly string[];
+  } = {},
+): PublicQuestion[] {
+  for (const key of Object.keys(filters)) {
+    if (!FILTER_KEYS.some((allowed) => allowed === key)) throw new Error("Filtro non supportato.");
+  }
+  for (const key of FILTER_KEYS) {
+    const values = filters[key];
+    if (values?.some((value) => !questions.some((question) => question.metadata?.[key] === value))) {
+      throw new Error("Il filtro contiene un valore non disponibile nella raccolta.");
+    }
+  }
+  const eligible = filterQuestions(questions, filters);
+  if (eligible.length === 0) throw new Error("Nessuna domanda disponibile per i filtri selezionati.");
+
+  const conjugations = new Map<string, PublicQuestion[]>();
+  const pronouns = new Map<string, PublicQuestion[]>();
+  const selected: PublicQuestion[] = [];
+  const groupKey = (verb: string, tense: string) => JSON.stringify([verb, tense]);
+  for (const question of eligible) {
+    const metadata = question.metadata;
+    let group: PublicQuestion[];
+    if (metadata?.verb !== undefined && metadata.tense !== undefined) {
+      const key = groupKey(metadata.verb, metadata.tense);
+      group = conjugations.get(key) ?? [];
+      conjugations.set(key, group);
+    } else if (metadata?.category !== undefined && Object.hasOwn(PRONOUN_CATEGORIES, metadata.category)) {
+      group = pronouns.get(metadata.category) ?? [];
+      pronouns.set(metadata.category, group);
+    } else {
+      selected.push(question);
+      continue;
+    }
+    group.push(question);
+  }
+
+  // Explicit verb/tense selections also require wholly absent combinations.
+  if (filters.verb !== undefined || filters.tense !== undefined) {
+    const verbs = filters.verb ?? [...new Set(eligible.flatMap((q) => q.metadata?.verb === undefined ? [] : [q.metadata.verb]))];
+    const tenses = filters.tense ?? [...new Set(eligible.flatMap((q) => q.metadata?.tense === undefined ? [] : [q.metadata.tense]))];
+    for (const verb of verbs) for (const tense of tenses) {
+      if (!conjugations.has(groupKey(verb, tense))) throw new Error(`La combinazione «${verb} / ${tense}» non è completa.`);
+    }
+  }
+  // A selected reserved category must not disappear behind another filter.
+  for (const category of filters.category ?? []) {
+    if (Object.hasOwn(PRONOUN_CATEGORIES, category) && !pronouns.has(category)) {
+      throw new Error(`La categoria «${category}» non è completa per i filtri selezionati.`);
+    }
+  }
+  const sampleSlots = (group: PublicQuestion[], key: "person" | "pronounVariant", slots: readonly string[]) => {
+    for (const slot of slots) {
+      const pool = group.filter((question) => question.metadata?.[key] === slot);
+      if (pool.length === 0) throw new Error(`La selezione non è completa: manca una domanda per «${slot}».`);
+      selected.push(pool[randomIndex(pool.length, random)]);
+    }
+  };
+  for (const group of conjugations.values()) sampleSlots(group, "person", CONJUGATION_PERSONS);
+  for (const group of pronouns.values()) sampleSlots(group, "pronounVariant", Object.keys(PRONOUN_VARIANTS));
+
+  const ordered = settings.shuffleQuestions ? shuffle(selected, random) : [...selected];
+  if (settings.shuffleQuestions && ordered.length > 1 && ordered.length === previousQuestionIds.length
+    && ordered.every((question, index) => question.id === previousQuestionIds[index])) {
+    // Bounded fallback: a constant injected source cannot cause an infinite retry.
+    [ordered[0], ordered[1]] = [ordered[1], ordered[0]];
+  }
+  return ordered.map((question) => {
+    const copy = clonePublicQuestion(question);
+    if (copy.type === "multiple-choice" && settings.shuffleOptions) copy.options = shuffle(copy.options, random);
+    return copy;
+  });
+}
