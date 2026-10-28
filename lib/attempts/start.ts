@@ -2,7 +2,7 @@ import "server-only";
 import type { createClient } from "@/lib/supabase/server";
 import type { PublicQuestion } from "@/lib/quiz/public-question";
 import { selectQuestions } from "@/lib/quiz/selection";
-import { issueAttempt } from "./envelope";
+import { issueAttempt, verifyAttempt } from "./envelope";
 import { AttemptError, attemptMessages } from "./errors";
 import { startRequestSchema } from "./validation";
 
@@ -12,7 +12,14 @@ import { startRequestSchema } from "./validation";
 export async function startAttempt(client: Awaited<ReturnType<typeof createClient>>, input: unknown, session: string) {
   const parsed = startRequestSchema.safeParse(input);
   if (!parsed.success) throw new AttemptError(attemptMessages.invalid);
-  const { editionId, filters } = parsed.data;
+  const { editionId, filters, previousEnvelope } = parsed.data;
+  const previous = previousEnvelope ? verifyAttempt(previousEnvelope, session) : undefined;
+  if (previous && (previous.editionId !== editionId || Object.keys({ ...previous.filters, ...filters }).some((key) => {
+    const dimension = key as keyof typeof filters;
+    const before: readonly string[] = previous.filters[dimension] ?? [];
+    const after: readonly string[] = filters[dimension] ?? [];
+    return before.length !== after.length || before.some((value) => !after.includes(value));
+  }))) throw new AttemptError(attemptMessages.invalid);
   const serviceError = () => new AttemptError(attemptMessages.service, 503);
   const unavailable = () => new AttemptError(attemptMessages.unavailable, 404);
   const { data: edition, error } = await client.from("quiz_editions")
@@ -47,7 +54,7 @@ export async function startAttempt(client: Awaited<ReturnType<typeof createClien
   if (currentError) throw serviceError();
   if (!current) throw unavailable();
   let selected: PublicQuestion[];
-  try { selected = selectQuestions(questions, filters, revision.settings); }
+  try { selected = selectQuestions(questions, filters, revision.settings, { previousQuestionIds: previous?.items.map((item) => item.questionId) }); }
   catch { throw new AttemptError(attemptMessages.selection); }
   const { envelope, context } = issueAttempt(edition.id, revision.id, filters, selected, session);
   return {

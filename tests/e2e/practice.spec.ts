@@ -34,8 +34,10 @@ async function fillText(page: Page, total: number) {
 
 test("practice: anonymous six-question typed attempt, keyboard, review and real grading handoff", async ({ page }, info) => {
   const payloads: Promise<string>[] = [];
+  const dataPayloads: Promise<string>[] = [];
   const submissions: unknown[] = [];
   page.on("response", (response) => {
+    if (!/javascript/.test(response.headers()["content-type"] ?? "") && !response.url().endsWith("/submit")) dataPayloads.push(response.text().catch(() => ""));
     if (response.url().startsWith("http://127.0.0.1:3100") && /html|x-component|javascript|json/.test(response.headers()["content-type"] ?? "") && !response.url().endsWith("/submit")) payloads.push(response.text().catch(() => ""));
   });
   page.on("request", (request) => { if (request.url().endsWith("/submit")) submissions.push(request.postDataJSON()); });
@@ -74,14 +76,15 @@ test("practice: anonymous six-question typed attempt, keyboard, review and real 
   await expect(page.getByRole("progressbar")).toHaveAttribute("value", "6");
   await layout(page);
   await page.evaluate(() => scrollTo(0, 0)); await page.screenshot({ path: info.outputPath("review.png"), fullPage: true });
+  expect((await Promise.all(dataPayloads)).join("\n")).not.toContain("explanation");
   const beforeSubmit = (await Promise.all(payloads)).join("\n");
-  for (const marker of ["acceptedAnswers", "accepted_answers", "correctOptionId", "correct_option_id", "local-fixture:", "explanation", "Forma del presente indicativo di andare.", "import_fingerprint", "get_attempt_grading_items", "IIP_PRACTICE_SIGNING_CANARY"]) expect(beforeSubmit).not.toContain(marker);
+  for (const marker of ["acceptedAnswers", "accepted_answers", "correctOptionId", "correct_option_id", "local-fixture:", "Forma del presente indicativo di andare.", "import_fingerprint", "get_attempt_grading_items", "IIP_PRACTICE_SIGNING_CANARY"]) expect(beforeSubmit).not.toContain(marker);
   const submitted = page.waitForResponse("**/api/attempts/submit");
   await page.getByRole("button", { name: "Conferma e invia il test" }).click();
   expect((await submitted).status()).toBe(200);
-  await expect(page.getByRole("heading", { name: "Test inviato" })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Test completato" })).toBeFocused();
   expect(submissions).toEqual([{ envelope: started.envelope, answers: started.questions.map((q) => ({ questionId: q.id, answer: "È l'amica" })) }]);
-  await expect(page.getByText("Risposte corrette", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Correzioni" })).toBeVisible();
 });
 
 test("practice: eight pronouns, ordered single choices, answer preservation and leave warning", async ({ page }, info) => {

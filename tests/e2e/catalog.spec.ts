@@ -16,8 +16,10 @@ async function layout(page: Page) {
 }
 test("catalog: anonymous browse, independent editions and mobile navigation", async ({ page }, info) => {
   const responses: Promise<string>[] = [];
+  const dataResponses: Promise<string>[] = [];
   page.on("response", (response) => {
     const type = response.headers()["content-type"] ?? "";
+    if (!/javascript/.test(type)) dataResponses.push(response.text().catch(() => ""));
     if (response.url().startsWith("http://127.0.0.1:3100") && /text\/html|text\/x-component|javascript|json/.test(type)) responses.push(response.text().catch(() => ""));
   });
   await page.goto("/");
@@ -48,8 +50,9 @@ test("catalog: anonymous browse, independent editions and mobile navigation", as
     await page.screenshot({ path: info.outputPath(`edition-${version}.png`), fullPage: true });
     await page.getByRole("link", { name: "Versioni disponibili" }).click();
   }
+  expect((await Promise.all(dataResponses)).join("\n")).not.toContain("explanation");
   const payload = (await Promise.all(responses)).join("\n");
-  for (const marker of ["acceptedAnswers", "accepted_answers", "correctOptionId", "correct_option_id", "local-fixture:", "explanation", "import_fingerprint", "Forma del presente indicativo di andare."]) expect(payload).not.toContain(marker);
+  for (const marker of ["acceptedAnswers", "accepted_answers", "correctOptionId", "correct_option_id", "local-fixture:", "import_fingerprint", "Forma del presente indicativo di andare."]) expect(payload).not.toContain(marker);
   expect(await page.context().cookies()).toEqual([]);
 });
 test("catalog: filters, empty results, reset and direct URLs", async ({ page }) => {

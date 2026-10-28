@@ -14,4 +14,5 @@ export const selectionFiltersSchema = z.strictObject({
 export const startRequestSchema = z.strictObject({
   editionId: z.uuid(),
   filters: selectionFiltersSchema,
+  previousEnvelope: z.string().min(1).optional(),
 });

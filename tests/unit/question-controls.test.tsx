@@ -87,7 +87,7 @@ describe("question-controls", () => {
     expect(screen.getByRole("heading", { name: "Domanda 1 di 2" })).toHaveFocus();
     await user.click(screen.getByRole("button", { name: "Rivedi le risposte" }));
     await user.click(screen.getByRole("button", { name: "Conferma e invia il test" }));
-    await screen.findByText("Test inviato");
+    await screen.findByText("Test completato");
     expect(JSON.parse(fetcher.mock.calls[1][1].body)).toEqual({ envelope: attempt.envelope, answers: [{ questionId: "q1", answer: "a" }, { questionId: "q2", answer: "È l'amica" }] });
     expect(screen.queryByText(/Risposte corrette/)).not.toBeInTheDocument();
   });

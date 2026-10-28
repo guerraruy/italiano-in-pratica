@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Results } from "@/components/results";
 import { QuestionControls } from "@/components/question-controls";
 import type { PracticeFilter, PublicAttempt } from "@/lib/attempts/public-attempt";
 import type { AttemptResult } from "@/lib/attempts/result";
@@ -17,7 +18,7 @@ export function Practice({ editionId, filters }: { editionId: string; filters: P
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [expired, setExpired] = useState(false);
-  // Keep the successful trusted DTO in memory for the results UI in Task 2.6.
+  // Corrections stay only in mounted React state after successful grading.
   const [result, setResult] = useState<AttemptResult | null>(null);
   const locked = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -47,19 +48,21 @@ export function Practice({ editionId, filters }: { editionId: string; filters: P
 
   useEffect(() => { if (attempt) heading.current?.focus(); }, [index, review, attempt, result]);
 
-  async function start() {
-    if (locked.current || attempt) return;
+  async function start(retry = false) {
+    if (locked.current || (attempt && !retry)) return;
     if (filters.some((filter) => selection[filter.key] && !filter.values.includes(selection[filter.key]))) {
       setError(t.invalid); return;
     }
     locked.current = true; setBusy(true); setError("");
     try {
       const response = await fetch("/api/attempts/start", { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ editionId, filters: Object.fromEntries(Object.entries(selection).filter(([, value]) => value).map(([key, value]) => [key, [value]])) }) });
-      if (!response.ok) { setError(response.status === 400 ? t.selection : t.startError); return; }
+        body: JSON.stringify(retry && attempt ? { editionId: attempt.edition.id, filters: attempt.filters, previousEnvelope: attempt.envelope }
+          : { editionId, filters: Object.fromEntries(Object.entries(selection).filter(([, value]) => value).map(([key, value]) => [key, [value]])) }) });
+      if (!response.ok) { setError(retry ? t.retryError : response.status === 400 ? t.selection : t.startError); return; }
       const data: PublicAttempt = await response.json();
+      setAnswers({}); setIndex(0); setReview(false); setExpired(false); setResult(null);
       setAttempt(data);
-    } catch { setError(t.startError); }
+    } catch { setError(retry ? t.retryError : t.startError); }
     finally { locked.current = false; setBusy(false); }
   }
 
@@ -83,16 +86,13 @@ export function Practice({ editionId, filters }: { editionId: string; filters: P
         else setError(response.status === 400 ? t.invalidAnswers : t.submitError);
         return;
       }
-      setResult(await response.json() as AttemptResult);
+      setResult((await response.json() ?? {}) as AttemptResult);
     } catch { setError(t.submitError); }
     finally { locked.current = false; setBusy(false); }
   }
 
   const panel = "mt-8 rounded-2xl border border-stone-200 bg-white p-5 sm:p-8";
-  if (result) return <section className={panel} aria-labelledby="practice-title">
-    <h2 id="practice-title" ref={heading} tabIndex={-1} className="text-2xl font-semibold">{t.submitted}</h2>
-    <p role="status" className="mt-4">{t.confirmation}</p>
-  </section>;
+  if (result) return <Results attempt={attempt} result={result} busy={busy} error={error} onRetry={() => void start(true)} />;
   if (!attempt) return <section className={panel} aria-labelledby="practice-title">
     <h2 id="practice-title" className="text-2xl font-semibold text-emerald-950">{t.configure}</h2>
     <p className="mt-3 text-stone-600">{t.instructions}</p>

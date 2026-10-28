@@ -91,6 +91,31 @@ afterAll(async () => {
 });
 
 describe("attempt-start", () => {
+  it("retry verifies prior session/context, issues a fresh envelope and uses deterministic different-order fallback", async () => {
+    const random = vi.spyOn(Math, "random").mockReturnValue(0.5);
+    try {
+      const first = await startAttempt(client, { editionId: edition1, filters }, session);
+      const next = await startAttempt(client, { editionId: edition1, filters, previousEnvelope: first.envelope }, session);
+      expect(next.attemptId).not.toBe(first.attemptId);
+      expect(next.envelope).not.toBe(first.envelope);
+      expect(next.filters).toEqual(first.filters);
+      expect(next.edition.id).toBe(first.edition.id);
+      const ids = first.questions.map((q) => q.id);
+      expect(next.questions.map((q) => q.id)).toEqual([ids[1], ids[0], ...ids.slice(2)]);
+      expect(verifyAttempt(next.envelope, session).attemptId).toBe(next.attemptId);
+      for (const [input, cookie] of [
+        [{ editionId: edition1, filters, previousEnvelope: first.envelope }, newAnonymousSession()],
+        [{ editionId: edition1, filters, previousEnvelope: first.envelope + "x" }, session],
+        [{ editionId: edition2, filters, previousEnvelope: first.envelope }, session],
+        [{ editionId: edition1, filters: {}, previousEnvelope: first.envelope }, session],
+      ] as const) {
+        const denied = await request(input, cookie);
+        expect(denied.status).toBe(400);
+        expect(await denied.text()).not.toContain("correctAnswers");
+      }
+    } finally { random.mockRestore(); }
+  });
+
   it("starts anonymously through the route and sets an HttpOnly same-site session cookie", async () => {
     const response = await request({ editionId: edition1, filters });
     expect(response.status).toBe(201);
