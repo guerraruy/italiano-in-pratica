@@ -4,6 +4,8 @@ export class AttemptError extends Error {
   constructor(message: string, readonly status: number = 400) { super(message); }
 }
 export const attemptMessages = {
+  submission: "Invia una risposta valida per ogni domanda, senza duplicati o risposte aggiuntive.",
+  gradingService: "Non è stato possibile correggere il test. Riprova tra poco.",
   invalid: "I parametri del tentativo non sono validi.",
   unavailable: "La versione selezionata non è disponibile. Scegli un test dal catalogo.",
   service: "Non è stato possibile iniziare il test. Riprova tra poco.",

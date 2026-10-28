@@ -1,0 +1,20 @@
+import { NextRequest, NextResponse } from "next/server";
+import { SESSION_COOKIE } from "@/lib/attempts/envelope";
+import { AttemptError, attemptMessages } from "@/lib/attempts/errors";
+import { attemptResponseHeaders, checkAttemptOrigin, readAttemptInput } from "@/lib/attempts/http";
+import { submitAttempt } from "@/lib/attempts/submit";
+
+export const runtime = "nodejs";
+
+export async function POST(request: NextRequest) {
+  try {
+    checkAttemptOrigin(request);
+    const input = await readAttemptInput(request, 2 * 1024 * 1024);
+    const result = await submitAttempt(input, request.cookies.get(SESSION_COOKIE)?.value);
+    return NextResponse.json(result, { headers: attemptResponseHeaders });
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof AttemptError ? error.message : attemptMessages.gradingService }, {
+      status: error instanceof AttemptError ? error.status : 503, headers: attemptResponseHeaders,
+    });
+  }
+}
