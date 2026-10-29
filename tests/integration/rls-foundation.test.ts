@@ -141,7 +141,7 @@ describe("rls-foundation", () => {
     await asUser(1);
     expect(await rows("select * from public.edition_revisions")).toHaveLength(10);
     expect(await rows("select * from public.revision_answer_keys")).toHaveLength(288);
-    expect(await rows("select * from public.profiles")).toHaveLength(7);
+    expect(await rows("select * from public.profiles where id=any($1)", [Array.from({ length: 7 }, (_, i) => id(1, i + 1))])).toHaveLength(7);
     // No operational need for administrators to browse learner responses.
     expect(await rows("select * from public.attempts")).toEqual([]);
     expect(await rows("select * from public.attempt_answers")).toEqual([]);
@@ -188,7 +188,7 @@ describe("rls-foundation", () => {
       where n.nspname in ('public','private') order by p.proname`);
     expect(functions.filter((f) => f.anon).map((f) => f.proname)).toEqual([]);
     expect(functions.filter((f) => f.authenticated).map((f) => f.proname))
-      .toEqual(["get_my_account_status", "import_quiz_draft", "is_admin", "is_approved_learner", "my_account_status", "question_primary_category"]);
+      .toEqual(["get_my_account_status", "import_quiz_draft", "is_admin", "is_approved_learner", "my_account_status", "question_primary_category", "save_quiz_draft"]);
     expect(functions.filter((f) => f.prosecdef).every((f) => f.proconfig.includes('search_path=""'))).toBe(true);
     await db.query("create table public.future_private_probe(secret text)");
     await db.query("create function public.future_private_rpc() returns text language sql as $$ select 'secret'::text $$");

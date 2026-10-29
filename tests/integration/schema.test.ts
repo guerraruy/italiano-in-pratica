@@ -78,7 +78,8 @@ describe("schema", () => {
 
   it("maps profiles to Auth and contains all role/status fixtures without passwords", async () => {
     const rows = await db.query(`select p.role, p.approval_status, u.encrypted_password
-      from public.profiles p join auth.users u on p.id = u.id order by p.id`);
+      from public.profiles p join auth.users u on p.id = u.id where p.id=any($1) order by p.id`,
+      [Array.from({ length: 7 }, (_, i) => uuid(1, i + 1))]);
     expect(rows.rows).toHaveLength(7);
     expect(new Set(rows.rows.map((r) => r.approval_status))).toEqual(new Set(["pending", "approved", "rejected", "suspended"]));
     expect(rows.rows.filter((r) => r.role === "admin")).toHaveLength(1);

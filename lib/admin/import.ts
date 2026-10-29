@@ -38,7 +38,7 @@ export async function getDraftPreview(id: string) {
   const { client } = await requireAdmin();
   if (!z.uuid().safeParse(id).success) throw new ImportError(t.previewFailed, 404);
   const { data: revision, error } = await client.from("edition_revisions")
-    .select("id,edition_id,number,title,settings,filters,import_origin,import_fingerprint")
+    .select("id,edition_id,number,title,settings,filters,import_origin,import_fingerprint,updated_at")
     .eq("id", id).eq("status", "draft").maybeSingle();
   if (error) throw new ImportError(t.previewFailed, 503);
   if (!revision) throw new ImportError(t.previewFailed, 404);
@@ -72,5 +72,7 @@ export async function getDraftPreview(id: string) {
     edition: { number: edition.number, title: revision.title, settings: revision.settings }, filters: revision.filters, questions,
   }), { mode: "draft" });
   if (!result.success) throw new ImportError(t.previewFailed, 503);
-  return { ...result, revisionNumber: revision.number, origin: revision.import_origin, fingerprint: revision.import_fingerprint };
+  const { data: current, error: currentError } = await client.from("edition_revisions").select("updated_at,status").eq("id", id).single();
+  if (currentError || current?.status !== "draft" || current.updated_at !== revision.updated_at) throw new ImportError(t.previewFailed, 409);
+  return { ...result, version: revision.updated_at, revisionNumber: revision.number, origin: revision.import_origin, fingerprint: revision.import_fingerprint };
 }

@@ -1,3 +1,9 @@
+import { NextRequest } from "next/server";
+import { requireAdmin } from "@/lib/auth/authorization";
+import { validAuthOrigin } from "@/lib/auth/http";
+import { saveDraft } from "@/lib/admin/editor";
+import { editorIt } from "@/lib/strings/editor-it";
+import { DEFAULT_IMPORT_LIMITS } from "@/lib/validation/import-schema";
 import { NextResponse } from "next/server";
 import { getDraftPreview, ImportError } from "@/lib/admin/import";
 import { AuthorizationError } from "@/lib/auth/authorization";
@@ -10,5 +16,35 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   catch (error) {
     if (error instanceof AuthorizationError) return authError(error.status === 401 ? adminIt.expired : error.status === 403 ? adminIt.denied : adminIt.unavailable, error.status);
     return authError(t.previewFailed, error instanceof ImportError ? error.status : 503);
+  }
+}
+
+export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  try {
+    await requireAdmin();
+    if (!validAuthOrigin(request)) return authError(adminIt.origin, 403);
+    if (request.headers.get("content-type")?.split(";")[0].trim() !== "application/json") throw new ImportError(editorIt.invalid);
+    const reader = request.body?.getReader();
+    if (!reader) throw new ImportError(editorIt.invalid);
+    const chunks: Uint8Array[] = [];
+    let size = 0;
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        size += value.byteLength;
+        if (size > DEFAULT_IMPORT_LIMITS.maxBytes) { await reader.cancel(); throw new ImportError(t.tooLarge, 413); }
+        chunks.push(value);
+      }
+    } finally { reader.releaseLock(); }
+    let raw: string;
+    try { raw = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(Buffer.concat(chunks)); }
+    catch { throw new ImportError(editorIt.invalid); }
+    const result = await saveDraft((await params).id, request.headers.get("x-draft-version"), raw);
+    return NextResponse.json(result, { status: result.success ? 200 : 422, headers: authHeaders });
+  } catch (error) {
+    if (error instanceof AuthorizationError) return authError(error.status === 401 ? adminIt.expired : error.status === 403 ? adminIt.denied : adminIt.unavailable, error.status);
+    const failure = error instanceof ImportError ? error : new ImportError(editorIt.unavailable, 503);
+    return NextResponse.json({ success: false, errors: [{ path: failure.path, message: failure.message }], warnings: [] }, { status: failure.status, headers: authHeaders });
   }
 }
