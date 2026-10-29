@@ -59,7 +59,7 @@ describe("admin-auth real Auth and RLS", () => {
     expect(list.status).toBe(200);
     const data = await list.json();
     expect(data[0].editions).toHaveLength(2);
-    expect(data[0].editions[0]).toEqual({ number: 1, visibility: "published", hasDraft: true });
+    expect(data[0].editions[0]).toEqual({ number: 1, visibility: "published", hasDraft: true, draftId: "40000000-0000-4000-8000-000000000003" });
     for (const marker of ["accepted_answers", "correct_option_id", "explanation", "import_origin", "edited_by", "@example.invalid", "access_token"]) expect(JSON.stringify(data)).not.toContain(marker);
     expect((await client.from("revision_answer_keys").select("question_id").limit(1)).data).toHaveLength(1);
   });

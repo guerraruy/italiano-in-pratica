@@ -4,6 +4,7 @@ import { AdminSession } from "@/components/admin-session";
 import { getAdminCatalog } from "@/lib/admin/catalog";
 import { AuthorizationError } from "@/lib/auth/authorization";
 import { adminIt } from "@/lib/strings/admin-it";
+import { importIt } from "@/lib/strings/import-it";
 import { it } from "@/lib/strings/it";
 
 export const dynamic = "force-dynamic";
@@ -25,6 +26,7 @@ export default async function AdminPage() {
     <h1 className="text-3xl font-bold text-emerald-950">{adminIt.title}</h1>
     <nav aria-label={adminIt.title} className="flex flex-wrap items-start gap-4">
       <a href="#test" className="action-secondary">{adminIt.list}</a>
+      <Link href="/admin/importa" className="action-primary">{importIt.title}</Link>
       <AdminSession logout />
     </nav>
     <section id="test" className="space-y-5">
@@ -37,6 +39,7 @@ export default async function AdminPage() {
         <ul className="space-y-5">{quiz.editions.map((edition) => <li key={edition.number} className="space-y-2">
           <h4 className="font-bold">{it.catalog.version} {edition.number} · {adminIt.visibility[edition.visibility]}</h4>
           <p>{edition.hasDraft ? adminIt.hasDraft : adminIt.noDraft}</p>
+          {edition.draftId && <Link href={`/admin/bozze/${edition.draftId}`} className="action-secondary">{importIt.preview}</Link>}
         </li>)}</ul>
       </article>)}
     </section>

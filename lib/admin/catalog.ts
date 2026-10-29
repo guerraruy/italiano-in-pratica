@@ -4,7 +4,7 @@ import { AuthorizationError, requireAdmin } from "@/lib/auth/authorization";
 
 const quizSchema = z.object({ id: z.uuid(), title: z.string() });
 const editionSchema = z.object({ id: z.uuid(), quiz_id: z.uuid(), number: z.number().int(), visibility: z.enum(["published", "unpublished", "archived"]) });
-const draftSchema = z.object({ edition_id: z.uuid() });
+const draftSchema = z.object({ id: z.uuid(), edition_id: z.uuid(), number: z.number().int() });
 
 export async function getAdminCatalog() {
   const { client } = await requireAdmin();
@@ -23,12 +23,13 @@ export async function getAdminCatalog() {
     };
     const quizzes = z.array(quizSchema).parse(await read("quizzes", "id,title", "id"));
     const editions = z.array(editionSchema).parse(await read("quiz_editions", "id,quiz_id,number,visibility", "id"));
-    const drafts = z.array(draftSchema).parse(await read("edition_revisions", "edition_id", "id"));
+    const drafts = z.array(draftSchema).parse(await read("edition_revisions", "id,edition_id,number", "id"));
     return quizzes.map((quiz) => ({
       id: quiz.id, title: quiz.title,
       editions: editions.filter((edition) => edition.quiz_id === quiz.id).sort((a, b) => a.number - b.number).map((edition) => ({
         number: edition.number, visibility: edition.visibility,
         hasDraft: drafts.some((draft) => draft.edition_id === edition.id),
+        draftId: drafts.filter((draft) => draft.edition_id === edition.id).sort((a, b) => b.number - a.number)[0]?.id ?? null,
       })),
     }));
   } catch { throw new AuthorizationError(503); }
