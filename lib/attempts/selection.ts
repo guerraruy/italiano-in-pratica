@@ -1,0 +1,18 @@
+import "server-only";
+import { exerciseFamily } from "@/lib/quiz/exercise-family";
+import { selectQuestions } from "@/lib/quiz/selection";
+import type { AttemptFilters } from "./public-attempt";
+
+/** Optional family scope is checked on the trusted pool, before unchanged sampling. */
+export function selectAttemptQuestions(
+  questions: Parameters<typeof selectQuestions>[0], filters: AttemptFilters,
+  settings: Parameters<typeof selectQuestions>[2], options?: Parameters<typeof selectQuestions>[3],
+) {
+  const { family, ...metadataFilters } = filters;
+  if (!family) return selectQuestions(questions, metadataFilters, settings, options);
+  const kind = family[0];
+  const allowed = kind === "conjugation" ? ["verb", "tense"] : kind === "pronouns" || kind === "grammar" ? ["category"] : [];
+  if (family.length !== 1 || Object.keys(metadataFilters).some((key) => !allowed.includes(key))
+    || (kind === "grammar" && metadataFilters.category?.length !== 1)) throw new Error("Scegli i filtri adatti all’argomento.");
+  return selectQuestions(questions.filter((question) => exerciseFamily(question.metadata) === kind), metadataFilters, settings, options);
+}

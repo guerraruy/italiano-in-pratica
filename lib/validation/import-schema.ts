@@ -8,6 +8,7 @@ import {
   PRONOUN_CATEGORIES,
   PRONOUN_VARIANTS,
 } from "@/lib/quiz/metadata";
+import { primaryCategory } from "@/lib/quiz/exercise-family";
 import type { PublicQuestion } from "@/lib/quiz/public-question";
 
 export const DEFAULT_IMPORT_LIMITS = { maxBytes: 2 * 1024 * 1024, maxQuestions: 5000 } as const;
@@ -93,6 +94,12 @@ export function createQuizSchemaV1(maxQuestions: number = DEFAULT_IMPORT_LIMITS.
     questions: z.array(questionSchemaV1).min(1, "Inserisci almeno una domanda.").max(maxQuestions, `Il limite è di ${maxQuestions} domande per importazione.`),
   }).superRefine((quiz, ctx) => {
     const add = (path: Path, message: string) => ctx.addIssue({ code: "custom", path, message });
+    const category = primaryCategory(quiz.questions[0]?.metadata);
+    quiz.questions.forEach((question, index) => {
+      const current = primaryCategory(question.metadata);
+      if (!current) add(["questions", index, "metadata", "category"], "Specifica la categoria grammaticale della domanda.");
+      else if (category && current !== category) add(["questions", index, "metadata"], "Una versione deve contenere un solo argomento. Importa gli altri argomenti in test separati.");
+    });
     const ids = new Set<string>();
     quiz.questions.forEach((question, index) => {
       if (ids.has(question.id)) add(["questions", index, "id"], "Identificatore della domanda duplicato.");

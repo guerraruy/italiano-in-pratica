@@ -3,10 +3,15 @@ import type { PublicAttempt } from "@/lib/attempts/public-attempt";
 
 async function edition(page: Page) { await page.goto("/catalogo/ripasso-sintetico/1"); }
 async function begin(page: Page, type: "conjugation" | "pronoun" = "conjugation") {
+  if (type === "pronoun") {
+    await page.goto("/catalogo/pronomi/1");
+    await page.getByLabel("Tipo", { exact: true }).selectOption("direct");
+    await page.getByLabel("Forma", { exact: true }).selectOption("unstressed");
+  }
   if (type === "conjugation") {
     await page.getByLabel("Verbo", { exact: true }).selectOption("andare");
     await page.getByLabel("Tempo verbale").selectOption("presente");
-  } else await page.getByLabel("Categoria", { exact: true }).selectOption("direct-unstressed");
+  }
   const response = page.waitForResponse("**/api/attempts/start");
   await page.getByRole("button", { name: "Inizia il test" }).click();
   const started = await response;
@@ -42,6 +47,7 @@ test("practice: anonymous six-question typed attempt, keyboard, review and real 
   });
   page.on("request", (request) => { if (request.url().endsWith("/submit")) submissions.push(request.postDataJSON()); });
   await page.goto("/catalogo");
+  await page.getByRole("link", { name: "Coniugazione dei verbi", exact: true }).click();
   await page.getByRole("link", { name: /Versione 1.*30 domande/ }).click();
   await expect(page.getByRole("button", { name: "Inizia il test" })).toBeVisible();
   await layout(page);
@@ -104,7 +110,7 @@ test("practice: eight pronouns, ordered single choices, answer preservation and 
   await expect(page.getByRole("radio").nth(1)).toBeChecked();
   await layout(page); await page.evaluate(() => scrollTo(0, 0)); await page.screenshot({ path: info.outputPath("choice-question.png"), fullPage: true });
   const dialog = page.waitForEvent("dialog");
-  const click = page.getByRole("link", { name: "Torna al catalogo" }).click();
+  const click = page.getByRole("link", { name: "Torna alle versioni della categoria" }).click();
   const warning = await dialog; expect(warning.message()).toContain("perderai le risposte"); await warning.dismiss(); await click;
   await expect(page.getByRole("heading", { name: "Domanda 1 di 8" })).toBeVisible();
   for (let index = 0; index < 8; index++) {
@@ -116,21 +122,31 @@ test("practice: eight pronouns, ordered single choices, answer preservation and 
   await expect(page.getByRole("button", { name: "Conferma e invia il test" })).toBeEnabled();
 });
 
-test("practice: empty/incomplete filters and network/expiry errors retain the active answers", async ({ page }) => {
+test("practice: fixed category preparation and network/expiry errors retain answers", async ({ page }, info) => {
+  await page.goto("/catalogo/pronomi/1");
+  await expect(page.getByLabel("Argomento", { exact: true })).toHaveCount(0);
+  await expect(page.getByLabel("Verbo", { exact: true })).toHaveCount(0);
+  await expect(page.getByLabel("Tempo verbale")).toHaveCount(0);
+  await expect(page.getByText("Il test contiene 32 domande.")).toBeVisible();
+  await page.getByLabel("Tipo", { exact: true }).selectOption("direct");
+  await expect(page.getByText("Il test contiene 16 domande.")).toBeVisible();
+  await page.getByLabel("Forma", { exact: true }).selectOption("unstressed");
+  await expect(page.getByText("Il test contiene 8 domande.")).toBeVisible();
+  await layout(page); await page.screenshot({ path: info.outputPath("pronoun-preparation.png"), fullPage: true });
+  await page.goto("/catalogo/articoli/1");
+  await expect(page.locator("main select")).toHaveCount(0);
+  await expect(page.getByText("Il test contiene 2 domande.")).toBeVisible();
+  await layout(page); await page.screenshot({ path: info.outputPath("article-preparation.png"), fullPage: true });
   await edition(page);
-  await page.getByLabel("Categoria", { exact: true }).selectOption("direct-unstressed");
-  await page.getByLabel("Verbo", { exact: true }).selectOption("andare");
-  await page.getByRole("button", { name: "Inizia il test" }).click();
-  await expect(page.locator("main").getByRole("alert")).toContainText("Nessuna selezione completa");
-  await page.getByLabel("Categoria", { exact: true }).selectOption("");
-  await page.getByLabel("Persona", { exact: true }).selectOption("io");
-  await page.getByRole("button", { name: "Inizia il test" }).click();
-  await expect(page.locator("main").getByRole("alert")).toContainText("Nessuna selezione completa");
+  await expect(page.getByLabel("Argomento", { exact: true })).toHaveCount(0);
+  await expect(page.getByLabel("Verbo", { exact: true })).toHaveValue("");
+  await expect(page.getByLabel("Tempo verbale")).toHaveValue("");
+  await expect(page.getByText("Il test contiene 6 domande.")).toBeVisible();
+  await layout(page); await page.screenshot({ path: info.outputPath("conjugation-preparation.png"), fullPage: true });
   await page.route("**/api/attempts/start", (route) => route.abort());
   await page.getByRole("button", { name: "Inizia il test" }).click();
   await expect(page.locator("main").getByRole("alert")).toContainText("Controlla la connessione");
   await page.unroute("**/api/attempts/start");
-  await page.getByLabel("Persona", { exact: true }).selectOption("");
   await begin(page); await fillText(page, 6);
   await page.route("**/api/attempts/submit", (route) => route.abort());
   await page.getByRole("button", { name: "Conferma e invia il test" }).click();
@@ -142,4 +158,19 @@ test("practice: empty/incomplete filters and network/expiry errors retain the ac
   await expect(page.locator("main").getByRole("alert")).toContainText("Dura due ore");
   await expect(page.getByRole("button", { name: "Conferma e invia il test" })).toBeDisabled();
   await expect(page.getByText("La tua risposta: È l'amica", { exact: true })).toHaveCount(6);
+});
+
+
+test("practice: article start contains only the explicitly selected subject", async ({ page }) => {
+  await page.goto("/catalogo/articoli/1");
+  const response = page.waitForResponse("**/api/attempts/start");
+  await page.getByRole("button", { name: "Inizia il test" }).click();
+  const started = await response;
+  expect(started.status()).toBe(201);
+  const attempt: PublicAttempt = await started.json();
+  expect(attempt.filters).toEqual({ family: ["grammar"], category: ["articoli"] });
+  expect(attempt.questions).toHaveLength(2);
+  expect(attempt.questions.every((question) => question.metadata?.category === "articoli" && !question.metadata.verb && !question.metadata.pronounVariant)).toBe(true);
+  await expect(page.getByRole("heading", { name: "Domanda 1 di 2" })).toBeVisible();
+  await layout(page);
 });

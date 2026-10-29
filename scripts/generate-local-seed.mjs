@@ -25,24 +25,41 @@ states.forEach((state, i) => {
   sql.push(`insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at) values (${quote(user(n))}, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'fixture-${n}@example.invalid', ${n === 7 ? "null" : timestamp}, '{"provider":"email","providers":["email"]}', '{}', ${timestamp}, ${timestamp});`);
   insert("profiles", { id: quote(user(n)), display_name: quote(`Identità sintetica ${n}`), role: quote(n === 1 ? "admin" : "student"), approval_status: quote(state), created_at: timestamp, updated_at: timestamp });
 });
-const payloads = [1, 2].map((n) => {
-  const raw = readFileSync(`tests/fixtures/database/edition-${n}.json`, "utf8");
-  return { data: JSON.parse(raw), fingerprint: createHash("sha256").update(raw).digest("hex") };
+const definitions = [
+  { file: "edition-1.json", quiz: 1, edition: 1, published: 1, draft: 3 },
+  { file: "edition-2.json", quiz: 1, edition: 2, published: 2, draft: 4 },
+  { file: "pronouns-1.json", quiz: 2, edition: 3, published: 5, draft: 8 },
+  { file: "pronouns-2.json", quiz: 2, edition: 4, published: 6, draft: 9 },
+  { file: "articles-1.json", quiz: 3, edition: 5, published: 7, draft: 10 },
+];
+const payloads = definitions.map((definition) => {
+  const raw = readFileSync(`tests/fixtures/database/${definition.file}`, "utf8");
+  return { ...definition, data: JSON.parse(raw), fingerprint: createHash("sha256").update(raw).digest("hex") };
 });
-const quiz = payloads[0].data.quiz;
-insert("quizzes", { id: quote(uuid(2, 1)), slug: quote(quiz.slug), title: quote(quiz.title), description: quote(quiz.description), level: quote(quiz.level), created_at: timestamp, updated_at: timestamp });
-for (const n of [1, 2]) insert("quiz_editions", { id: quote(edition(n)), quiz_id: quote(uuid(2, 1)), number: n, created_at: timestamp, updated_at: timestamp });
-// Each edition has a complete published revision and an independently editable draft.
-for (const [id, editionNumber, number] of [[1, 1, 1], [2, 2, 1], [3, 1, 2], [4, 2, 2]]) {
-  const { data, fingerprint } = payloads[editionNumber - 1];
-  insert("edition_revisions", { id: quote(revision(id)), edition_id: quote(edition(editionNumber)), number, title: quote(data.edition.title), settings: json(data.edition.settings), filters: json(data.filters), import_origin: quote(`local-fixture:edition-${editionNumber}.json`), import_fingerprint: quote(fingerprint), edited_by: quote(user(1)), created_at: timestamp, updated_at: timestamp });
-  data.questions.forEach((q, position) => {
-    insert("revision_questions", { revision_id: quote(revision(id)), question_id: quote(q.id), position, type: quote(q.type), prompt: quote(q.prompt), metadata: json(q.metadata ?? {}), options: q.options ? json(q.options) : "null" });
-    insert("revision_answer_keys", { revision_id: quote(revision(id)), question_id: quote(q.id), type: quote(q.type), correct_option_id: quote(q.correctOptionId), accepted_answers: q.acceptedAnswers ? `array[${q.acceptedAnswers.map(quote).join(", ")}]::text[]` : "null", explanation: quote(q.explanation) });
-  });
-  if (number === 1) {
-    sql.push(`update public.edition_revisions set status = 'published', published_at = ${timestamp} where id = ${quote(revision(id))};`);
-    sql.push(`update public.quiz_editions set visibility = 'published', active_revision_id = ${quote(revision(id))} where id = ${quote(edition(editionNumber))};`);
+const categoryOf = (metadata) => metadata?.verb && metadata.tense ? "conjugation"
+  : ["direct-unstressed", "direct-stressed", "indirect-unstressed", "indirect-stressed"].includes(metadata?.category) ? "pronouns"
+  : metadata?.category ? `grammar:${metadata.category}` : null;
+const inserted = new Set();
+for (const payload of payloads) {
+  const { data, fingerprint } = payload;
+  const categories = new Set(data.questions.map((question) => categoryOf(question.metadata)));
+  if (categories.size !== 1 || categories.has(null)) throw new Error("A fixture must contain one identified primary category.");
+  if (!inserted.has(payload.quiz)) {
+    const quiz = data.quiz;
+    insert("quizzes", { id: quote(uuid(2, payload.quiz)), slug: quote(quiz.slug), title: quote(quiz.title), description: quote(quiz.description), level: quote(quiz.level), primary_category: quote([...categories][0]), created_at: timestamp, updated_at: timestamp });
+    inserted.add(payload.quiz);
+  }
+  insert("quiz_editions", { id: quote(edition(payload.edition)), quiz_id: quote(uuid(2, payload.quiz)), number: data.edition.number, created_at: timestamp, updated_at: timestamp });
+  for (const [id, number] of [[payload.published, 1], [payload.draft, 2]]) {
+    insert("edition_revisions", { id: quote(revision(id)), edition_id: quote(edition(payload.edition)), number, title: quote(data.edition.title), settings: json(data.edition.settings), filters: json(data.filters), import_origin: quote(`local-fixture:${payload.file}`), import_fingerprint: quote(fingerprint), edited_by: quote(user(1)), created_at: timestamp, updated_at: timestamp });
+    data.questions.forEach((q, position) => {
+      insert("revision_questions", { revision_id: quote(revision(id)), question_id: quote(q.id), position, type: quote(q.type), prompt: quote(q.prompt), metadata: json(q.metadata ?? {}), options: q.options ? json(q.options) : "null" });
+      insert("revision_answer_keys", { revision_id: quote(revision(id)), question_id: quote(q.id), type: quote(q.type), correct_option_id: quote(q.correctOptionId), accepted_answers: q.acceptedAnswers ? `array[${q.acceptedAnswers.map(quote).join(", ")}]::text[]` : "null", explanation: quote(q.explanation) });
+    });
+    if (number === 1) {
+      sql.push(`update public.edition_revisions set status = 'published', published_at = ${timestamp} where id = ${quote(revision(id))};`);
+      sql.push(`update public.quiz_editions set visibility = 'published', active_revision_id = ${quote(revision(id))} where id = ${quote(edition(payload.edition))};`);
+    }
   }
 }
 insert("attempts", { id: quote(uuid(5, 1)), user_id: quote(user(2)), edition_id: quote(edition(1)), revision_id: quote(revision(1)), started_at: timestamp, submitted_at: timestamp, item_count: 6, correct_count: 6 });

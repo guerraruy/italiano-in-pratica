@@ -17,6 +17,7 @@ export default defineConfig({
   projects: [
     { name: "phone-360", use: { viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true } },
     { name: "phone-390", use: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } },
+    { name: "iphone-393", testMatch: "**/category-regressions.spec.ts", use: { viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 } },
     { name: "tablet-768", use: { viewport: { width: 768, height: 1024 }, hasTouch: true } },
     { name: "desktop-1280", use: { viewport: { width: 1280, height: 900 } } },
     { name: "reduced-motion-390", use: { viewport: { width: 390, height: 844 }, reducedMotion: "reduce" } },

@@ -53,14 +53,14 @@ beforeAll(async () => {
   process.env.NEXT_PUBLIC_SUPABASE_URL = endpoint;
   process.env.SUPABASE_SERVICE_ROLE_KEY = serviceKey;
   await db.connect();
-  expect((await db.query("select slug from public.quizzes")).rows).toEqual([{ slug: "ripasso-sintetico" }]);
+  expect((await db.query("select slug from public.quizzes where id='20000000-0000-4000-8000-000000000001'")).rows).toEqual([{ slug: "ripasso-sintetico" }]);
   await db.query("begin");
   try {
-    await db.query("insert into public.quiz_editions(id,quiz_id,number) select $1,id,42 from public.quizzes where slug='ripasso-sintetico'", [edition]);
+    await db.query("insert into public.quiz_editions(id,quiz_id,number) select $1,id,42 from public.quizzes where slug='articoli'", [edition]);
     for (const [index, id] of [revision, replacement].entries()) {
       await db.query("insert into public.edition_revisions(id,edition_id,number,title,settings) values($1,$2,$3,'Versione sintetica',$4)", [id, edition, index + 1, { shuffleQuestions: true, shuffleOptions: true, correctionMode: "after-submit" }]);
       for (const [position, q] of questions.entries()) {
-        await db.query("insert into public.revision_questions(revision_id,question_id,position,type,prompt,options) values($1,$2,$3,$4,$5,$6)", [id, q.id, position, q.type, q.prompt, q.type === "multiple-choice" ? JSON.stringify(q.options) : null]);
+        await db.query(`insert into public.revision_questions(revision_id,question_id,position,type,prompt,options,metadata) values($1,$2,$3,$4,$5,$6,'{"category":"articoli"}'::jsonb)`, [id, q.id, position, q.type, q.prompt, q.type === "multiple-choice" ? JSON.stringify(q.options) : null]);
         await db.query("insert into public.revision_answer_keys(revision_id,question_id,type,correct_option_id,accepted_answers,explanation) values($1,$2,$3,$4,$5,$6)", [id, q.id, q.type, q.type === "multiple-choice" ? (index ? "b" : "a") : null, q.type === "text-input" ? (index ? ["risposta corretta nuova"] : accepted[q.id]) : null, explanation]);
       }
       await db.query("update public.edition_revisions set status='published',published_at=now() where id=$1", [id]);
@@ -88,6 +88,12 @@ afterAll(async () => {
 });
 
 describe("grading", () => {
+  it("grades a family-scoped signed attempt with the unchanged exact-revision scorer", async () => {
+    const scoped = await startAttempt(client, { editionId: edition, filters: { family: ["grammar"], category: ["articoli"] } }, session);
+    const response = await request({ envelope: scoped.envelope, answers: scoped.questions.map((q) => ({ questionId: q.id, answer: q.id === "choice" ? "a" : accepted[q.id][0] })) });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ total: 3, attempted: 3, correct: 3, percentage: 100 });
+  });
   it("grades an anonymous completed attempt, preserving order, raw responses, alternatives and explanations", async () => {
     const submitted = answers().reverse().map((a) => a.questionId === "gender" ? { ...a, answer: "  SONO \t ANDATA  " } : a);
     const response = await request({ envelope: started.envelope, answers: submitted });

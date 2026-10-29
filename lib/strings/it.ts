@@ -8,8 +8,8 @@ export const it = {
   backHome: "Torna alla pagina iniziale",
   introduction: "Uno spazio per esercitarti con la grammatica italiana, un passo alla volta.",
   catalog: {
-    title: "Scegli un test", description: "Esplora i test e scegli una versione. Non serve un account.",
-    navigation: "Catalogo", back: "Torna al catalogo", editions: "Versioni disponibili",
+    title: "Scegli una categoria", description: "Scegli l’argomento, poi la versione del test. Non serve un account.",
+    backCategory: "Torna alle versioni della categoria", navigation: "Catalogo", back: "Torna al catalogo", editions: "Versioni disponibili",
     level: "Livello", topic: "Argomento", category: "Categoria", all: "Tutti",
     apply: "Applica filtri", clear: "Rimuovi filtri", filters: "Filtra i test",
     empty: "Nessun test disponibile", emptyDescription: "Non ci sono ancora test pubblicati. Torna a trovarci presto.",

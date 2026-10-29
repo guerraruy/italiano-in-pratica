@@ -1,46 +1,48 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { Catalog } from "@/components/catalog";
-import { filterCatalog, type CatalogQuiz } from "@/lib/catalog/catalog";
-const quizzes: CatalogQuiz[] = [{ slug: "ripasso", title: "Ripasso", description: "Un passo alla volta.", level: "B1", topic: "Grammatica", categories: ["direct-unstressed"], editions: [
-  { number: 1, title: "Prima raccolta", questionCount: 30, categories: [] },
-  { number: 2, title: "Seconda raccolta", questionCount: 40, categories: [] },
-] }];
-describe("catalog", () => {
-  it("renders public information, Italian labels and independently linked editions", () => {
-    render(<Catalog quizzes={quizzes} filters={{}} />);
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Scegli un test");
-    expect(screen.getByLabelText("Livello")).toHaveValue("");
-    expect(screen.getByLabelText("Argomento")).toHaveValue("");
-    expect(screen.getByLabelText("Categoria")).toHaveValue("");
-    expect(screen.getByRole("option", { name: "Pronomi diretti atoni" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Versione 1.*30 domande disponibili/ })).toHaveAttribute("href", "/catalogo/ripasso/1");
-    expect(screen.getByRole("link", { name: /Versione 2.*40 domande disponibili/ })).toHaveAttribute("href", "/catalogo/ripasso/2");
-    expect(screen.queryByRole("button", { name: /Inizia/ })).not.toBeInTheDocument();
+import { Catalog, CategoryVersions, QuizDescription } from "@/components/catalog";
+import { catalogCategories, categoryHref, decodeCategoryParam, type CatalogQuiz } from "@/lib/catalog/catalog";
+const quiz: CatalogQuiz = { slug: "ripasso", title: "Coniugazione dei verbi", description: "Un passo alla volta.", level: "B1", topic: null, primaryCategory: "conjugation", categories: [], editions: [
+  { number: 1, title: "Versione 1", questionCount: 30, categories: [] },
+  { number: 2, title: "Versione 2", questionCount: 40, categories: [] },
+] };
+describe("category-first catalog", () => {
+  it.each(["conjugation", "pronouns", "grammar:articoli", "grammar:preposizioni semplici", "grammar:percentuale%3A", "grammar:100%", "grammar:perché"])("encodes and decodes the exact category identity once: %s", (id) => {
+    const segment = categoryHref(id).split("/").at(-1)!;
+    expect(decodeCategoryParam(segment)).toBe(id);
   });
-  it("combines exact level/topic/category filters without altering the source", () => {
-    expect(filterCatalog(quizzes, { level: "B1", topic: "Grammatica", category: "direct-unstressed" })).toEqual(quizzes);
-    for (const filters of [{ level: "B2" }, { topic: "Altro" }, { category: "articoli" }]) expect(filterCatalog(quizzes, filters)).toEqual([]);
-    expect(quizzes[0].editions).toHaveLength(2);
+  it("does not decode a double-encoded colon twice or throw on malformed input", () => {
+    expect(decodeCategoryParam("grammar%253Aarticoli")).toBe("grammar%3Aarticoli");
+    expect(decodeCategoryParam("%E0%A4%A")).toBeNull();
   });
-  it("announces empty filtered results and preserves a clear reset link", () => {
-    render(<Catalog quizzes={quizzes} filters={{ level: "B2" }} />);
-    expect(screen.getByRole("status")).toHaveTextContent("Nessun test corrisponde ai filtri scelti.");
-    expect(screen.getByLabelText("Livello")).toHaveValue("B2");
-    expect(screen.getByRole("link", { name: "Rimuovi filtri" })).toHaveAttribute("href", "/catalogo");
-  });
-  it("handles an empty database without inventing filters", () => {
-    render(<Catalog quizzes={[]} filters={{}} />);
-    expect(screen.getByRole("status")).toHaveTextContent("Non ci sono ancora test pubblicati.");
+  it("shows published category destinations without level/category dropdowns or all-category choices", () => {
+    render(<Catalog quizzes={[quiz, { ...quiz, slug: "pronomi", primaryCategory: "pronouns" }]} />);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Scegli una categoria");
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Coniugazione dei verbi" })).toHaveAttribute("href", "/catalogo/categorie/conjugation");
+    expect(screen.getByRole("link", { name: "Pronomi" })).toHaveAttribute("href", "/catalogo/categorie/pronouns");
+    expect(screen.queryByText("Tutti", { exact: true })).not.toBeInTheDocument();
   });
-  it("renders arbitrary category IDs as text even when they match object properties", () => {
-    render(<Catalog quizzes={[{ ...quizzes[0], categories: ["constructor", "toString"] }]} filters={{}} />);
-    expect(screen.getByRole("option", { name: "constructor" })).toHaveTextContent("constructor");
-    expect(screen.getByRole("option", { name: "toString" })).toHaveTextContent("toString");
+  it("groups only nonempty categories, keeping independently numbered editions scoped", () => {
+    const groups = catalogCategories([quiz, { ...quiz, slug: "altro" }, { ...quiz, primaryCategory: "pronouns", editions: [] }]);
+    expect(groups).toHaveLength(1);
+    expect(groups[0].quizzes).toHaveLength(2);
+    render(<CategoryVersions quizzes={[quiz]} />);
+    expect(screen.getByRole("link", { name: /Versione 1.*30 domande/ })).toHaveAttribute("href", "/catalogo/ripasso/1");
+    expect(screen.getByRole("link", { name: /Versione 2.*40 domande/ })).toHaveAttribute("href", "/catalogo/ripasso/2");
   });
-  it("renders imported titles as inert text", () => {
-    const { container } = render(<Catalog quizzes={[{ ...quizzes[0], title: "<script>alert(1)</script>" }]} filters={{}} />);
+  it("announces an empty catalog without inventing destinations", () => {
+    render(<Catalog quizzes={[]} />);
+    expect(screen.getByRole("status")).toHaveTextContent("Non ci sono ancora test pubblicati.");
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
+  it("keeps level informational and uses stored primary category instead of unrelated question badges", () => {
+    render(<QuizDescription quiz={{ ...quiz, categories: ["articoli", "direct-unstressed"] }} />);
+    expect(screen.getByText("Coniugazione dei verbi · Livello B1")).toBeInTheDocument();
+    expect(screen.queryByText("articoli")).not.toBeInTheDocument();
+  });
+  it("renders imported generic category names as inert plain text", () => {
+    const { container } = render(<Catalog quizzes={[{ ...quiz, primaryCategory: "grammar:<script>alert(1)</script>" }]} />);
     expect(screen.getByRole("link", { name: "<script>alert(1)</script>" })).toBeInTheDocument();
     expect(container.querySelector("script")).toBeNull();
   });

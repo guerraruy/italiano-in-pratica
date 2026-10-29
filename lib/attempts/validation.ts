@@ -1,10 +1,12 @@
 import "server-only";
 import { z } from "zod";
 import { CONJUGATION_PERSONS, PRONOUN_VARIANTS } from "@/lib/quiz/metadata";
+import { EXERCISE_FAMILIES } from "@/lib/quiz/exercise-family";
 
 const value = z.string().min(1).refine((s) => s.trim() === s);
 const values = <T extends z.ZodType>(schema: T) => z.array(schema).refine((items) => new Set(items).size === items.length);
 export const selectionFiltersSchema = z.strictObject({
+  family: z.array(z.enum(EXERCISE_FAMILIES)).length(1).optional(),
   category: values(value).optional(),
   verb: values(value).optional(),
   tense: values(value).optional(),

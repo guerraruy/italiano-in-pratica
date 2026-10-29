@@ -3,14 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import { Results } from "@/components/results";
 import { QuestionControls } from "@/components/question-controls";
-import type { PracticeFilter, PublicAttempt } from "@/lib/attempts/public-attempt";
+import type { PracticeSubject, PublicAttempt } from "@/lib/attempts/public-attempt";
 import type { AttemptResult } from "@/lib/attempts/result";
-import { categoryLabel } from "@/lib/catalog/catalog";
-import { PRONOUN_VARIANTS } from "@/lib/quiz/metadata";
 import { practiceIt as t } from "@/lib/strings/practice-it";
 
-export function Practice({ editionId, filters }: { editionId: string; filters: PracticeFilter[] }) {
-  const [selection, setSelection] = useState<Record<string, string>>({});
+export function Practice({ editionId, subject }: { editionId: string; subject: PracticeSubject | null }) {
+  const defaults = (item?: PracticeSubject | null) => Object.fromEntries(item?.controls.map(({ key, options }) => [key, options[0]?.value ?? ""]) ?? []);
+  const [selection, setSelection] = useState<Record<string, string>>(() => defaults(subject));
+  const configuration = subject?.selections.find(({ values }) => subject.controls.every(({ key }) => values[key] === selection[key]));
   const [attempt, setAttempt] = useState<PublicAttempt | null>(null);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [index, setIndex] = useState(0);
@@ -23,6 +23,7 @@ export function Practice({ editionId, filters }: { editionId: string; filters: P
   const locked = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const unfinished = attempt !== null && result === null;
+  const selectionError = !subject ? t.subjectUnavailable : !configuration ? t.selection : "";
 
   useEffect(() => {
     if (!unfinished) return;
@@ -50,14 +51,12 @@ export function Practice({ editionId, filters }: { editionId: string; filters: P
 
   async function start(retry = false) {
     if (locked.current || (attempt && !retry)) return;
-    if (filters.some((filter) => selection[filter.key] && !filter.values.includes(selection[filter.key]))) {
-      setError(t.invalid); return;
-    }
+    if (!retry && selectionError) return;
     locked.current = true; setBusy(true); setError("");
     try {
       const response = await fetch("/api/attempts/start", { method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify(retry && attempt ? { editionId: attempt.edition.id, filters: attempt.filters, previousEnvelope: attempt.envelope }
-          : { editionId, filters: Object.fromEntries(Object.entries(selection).filter(([, value]) => value).map(([key, value]) => [key, [value]])) }) });
+          : { editionId, filters: configuration!.filters }) });
       if (!response.ok) { setError(retry ? t.retryError : response.status === 400 ? t.selection : t.startError); return; }
       const data: PublicAttempt = await response.json();
       setAnswers({}); setIndex(0); setReview(false); setExpired(false); setResult(null);
@@ -100,17 +99,20 @@ export function Practice({ editionId, filters }: { editionId: string; filters: P
     <form className="mt-5" onSubmit={(event) => { event.preventDefault(); void start(); }}>
       <fieldset disabled={busy} className="grid min-w-0 gap-4 sm:grid-cols-2">
         <legend className="sr-only">{t.configure}</legend>
-        {filters.map((filter) => <div key={filter.key} className="min-w-0">
-          <label htmlFor={`filter-${filter.key}`} className="block font-semibold">{filter.label}</label>
-          <select id={`filter-${filter.key}`} value={selection[filter.key] ?? ""} className="mt-2 min-h-12 w-full rounded-lg border border-stone-500 px-3 py-2"
-            onChange={(event) => setSelection({ ...selection, [filter.key]: event.target.value })}>
-            <option value="">{t.all}</option>
-            {filter.values.map((value) => <option key={value} value={value}>{filter.key === "category" ? categoryLabel(value) : filter.key === "pronounVariant" ? PRONOUN_VARIANTS[value as keyof typeof PRONOUN_VARIANTS] ?? value : value}</option>)}
-          </select>
+        {subject?.controls.map((control) => <div key={control.key} className="min-w-0">
+          {control.options.length === 1 ? <p><span className="font-semibold">{control.label}: </span>{control.options[0].label}</p> : <>
+            <label htmlFor={`filter-${control.key}`} className="block font-semibold">{control.label}</label>
+            <select id={`filter-${control.key}`} value={selection[control.key] ?? ""} className="mt-2 min-h-12 w-full rounded-lg border border-stone-500 px-3 py-2"
+              onChange={(event) => { setSelection({ ...selection, [control.key]: event.target.value }); setError(""); }}>
+              {control.options.map(({ value, label }) => <option key={value} value={value}
+                disabled={!subject.selections.some(({ values }) => subject.controls.every(({ key }) => values[key] === (key === control.key ? value : selection[key])))}>{label}</option>)}
+            </select>
+          </>}
         </div>)}
       </fieldset>
-      {error && <p role="alert" className="mt-4 font-medium text-red-800">{error}</p>}
-      <button className="action-primary mt-5 w-full sm:w-auto" type="submit" disabled={busy}>{busy ? t.starting : t.start}</button>
+      {configuration && <p role="status" className="mt-4 font-medium">{t.expected(configuration.count)}</p>}
+      {(selectionError || error) && <p id="selection-error" role="alert" className="mt-4 font-medium text-red-800">{selectionError || error}</p>}
+      <button className="action-primary mt-5 w-full sm:w-auto" type="submit" disabled={busy || !!selectionError} aria-describedby={selectionError ? "selection-error" : undefined}>{busy ? t.starting : t.start}</button>
       <span className="sr-only" role="status">{busy ? t.starting : ""}</span>
     </form>
   </section>;

@@ -5,12 +5,14 @@ import { Results } from "@/components/results";
 import { Practice } from "@/components/practice";
 import { resultsAttempt as attempt, resultsResponse as result } from "@/tests/fixtures/results";
 
+import { genericSubjects } from "@/tests/fixtures/practice-setup";
+
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status });
 afterEach(() => vi.unstubAllGlobals());
 const show = (override = result) => render(<Results attempt={attempt} result={override} busy={false} error="" onRetry={vi.fn()} />);
 async function completed() {
   const user = userEvent.setup();
-  render(<Practice editionId="edition" filters={[]} />);
+  render(<Practice editionId="edition" subject={genericSubjects[0]} />);
   await user.click(screen.getByRole("button", { name: "Inizia il test" }));
   expect(screen.queryByText("Correzioni")).not.toBeInTheDocument();
   expect(screen.queryByText("Il complemento oggetto richiede «lo»." )).not.toBeInTheDocument();

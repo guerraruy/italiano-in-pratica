@@ -23,7 +23,7 @@ test("shell: Italian branding, semantics and responsive catalog entry", async ({
   await expect(page.getByRole("banner").getByRole("link", { name: "Italiano in Pratica" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Navigazione principale" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Esercitati, impara, migliora.");
-  await expect(page.getByRole("region", { name: "Scegli un test" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Scegli una categoria" })).toBeVisible();
   await expect(page.getByRole("main")).toHaveCount(1);
   await expectResponsiveControls(page);
   if (testInfo.project.name === "reduced-motion-390") {

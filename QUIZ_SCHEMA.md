@@ -17,7 +17,7 @@ Unknown properties are rejected at every object level. No coercion, default answ
 | `edition.settings` | Required booleans `shuffleQuestions`, `shuffleOptions`; `correctionMode` must be `"after-submit"`. |
 | `filters` | Required array, possibly empty. Each entry has `key`, Italian `label`, and nonempty unique string `values`. Keys cannot repeat. |
 | `questions` | Required nonempty array, subject to configured question limit. |
-| Question common fields | Required `id`, `type`, `prompt`; optional `metadata`, `explanation`. IDs unique throughout this payload. |
+| Question common fields | Required `id`, `type`, `prompt`; `metadata` identifying the primary category; optional `explanation`. IDs unique throughout this payload. |
 | Question/option IDs | ASCII letters/numbers, hyphens and underscores; first character must be a letter or number. Case-sensitive. |
 
 `level` is a catalog label, not an additional question filter. This task checks payload identifiers; checking whether `(quiz.slug, edition.number)` already exists requires persistence and the later explicit new-edition/draft-revision action. A validator success never authorizes overwriting a published edition.
@@ -34,6 +34,12 @@ Validation does not grade or normalize answers. Later grading must trim, collaps
 
 Keep the existing boolean `shuffleQuestions`. `false` is accepted **only as a draft with a warning**; publication requires `true`, with an Italian error explaining the setting. This preserves the import shape while respecting SPEC Section 5.2: every new attempt, including retry, shuffles questions and attempts a different order when possible. `shuffleOptions` may be `true` or `false`. No shuffle algorithm or retry engine is implemented here.
 
+## Primary category and version identity
+
+Each persisted quiz family has one immutable `primary_category`, inherited by every edition and revision. It is derived from the existing question metadata, so JSON v1 gains no new field: complete conjugation metadata maps to `conjugation`, the four reserved pronoun categories map to `pronouns`, and another explicit category maps to `grammar:<category>`. All questions in an import must identify the same primary category, including drafts. Mixed families and unclassified questions are rejected with Italian field paths. Missing six/eight-slot coverage remains a draft warning within the chosen category.
+
+Changing a category requires a separate quiz family, not a revision or moving an edition. Multiple quiz families may share a primary category (for example different levels); the public category page presents their version groups with titles to keep numbering clear. Existing quiz slug/edition-number URLs remain valid. Do not infer category from titles or counts. A database guard independently enforces category membership and immutable parent relationships; final publication still requires the full server validator.
+
 ## Metadata and filters
 
 Only these question `metadata` keys and filter `key` values are supported:
@@ -48,7 +54,7 @@ Only these question `metadata` keys and filter `key` values are supported:
 
 If any of `verb`, `tense`, `person` is present, all three are required. A reserved pronoun category requires `pronounVariant`; a pronoun variant requires a reserved category. Pronoun metadata cannot be combined with conjugation metadata on the same question. Metadata/filter strings must have no leading or trailing whitespace; comparisons are exact and case-sensitive.
 
-A declared filter requires the corresponding metadata on **every** question, and every question's value must appear in that filter's `values`. Metadata does not require a filter. Unknown filter keys, invalid person/variant values, duplicate keys/values and out-of-list question values are structural errors. A declared value with no questions produces a draft warning and prevents publication.
+Each question must identify its primary category through complete conjugation/pronoun metadata or an explicit other `category`. A declared filter requires the corresponding metadata on **every** question, and every question's value must appear in that filter's `values`. Metadata does not require a filter. Unknown filter keys, invalid person/variant values, duplicate keys/values and out-of-list question values are structural errors. A declared value with no questions produces a draft warning and prevents publication.
 
 ### Pronoun identifiers and Italian labels
 
@@ -123,7 +129,7 @@ All imported strings are **plain text**. `<script>…</script>`, HTML attributes
 
 ### Publishable small mixed-format quiz
 
-This generic grammar quiz has no conjugation metadata advertising a six-person set:
+This article quiz uses both question formats within one primary category:
 
 ```json
 {
@@ -139,16 +145,18 @@ This generic grammar quiz has no conjugation metadata advertising a six-person s
     {
       "id": "luca-1",
       "type": "multiple-choice",
-      "prompt": "Completa: Vedo Luca e ___ saluto.",
+      "metadata": { "category": "articoli" },
+      "prompt": "Completa con l’articolo: ___ studente.",
       "options": [{ "id": "a", "text": "lo" }, { "id": "b", "text": "gli" }],
       "correctOptionId": "a",
-      "explanation": "Il complemento oggetto richiede il pronome diretto «lo»."
+      "explanation": "Davanti a s impura si usa l’articolo «lo»."
     },
     {
       "id": "andare-1",
       "type": "text-input",
-      "prompt": "Completa al passato prossimo: io ___ a casa (andare).",
-      "acceptedAnswers": ["sono andato", "sono andata"]
+      "metadata": { "category": "articoli" },
+      "prompt": "Completa con l’articolo: ___ zaino.",
+      "acceptedAnswers": ["uno"]
     }
   ]
 }

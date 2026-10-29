@@ -1,0 +1,861 @@
+{
+  "schemaVersion": 1,
+  "quiz": {
+    "slug": "pronomi",
+    "title": "Pronomi",
+    "description": "Dati sintetici per lo sviluppo locale.",
+    "level": "B1"
+  },
+  "edition": {
+    "number": 2,
+    "title": "Versione 2",
+    "settings": {
+      "shuffleQuestions": true,
+      "shuffleOptions": true,
+      "correctionMode": "after-submit"
+    }
+  },
+  "filters": [],
+  "questions": [
+    {
+      "id": "direct-unstressed-io",
+      "type": "multiple-choice",
+      "prompt": "Scegli il pronome: pronomi diretti atoni, io.",
+      "metadata": {
+        "category": "direct-unstressed",
+        "pronounVariant": "io"
+      },
+      "options": [
+        {
+          "id": "a",
+          "text": "mi"
+        },
+        {
+          "id": "b",
+          "text": "nessuna di queste forme"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "La forma richiesta è «mi»."
+    },
+    {
+      "id": "direct-unstressed-tu",
+      "type": "multiple-choice",
+      "prompt": "Scegli il pronome: pronomi diretti atoni, tu.",
+      "metadata": {
+        "category": "direct-unstressed",
+        "pronounVariant": "tu"
+      },
+      "options": [
+        {
+          "id": "a",
+          "text": "ti"
+        },
+        {
+          "id": "b",
+          "text": "nessuna di queste forme"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "La forma richiesta è «ti»."
+    },
+    {
+      "id": "direct-unstressed-lui",
+      "type": "multiple-choice",
+      "prompt": "Scegli il pronome: pronomi diretti atoni, lui.",
+      "metadata": {
+        "category": "direct-unstressed",
+        "pronounVariant": "lui"
+      },
+      "options": [
+        {
+          "id": "a",
+          "text": "lo"
+        },
+        {
+          "id": "b",
+          "text": "nessuna di queste forme"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "La forma richiesta è «lo»."
+    },
+    {
+      "id": "direct-unstressed-lei",
+      "type": "multiple-choice",
+      "prompt": "Scegli il pronome: pronomi diretti atoni, lei.",
+      "metadata": {
+        "category": "direct-unstressed",
+        "pronounVariant": "lei"
+      },
+      "options": [
+        {
+          "id": "a",
+          "text": "la"
+        },
+        {
+          "id": "b",
+          "text": "nessuna di queste forme"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "La forma richiesta è «la»."
+    },
+    {
+      "id": "direct-unstressed-noi",
+      "type": "multiple-choice",
+      "prompt": "Scegli il pronome: pronomi diretti atoni, noi.",
+      "metadata": {
+        "category": "direct-unstressed",
+        "pronounVariant": "noi"
+      },
+      "options": [
+        {
+          "id": "a",
+          "text": "ci"
+        },
+        {
+          "id": "b",
+          "text": "nessuna di queste forme"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "La forma richiesta è «ci»."
+    },
+    {
+      "id": "direct-unstressed-voi",
+      "type": "multiple-choice",
+      "prompt": "Scegli il pronome: pronomi diretti atoni, voi.",
+      "metadata": {
+        "category": "direct-unstressed",
+        "pronounVariant": "voi"
+      },
+      "options": [
+        {
+          "id": "a",
+          "text": "vi"
+        },
+        {
+          "id": "b",
+          "text": "nessuna di queste forme"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "La forma richiesta è «vi»."
+    },
+    {
+      "id": "direct-unstressed-loro-masculine",
+      "type": "multiple-choice",
+      "prompt": "Scegli il pronome: pronomi diretti atoni, loro (maschile).",
+      "metadata": {
+        "category": "direct-unstressed",
+        "pronounVariant": "loro-masculine"
+      },
+      "options": [
+        {
+          "id": "a",
+          "text": "li"
+        },
+        {
+          "id": "b",
+          "text": "nessuna di queste forme"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "La forma richiesta è «li»."
+    },
+    {
+      "id": "direct-unstressed-loro-feminine",
+      "type": "multiple-choice",
+      "prompt": "Scegli il pronome: pronomi diretti atoni, loro (femminile).",
+      "metadata": {
+        "category": "direct-unstressed",
+        "pronounVariant": "loro-feminine"
+      },
+      "options": [
+        {
+          "id": "a",
+          "text": "le"
+        },
+        {
+          "id": "b",
+          "text": "nessuna di queste forme"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "La forma richiesta è «le»."
+    },
+    {
+      "id": "direct-stressed-io",
+      "type": "multiple-choice",
+      "prompt": "Scegli il pronome: pronomi diretti tonici, io.",
+      "metadata": {
+        "category": "direct-stressed",
+        "pronounVariant": "io"
+      },
+      "options": [
+        {
+          "id": "a",
+          "text": "me"
+        },
+        {
+          "id": "b",
+          "text": "nessuna di queste forme"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "La forma richiesta è «me»."
+    },
+    {
+      "id": "direct-stressed-tu",
+      "type": "multiple-choice",
+      "prompt": "Scegli il pronome: pronomi diretti tonici, tu.",
+      "metadata": {
+        "category": "direct-stressed",
+        "pronounVariant": "tu"
+      },
+      "options": [
+        {
+          "id": "a",
+          "text": "te"
+        },
+        {
+          "id": "b",
+          "text": "nessuna di queste forme"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "La forma richiesta è «te»."
+    },
+    {
+      "id": "direct-stressed-lui",
+      "type": "multiple-choice",
+      "prompt": "Scegli il pronome: pronomi diretti tonici, lui.",
+      "metadata": {
+        "category": "direct-stressed",
+        "pronounVariant": "lui"
+      },
+      "options": [
+        {
+          "id": "a",
+          "text": "lui"
+        },
+        {
+          "id": "b",
+          "text": "nessuna di queste forme"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "La forma richiesta è «lui»."
+    },
+    {
+      "id": "direct-stressed-lei",
+      "type": "multiple-choice",
+      "prompt": "Scegli il pronome: pronomi diretti tonici, lei.",
+      "metadata": {
+        "category": "direct-stressed",
+        "pronounVariant": "lei"
+      },
+      "options": [
+        {
+          "id": "a",
+          "text": "lei"
+        },
+        {
+          "id": "b",
+          "text": "nessuna di queste forme"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "La forma richiesta è «lei»."
+    },
+    {
+      "id": "direct-stressed-noi",
+      "type": "multiple-choice",
+      "prompt": "Scegli il pronome: pronomi diretti tonici, noi.",
+      "metadata": {
+        "category": "direct-stressed",
+        "pronounVariant": "noi"
+      },
+      "options": [
+        {
+          "id": "a",
+          "text": "noi"
+        },
+        {
+          "id": "b",
+          "text": "nessuna di queste forme"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "La forma richiesta è «noi»."
+    },
+    {
+      "id": "direct-stressed-voi",
+      "type": "multiple-choice",
+      "prompt": "Scegli il pronome: pronomi diretti tonici, voi.",
+      "metadata": {
+        "category": "direct-stressed",
+        "pronounVariant": "voi"
+      },
+      "options": [
+        {
+          "id": "a",
+          "text": "voi"
+        },
+        {
+          "id": "b",
+          "text": "nessuna di queste forme"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "La forma richiesta è «voi»."
+    },
+    {
+      "id": "direct-stressed-loro-masculine",
+      "type": "multiple-choice",
+      "prompt": "Scegli il pronome: pronomi diretti tonici, loro (maschile).",
+      "metadata": {
+        "category": "direct-stressed",
+        "pronounVariant": "loro-masculine"
+      },
+      "options": [
+        {
+          "id": "a",
+          "text": "loro"
+        },
+        {
+          "id": "b",
+          "text": "nessuna di queste forme"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "La forma richiesta è «loro»."
+    },
+    {
+      "id": "direct-stressed-loro-feminine",
+      "type": "multiple-choice",
+      "prompt": "Scegli il pronome: pronomi diretti tonici, loro (femminile).",
+      "metadata": {
+        "category": "direct-stressed",
+        "pronounVariant": "loro-feminine"
+      },
+      "options": [
+        {
+          "id": "a",
+          "text": "loro"
+        },
+        {
+          "id": "b",
+          "text": "nessuna di queste forme"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "La forma richiesta è «loro»."
+    },
+    {
+      "id": "indirect-unstressed-io",
+      "type": "multiple-choice",
+      "prompt": "Scegli il pronome: pronomi indiretti atoni, io.",
+      "metadata": {
+        "category": "indirect-unstressed",
+        "pronounVariant": "io"
+      },
+      "options": [
+        {
+          "id": "a",
+          "text": "mi"
+        },
+        {
+          "id": "b",
+          "text": "nessuna di queste forme"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "La forma richiesta è «mi»."
+    },
+    {
+      "id": "indirect-unstressed-tu",
+      "type": "multiple-choice",
+      "prompt": "Scegli il pronome: pronomi indiretti atoni, tu.",
+      "metadata": {
+        "category": "indirect-unstressed",
+        "pronounVariant": "tu"
+      },
+      "options": [
+        {
+          "id": "a",
+          "text": "ti"
+        },
+        {
+          "id": "b",
+          "text": "nessuna di queste forme"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "La forma richiesta è «ti»."
+    },
+    {
+      "id": "indirect-unstressed-lui",
+      "type": "multiple-choice",
+      "prompt": "Scegli il pronome: pronomi indiretti atoni, lui.",
+      "metadata": {
+        "category": "indirect-unstressed",
+        "pronounVariant": "lui"
+      },
+      "options": [
+        {
+          "id": "a",
+          "text": "gli"
+        },
+        {
+          "id": "b",
+          "text": "nessuna di queste forme"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "La forma richiesta è «gli»."
+    },
+    {
+      "id": "indirect-unstressed-lei",
+      "type": "multiple-choice",
+      "prompt": "Scegli il pronome: pronomi indiretti atoni, lei.",
+      "metadata": {
+        "category": "indirect-unstressed",
+        "pronounVariant": "lei"
+      },
+      "options": [
+        {
+          "id": "a",
+          "text": "le"
+        },
+        {
+          "id": "b",
+          "text": "nessuna di queste forme"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "La forma richiesta è «le»."
+    },
+    {
+      "id": "indirect-unstressed-noi",
+      "type": "multiple-choice",
+      "prompt": "Scegli il pronome: pronomi indiretti atoni, noi.",
+      "metadata": {
+        "category": "indirect-unstressed",
+        "pronounVariant": "noi"
+      },
+      "options": [
+        {
+          "id": "a",
+          "text": "ci"
+        },
+        {
+          "id": "b",
+          "text": "nessuna di queste forme"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "La forma richiesta è «ci»."
+    },
+    {
+      "id": "indirect-unstressed-voi",
+      "type": "multiple-choice",
+      "prompt": "Scegli il pronome: pronomi indiretti atoni, voi.",
+      "metadata": {
+        "category": "indirect-unstressed",
+        "pronounVariant": "voi"
+      },
+      "options": [
+        {
+          "id": "a",
+          "text": "vi"
+        },
+        {
+          "id": "b",
+          "text": "nessuna di queste forme"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "La forma richiesta è «vi»."
+    },
+    {
+      "id": "indirect-unstressed-loro-masculine",
+      "type": "multiple-choice",
+      "prompt": "Scegli il pronome: pronomi indiretti atoni, loro (maschile).",
+      "metadata": {
+        "category": "indirect-unstressed",
+        "pronounVariant": "loro-masculine"
+      },
+      "options": [
+        {
+          "id": "a",
+          "text": "gli"
+        },
+        {
+          "id": "b",
+          "text": "nessuna di queste forme"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "La forma richiesta è «gli»."
+    },
+    {
+      "id": "indirect-unstressed-loro-feminine",
+      "type": "multiple-choice",
+      "prompt": "Scegli il pronome: pronomi indiretti atoni, loro (femminile).",
+      "metadata": {
+        "category": "indirect-unstressed",
+        "pronounVariant": "loro-feminine"
+      },
+      "options": [
+        {
+          "id": "a",
+          "text": "gli"
+        },
+        {
+          "id": "b",
+          "text": "nessuna di queste forme"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "La forma richiesta è «gli»."
+    },
+    {
+      "id": "indirect-stressed-io",
+      "type": "multiple-choice",
+      "prompt": "Scegli il pronome: pronomi indiretti tonici, io.",
+      "metadata": {
+        "category": "indirect-stressed",
+        "pronounVariant": "io"
+      },
+      "options": [
+        {
+          "id": "a",
+          "text": "a me"
+        },
+        {
+          "id": "b",
+          "text": "nessuna di queste forme"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "La forma richiesta è «a me»."
+    },
+    {
+      "id": "indirect-stressed-tu",
+      "type": "multiple-choice",
+      "prompt": "Scegli il pronome: pronomi indiretti tonici, tu.",
+      "metadata": {
+        "category": "indirect-stressed",
+        "pronounVariant": "tu"
+      },
+      "options": [
+        {
+          "id": "a",
+          "text": "a te"
+        },
+        {
+          "id": "b",
+          "text": "nessuna di queste forme"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "La forma richiesta è «a te»."
+    },
+    {
+      "id": "indirect-stressed-lui",
+      "type": "multiple-choice",
+      "prompt": "Scegli il pronome: pronomi indiretti tonici, lui.",
+      "metadata": {
+        "category": "indirect-stressed",
+        "pronounVariant": "lui"
+      },
+      "options": [
+        {
+          "id": "a",
+          "text": "a lui"
+        },
+        {
+          "id": "b",
+          "text": "nessuna di queste forme"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "La forma richiesta è «a lui»."
+    },
+    {
+      "id": "indirect-stressed-lei",
+      "type": "multiple-choice",
+      "prompt": "Scegli il pronome: pronomi indiretti tonici, lei.",
+      "metadata": {
+        "category": "indirect-stressed",
+        "pronounVariant": "lei"
+      },
+      "options": [
+        {
+          "id": "a",
+          "text": "a lei"
+        },
+        {
+          "id": "b",
+          "text": "nessuna di queste forme"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "La forma richiesta è «a lei»."
+    },
+    {
+      "id": "indirect-stressed-noi",
+      "type": "multiple-choice",
+      "prompt": "Scegli il pronome: pronomi indiretti tonici, noi.",
+      "metadata": {
+        "category": "indirect-stressed",
+        "pronounVariant": "noi"
+      },
+      "options": [
+        {
+          "id": "a",
+          "text": "a noi"
+        },
+        {
+          "id": "b",
+          "text": "nessuna di queste forme"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "La forma richiesta è «a noi»."
+    },
+    {
+      "id": "indirect-stressed-voi",
+      "type": "multiple-choice",
+      "prompt": "Scegli il pronome: pronomi indiretti tonici, voi.",
+      "metadata": {
+        "category": "indirect-stressed",
+        "pronounVariant": "voi"
+      },
+      "options": [
+        {
+          "id": "a",
+          "text": "a voi"
+        },
+        {
+          "id": "b",
+          "text": "nessuna di queste forme"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "La forma richiesta è «a voi»."
+    },
+    {
+      "id": "indirect-stressed-loro-masculine",
+      "type": "multiple-choice",
+      "prompt": "Scegli il pronome: pronomi indiretti tonici, loro (maschile).",
+      "metadata": {
+        "category": "indirect-stressed",
+        "pronounVariant": "loro-masculine"
+      },
+      "options": [
+        {
+          "id": "a",
+          "text": "a loro"
+        },
+        {
+          "id": "b",
+          "text": "nessuna di queste forme"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "La forma richiesta è «a loro»."
+    },
+    {
+      "id": "indirect-stressed-loro-feminine",
+      "type": "multiple-choice",
+      "prompt": "Scegli il pronome: pronomi indiretti tonici, loro (femminile).",
+      "metadata": {
+        "category": "indirect-stressed",
+        "pronounVariant": "loro-feminine"
+      },
+      "options": [
+        {
+          "id": "a",
+          "text": "a loro"
+        },
+        {
+          "id": "b",
+          "text": "nessuna di queste forme"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "La forma richiesta è «a loro»."
+    },
+    {
+      "id": "direct-unstressed-io-extra-32",
+      "type": "multiple-choice",
+      "prompt": "Scegli il pronome: pronomi diretti atoni, io.",
+      "metadata": {
+        "category": "direct-unstressed",
+        "pronounVariant": "io"
+      },
+      "options": [
+        {
+          "id": "a",
+          "text": "mi"
+        },
+        {
+          "id": "b",
+          "text": "nessuna di queste forme"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "La forma richiesta è «mi»."
+    },
+    {
+      "id": "direct-unstressed-tu-extra-33",
+      "type": "multiple-choice",
+      "prompt": "Scegli il pronome: pronomi diretti atoni, tu.",
+      "metadata": {
+        "category": "direct-unstressed",
+        "pronounVariant": "tu"
+      },
+      "options": [
+        {
+          "id": "a",
+          "text": "ti"
+        },
+        {
+          "id": "b",
+          "text": "nessuna di queste forme"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "La forma richiesta è «ti»."
+    },
+    {
+      "id": "direct-unstressed-lui-extra-34",
+      "type": "multiple-choice",
+      "prompt": "Scegli il pronome: pronomi diretti atoni, lui.",
+      "metadata": {
+        "category": "direct-unstressed",
+        "pronounVariant": "lui"
+      },
+      "options": [
+        {
+          "id": "a",
+          "text": "lo"
+        },
+        {
+          "id": "b",
+          "text": "nessuna di queste forme"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "La forma richiesta è «lo»."
+    },
+    {
+      "id": "direct-unstressed-lei-extra-35",
+      "type": "multiple-choice",
+      "prompt": "Scegli il pronome: pronomi diretti atoni, lei.",
+      "metadata": {
+        "category": "direct-unstressed",
+        "pronounVariant": "lei"
+      },
+      "options": [
+        {
+          "id": "a",
+          "text": "la"
+        },
+        {
+          "id": "b",
+          "text": "nessuna di queste forme"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "La forma richiesta è «la»."
+    },
+    {
+      "id": "direct-unstressed-noi-extra-36",
+      "type": "multiple-choice",
+      "prompt": "Scegli il pronome: pronomi diretti atoni, noi.",
+      "metadata": {
+        "category": "direct-unstressed",
+        "pronounVariant": "noi"
+      },
+      "options": [
+        {
+          "id": "a",
+          "text": "ci"
+        },
+        {
+          "id": "b",
+          "text": "nessuna di queste forme"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "La forma richiesta è «ci»."
+    },
+    {
+      "id": "direct-unstressed-voi-extra-37",
+      "type": "multiple-choice",
+      "prompt": "Scegli il pronome: pronomi diretti atoni, voi.",
+      "metadata": {
+        "category": "direct-unstressed",
+        "pronounVariant": "voi"
+      },
+      "options": [
+        {
+          "id": "a",
+          "text": "vi"
+        },
+        {
+          "id": "b",
+          "text": "nessuna di queste forme"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "La forma richiesta è «vi»."
+    },
+    {
+      "id": "direct-unstressed-loro-masculine-extra-38",
+      "type": "multiple-choice",
+      "prompt": "Scegli il pronome: pronomi diretti atoni, loro (maschile).",
+      "metadata": {
+        "category": "direct-unstressed",
+        "pronounVariant": "loro-masculine"
+      },
+      "options": [
+        {
+          "id": "a",
+          "text": "li"
+        },
+        {
+          "id": "b",
+          "text": "nessuna di queste forme"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "La forma richiesta è «li»."
+    },
+    {
+      "id": "direct-unstressed-loro-feminine-extra-39",
+      "type": "multiple-choice",
+      "prompt": "Scegli il pronome: pronomi diretti atoni, loro (femminile).",
+      "metadata": {
+        "category": "direct-unstressed",
+        "pronounVariant": "loro-feminine"
+      },
+      "options": [
+        {
+          "id": "a",
+          "text": "le"
+        },
+        {
+          "id": "b",
+          "text": "nessuna di queste forme"
+        }
+      ],
+      "correctOptionId": "a",
+      "explanation": "La forma richiesta è «le»."
+    }
+  ]
+}

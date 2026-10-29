@@ -9,8 +9,8 @@ export function basicQuiz(): QuizImportV1 {
     edition: { number: 1, title: "Versione 1", settings: { shuffleQuestions: true, shuffleOptions: true, correctionMode: "after-submit" } },
     filters: [],
     questions: [
-      { id: "pronome-1", type: "multiple-choice", prompt: "Completa: Vedo Luca e ___ saluto.", options: [{ id: "a", text: "lo" }, { id: "b", text: "gli" }], correctOptionId: "a", explanation: "Il pronome diretto maschile singolare è «lo»." },
-      { id: "accordo-1", type: "text-input", prompt: "Completa al passato prossimo: io ___ a casa (andare).", acceptedAnswers: ["sono andato", "sono andata"], explanation: "Con essere il participio concorda con il soggetto." },
+      { id: "pronome-1", metadata: { category: "articoli" }, type: "multiple-choice", prompt: "Completa: Vedo Luca e ___ saluto.", options: [{ id: "a", text: "lo" }, { id: "b", text: "gli" }], correctOptionId: "a", explanation: "Il pronome diretto maschile singolare è «lo»." },
+      { id: "accordo-1", metadata: { category: "articoli" }, type: "text-input", prompt: "Completa al passato prossimo: io ___ a casa (andare).", acceptedAnswers: ["sono andato", "sono andata"], explanation: "Con essere il participio concorda con il soggetto." },
     ],
   };
 }

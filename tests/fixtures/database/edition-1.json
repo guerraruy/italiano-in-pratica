@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "quiz": {
     "slug": "ripasso-sintetico",
-    "title": "Ripasso sintetico",
+    "title": "Coniugazione dei verbi",
     "description": "Dati sintetici per lo sviluppo locale.",
     "level": "B1"
   },
@@ -186,364 +186,256 @@
       "explanation": "Forma del presente indicativo di andare."
     },
     {
-      "id": "pronome-1",
-      "type": "multiple-choice",
-      "prompt": "Scrivi il pronome diretto atono per io. (Esercizio 1)",
-      "metadata": {
-        "category": "direct-unstressed",
-        "pronounVariant": "io"
-      },
-      "options": [
-        {
-          "id": "a",
-          "text": "mi"
-        },
-        {
-          "id": "b",
-          "text": "ne"
-        }
-      ],
-      "correctOptionId": "a",
-      "explanation": "Il pronome diretto concorda con la persona indicata."
-    },
-    {
-      "id": "pronome-2",
-      "type": "multiple-choice",
-      "prompt": "Scrivi il pronome diretto atono per tu. (Esercizio 2)",
-      "metadata": {
-        "category": "direct-unstressed",
-        "pronounVariant": "tu"
-      },
-      "options": [
-        {
-          "id": "a",
-          "text": "ti"
-        },
-        {
-          "id": "b",
-          "text": "ne"
-        }
-      ],
-      "correctOptionId": "a",
-      "explanation": "Il pronome diretto concorda con la persona indicata."
-    },
-    {
-      "id": "pronome-3",
-      "type": "multiple-choice",
-      "prompt": "Scrivi il pronome diretto atono per lui. (Esercizio 3)",
-      "metadata": {
-        "category": "direct-unstressed",
-        "pronounVariant": "lui"
-      },
-      "options": [
-        {
-          "id": "a",
-          "text": "lo"
-        },
-        {
-          "id": "b",
-          "text": "ne"
-        }
-      ],
-      "correctOptionId": "a",
-      "explanation": "Il pronome diretto concorda con la persona indicata."
-    },
-    {
-      "id": "pronome-4",
-      "type": "multiple-choice",
-      "prompt": "Scrivi il pronome diretto atono per lei. (Esercizio 4)",
-      "metadata": {
-        "category": "direct-unstressed",
-        "pronounVariant": "lei"
-      },
-      "options": [
-        {
-          "id": "a",
-          "text": "la"
-        },
-        {
-          "id": "b",
-          "text": "ne"
-        }
-      ],
-      "correctOptionId": "a",
-      "explanation": "Il pronome diretto concorda con la persona indicata."
-    },
-    {
-      "id": "pronome-5",
-      "type": "multiple-choice",
-      "prompt": "Scrivi il pronome diretto atono per noi. (Esercizio 5)",
-      "metadata": {
-        "category": "direct-unstressed",
-        "pronounVariant": "noi"
-      },
-      "options": [
-        {
-          "id": "a",
-          "text": "ci"
-        },
-        {
-          "id": "b",
-          "text": "ne"
-        }
-      ],
-      "correctOptionId": "a",
-      "explanation": "Il pronome diretto concorda con la persona indicata."
-    },
-    {
-      "id": "pronome-6",
-      "type": "multiple-choice",
-      "prompt": "Scrivi il pronome diretto atono per voi. (Esercizio 6)",
-      "metadata": {
-        "category": "direct-unstressed",
-        "pronounVariant": "voi"
-      },
-      "options": [
-        {
-          "id": "a",
-          "text": "vi"
-        },
-        {
-          "id": "b",
-          "text": "ne"
-        }
-      ],
-      "correctOptionId": "a",
-      "explanation": "Il pronome diretto concorda con la persona indicata."
-    },
-    {
-      "id": "pronome-7",
-      "type": "multiple-choice",
-      "prompt": "Scrivi il pronome diretto atono per loro (maschile). (Esercizio 7)",
-      "metadata": {
-        "category": "direct-unstressed",
-        "pronounVariant": "loro-masculine"
-      },
-      "options": [
-        {
-          "id": "a",
-          "text": "li"
-        },
-        {
-          "id": "b",
-          "text": "ne"
-        }
-      ],
-      "correctOptionId": "a",
-      "explanation": "Il pronome diretto concorda con la persona indicata."
-    },
-    {
-      "id": "pronome-8",
-      "type": "multiple-choice",
-      "prompt": "Scrivi il pronome diretto atono per loro (femminile). (Esercizio 8)",
-      "metadata": {
-        "category": "direct-unstressed",
-        "pronounVariant": "loro-feminine"
-      },
-      "options": [
-        {
-          "id": "a",
-          "text": "le"
-        },
-        {
-          "id": "b",
-          "text": "ne"
-        }
-      ],
-      "correctOptionId": "a",
-      "explanation": "Il pronome diretto concorda con la persona indicata."
-    },
-    {
-      "id": "pronome-9",
-      "type": "multiple-choice",
-      "prompt": "Scrivi il pronome diretto atono per io. (Esercizio 9)",
-      "metadata": {
-        "category": "direct-unstressed",
-        "pronounVariant": "io"
-      },
-      "options": [
-        {
-          "id": "a",
-          "text": "mi"
-        },
-        {
-          "id": "b",
-          "text": "ne"
-        }
-      ],
-      "correctOptionId": "a",
-      "explanation": "Il pronome diretto concorda con la persona indicata."
-    },
-    {
-      "id": "pronome-10",
-      "type": "multiple-choice",
-      "prompt": "Scrivi il pronome diretto atono per tu. (Esercizio 10)",
-      "metadata": {
-        "category": "direct-unstressed",
-        "pronounVariant": "tu"
-      },
-      "options": [
-        {
-          "id": "a",
-          "text": "ti"
-        },
-        {
-          "id": "b",
-          "text": "ne"
-        }
-      ],
-      "correctOptionId": "a",
-      "explanation": "Il pronome diretto concorda con la persona indicata."
-    },
-    {
-      "id": "pronome-11",
-      "type": "multiple-choice",
-      "prompt": "Scrivi il pronome diretto atono per lui. (Esercizio 11)",
-      "metadata": {
-        "category": "direct-unstressed",
-        "pronounVariant": "lui"
-      },
-      "options": [
-        {
-          "id": "a",
-          "text": "lo"
-        },
-        {
-          "id": "b",
-          "text": "ne"
-        }
-      ],
-      "correctOptionId": "a",
-      "explanation": "Il pronome diretto concorda con la persona indicata."
-    },
-    {
-      "id": "pronome-12",
-      "type": "multiple-choice",
-      "prompt": "Scrivi il pronome diretto atono per lei. (Esercizio 12)",
-      "metadata": {
-        "category": "direct-unstressed",
-        "pronounVariant": "lei"
-      },
-      "options": [
-        {
-          "id": "a",
-          "text": "la"
-        },
-        {
-          "id": "b",
-          "text": "ne"
-        }
-      ],
-      "correctOptionId": "a",
-      "explanation": "Il pronome diretto concorda con la persona indicata."
-    },
-    {
-      "id": "pronome-13",
-      "type": "multiple-choice",
-      "prompt": "Scrivi il pronome diretto atono per noi. (Esercizio 13)",
-      "metadata": {
-        "category": "direct-unstressed",
-        "pronounVariant": "noi"
-      },
-      "options": [
-        {
-          "id": "a",
-          "text": "ci"
-        },
-        {
-          "id": "b",
-          "text": "ne"
-        }
-      ],
-      "correctOptionId": "a",
-      "explanation": "Il pronome diretto concorda con la persona indicata."
-    },
-    {
-      "id": "pronome-14",
-      "type": "multiple-choice",
-      "prompt": "Scrivi il pronome diretto atono per voi. (Esercizio 14)",
-      "metadata": {
-        "category": "direct-unstressed",
-        "pronounVariant": "voi"
-      },
-      "options": [
-        {
-          "id": "a",
-          "text": "vi"
-        },
-        {
-          "id": "b",
-          "text": "ne"
-        }
-      ],
-      "correctOptionId": "a",
-      "explanation": "Il pronome diretto concorda con la persona indicata."
-    },
-    {
-      "id": "pronome-15",
-      "type": "multiple-choice",
-      "prompt": "Scrivi il pronome diretto atono per loro (maschile). (Esercizio 15)",
-      "metadata": {
-        "category": "direct-unstressed",
-        "pronounVariant": "loro-masculine"
-      },
-      "options": [
-        {
-          "id": "a",
-          "text": "li"
-        },
-        {
-          "id": "b",
-          "text": "ne"
-        }
-      ],
-      "correctOptionId": "a",
-      "explanation": "Il pronome diretto concorda con la persona indicata."
-    },
-    {
-      "id": "pronome-16",
-      "type": "multiple-choice",
-      "prompt": "Scrivi il pronome diretto atono per loro (femminile). (Esercizio 16)",
-      "metadata": {
-        "category": "direct-unstressed",
-        "pronounVariant": "loro-feminine"
-      },
-      "options": [
-        {
-          "id": "a",
-          "text": "le"
-        },
-        {
-          "id": "b",
-          "text": "ne"
-        }
-      ],
-      "correctOptionId": "a",
-      "explanation": "Il pronome diretto concorda con la persona indicata."
-    },
-    {
-      "id": "articolo-1",
+      "id": "andare-13",
       "type": "text-input",
-      "prompt": "Completa: ___ libro è sul tavolo. (Esercizio 1)",
+      "prompt": "Completa con andare al presente: io ___ a casa. (Esercizio 1)",
       "metadata": {
-        "category": "articoli"
+        "verb": "andare",
+        "tense": "presente",
+        "person": "io"
       },
       "acceptedAnswers": [
-        "il"
+        "vado"
       ],
-      "explanation": "Libro richiede l’articolo maschile singolare."
+      "explanation": "Forma del presente indicativo di andare."
     },
     {
-      "id": "articolo-2",
+      "id": "andare-14",
       "type": "text-input",
-      "prompt": "Completa: ___ libro è sul tavolo. (Esercizio 2)",
+      "prompt": "Completa con andare al presente: tu ___ a casa. (Esercizio 2)",
       "metadata": {
-        "category": "articoli"
+        "verb": "andare",
+        "tense": "presente",
+        "person": "tu"
       },
       "acceptedAnswers": [
-        "il"
+        "vai"
       ],
-      "explanation": "Libro richiede l’articolo maschile singolare."
+      "explanation": "Forma del presente indicativo di andare."
+    },
+    {
+      "id": "andare-15",
+      "type": "text-input",
+      "prompt": "Completa con andare al presente: lui/lei ___ a casa. (Esercizio 3)",
+      "metadata": {
+        "verb": "andare",
+        "tense": "presente",
+        "person": "lui/lei"
+      },
+      "acceptedAnswers": [
+        "va"
+      ],
+      "explanation": "Forma del presente indicativo di andare."
+    },
+    {
+      "id": "andare-16",
+      "type": "text-input",
+      "prompt": "Completa con andare al presente: noi ___ a casa. (Esercizio 4)",
+      "metadata": {
+        "verb": "andare",
+        "tense": "presente",
+        "person": "noi"
+      },
+      "acceptedAnswers": [
+        "andiamo"
+      ],
+      "explanation": "Forma del presente indicativo di andare."
+    },
+    {
+      "id": "andare-17",
+      "type": "text-input",
+      "prompt": "Completa con andare al presente: voi ___ a casa. (Esercizio 5)",
+      "metadata": {
+        "verb": "andare",
+        "tense": "presente",
+        "person": "voi"
+      },
+      "acceptedAnswers": [
+        "andate"
+      ],
+      "explanation": "Forma del presente indicativo di andare."
+    },
+    {
+      "id": "andare-18",
+      "type": "text-input",
+      "prompt": "Completa con andare al presente: loro ___ a casa. (Esercizio 6)",
+      "metadata": {
+        "verb": "andare",
+        "tense": "presente",
+        "person": "loro"
+      },
+      "acceptedAnswers": [
+        "vanno"
+      ],
+      "explanation": "Forma del presente indicativo di andare."
+    },
+    {
+      "id": "andare-19",
+      "type": "text-input",
+      "prompt": "Completa con andare al presente: io ___ a casa. (Esercizio 7)",
+      "metadata": {
+        "verb": "andare",
+        "tense": "presente",
+        "person": "io"
+      },
+      "acceptedAnswers": [
+        "vado"
+      ],
+      "explanation": "Forma del presente indicativo di andare."
+    },
+    {
+      "id": "andare-20",
+      "type": "text-input",
+      "prompt": "Completa con andare al presente: tu ___ a casa. (Esercizio 8)",
+      "metadata": {
+        "verb": "andare",
+        "tense": "presente",
+        "person": "tu"
+      },
+      "acceptedAnswers": [
+        "vai"
+      ],
+      "explanation": "Forma del presente indicativo di andare."
+    },
+    {
+      "id": "andare-21",
+      "type": "text-input",
+      "prompt": "Completa con andare al presente: lui/lei ___ a casa. (Esercizio 9)",
+      "metadata": {
+        "verb": "andare",
+        "tense": "presente",
+        "person": "lui/lei"
+      },
+      "acceptedAnswers": [
+        "va"
+      ],
+      "explanation": "Forma del presente indicativo di andare."
+    },
+    {
+      "id": "andare-22",
+      "type": "text-input",
+      "prompt": "Completa con andare al presente: noi ___ a casa. (Esercizio 10)",
+      "metadata": {
+        "verb": "andare",
+        "tense": "presente",
+        "person": "noi"
+      },
+      "acceptedAnswers": [
+        "andiamo"
+      ],
+      "explanation": "Forma del presente indicativo di andare."
+    },
+    {
+      "id": "andare-23",
+      "type": "text-input",
+      "prompt": "Completa con andare al presente: voi ___ a casa. (Esercizio 11)",
+      "metadata": {
+        "verb": "andare",
+        "tense": "presente",
+        "person": "voi"
+      },
+      "acceptedAnswers": [
+        "andate"
+      ],
+      "explanation": "Forma del presente indicativo di andare."
+    },
+    {
+      "id": "andare-24",
+      "type": "text-input",
+      "prompt": "Completa con andare al presente: loro ___ a casa. (Esercizio 12)",
+      "metadata": {
+        "verb": "andare",
+        "tense": "presente",
+        "person": "loro"
+      },
+      "acceptedAnswers": [
+        "vanno"
+      ],
+      "explanation": "Forma del presente indicativo di andare."
+    },
+    {
+      "id": "andare-25",
+      "type": "text-input",
+      "prompt": "Completa con andare al presente: io ___ a casa. (Esercizio 1)",
+      "metadata": {
+        "verb": "andare",
+        "tense": "presente",
+        "person": "io"
+      },
+      "acceptedAnswers": [
+        "vado"
+      ],
+      "explanation": "Forma del presente indicativo di andare."
+    },
+    {
+      "id": "andare-26",
+      "type": "text-input",
+      "prompt": "Completa con andare al presente: tu ___ a casa. (Esercizio 2)",
+      "metadata": {
+        "verb": "andare",
+        "tense": "presente",
+        "person": "tu"
+      },
+      "acceptedAnswers": [
+        "vai"
+      ],
+      "explanation": "Forma del presente indicativo di andare."
+    },
+    {
+      "id": "andare-27",
+      "type": "text-input",
+      "prompt": "Completa con andare al presente: lui/lei ___ a casa. (Esercizio 3)",
+      "metadata": {
+        "verb": "andare",
+        "tense": "presente",
+        "person": "lui/lei"
+      },
+      "acceptedAnswers": [
+        "va"
+      ],
+      "explanation": "Forma del presente indicativo di andare."
+    },
+    {
+      "id": "andare-28",
+      "type": "text-input",
+      "prompt": "Completa con andare al presente: noi ___ a casa. (Esercizio 4)",
+      "metadata": {
+        "verb": "andare",
+        "tense": "presente",
+        "person": "noi"
+      },
+      "acceptedAnswers": [
+        "andiamo"
+      ],
+      "explanation": "Forma del presente indicativo di andare."
+    },
+    {
+      "id": "andare-29",
+      "type": "text-input",
+      "prompt": "Completa con andare al presente: voi ___ a casa. (Esercizio 5)",
+      "metadata": {
+        "verb": "andare",
+        "tense": "presente",
+        "person": "voi"
+      },
+      "acceptedAnswers": [
+        "andate"
+      ],
+      "explanation": "Forma del presente indicativo di andare."
+    },
+    {
+      "id": "andare-30",
+      "type": "text-input",
+      "prompt": "Completa con andare al presente: loro ___ a casa. (Esercizio 6)",
+      "metadata": {
+        "verb": "andare",
+        "tense": "presente",
+        "person": "loro"
+      },
+      "acceptedAnswers": [
+        "vanno"
+      ],
+      "explanation": "Forma del presente indicativo di andare."
     }
   ]
 }

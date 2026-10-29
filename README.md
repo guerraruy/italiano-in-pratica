@@ -16,7 +16,7 @@ Commands:
 - `npm run test:integration -- <suite>` — isolated Node-based Vitest integration suites (see prerequisites below).
 - `npm run test:e2e -- shell` — Playwright shell tests against the existing production build; run `npm run build` first. Omit `-- shell` for all E2E tests.
 
-The shell uses Server Components and system fonts; no database, external project, credentials, or font downloads are needed. Reusable Italian copy lives in `lib/strings/it.ts`. Only the error boundaries require client interaction. The home page links to the public catalog at `/catalogo`; practice, accounts and administration remain future work.
+The shell uses Server Components and system fonts; no database, external project, credentials, or font downloads are needed. Reusable Italian copy lives in `lib/strings/it.ts`. Only the error boundaries require client interaction. The home page links to the anonymous category-first catalog at `/catalogo`. Public practice and administrator import/preview are available; learner accounts and later administration tasks remain outside the completed scope.
 
 ## Test prerequisites and isolation
 
@@ -89,9 +89,20 @@ Task 2.1 catalog routes now use the request-scoped public-key server client for 
 
 ### Synthetic fixtures
 
-`tests/fixtures/database/edition-1.json` and `edition-2.json` use the existing JSON v1 contract. Each has 12 conjugation questions (two per person for `andare`/`presente`), 16 direct unstressed pronoun questions (two per each of eight variants), and generic article questions to reach 30/40. Empty filters avoid advertising invalid mixed-category filter values; observed conjugation/pronoun groups still have complete coverage. Unit and database round-trip tests validate publication coverage with the authoritative validator. These are deliberately repetitive synthetic development data, **not** the official 50-verb dataset.
+The local JSON v1 fixtures are homogeneous, deliberately synthetic development content:
 
-`npm run db:seed:generate` deterministically regenerates `supabase/seed.sql` from the JSON files; `npm run db:seed:check` fails on stale output. The seed creates one quiz, two independently published editions, one published and one draft revision per edition, separate public rows/keys, and a six-person saved conjugation attempt pinned to the first revision. Fixed IDs/timestamps/fingerprints make resets reproducible. Seven synthetic Auth/profile rows cover a local-only admin, two approved students (for future cross-user tests), pending/rejected/suspended students, and an unverified pending student. Emails use `example.invalid`; no passwords or usable sign-in credentials are provisioned. Approval event samples record actor, applicant, status transition and time. This is no production admin provisioning procedure.
+| Source | Category / editions | Stored questions |
+|---|---|---|
+| `tests/fixtures/database/edition-1.json`, `edition-2.json` | Coniugazione dei verbi, versions 1/2 | 30/40 |
+| `tests/fixtures/database/pronouns-1.json`, `pronouns-2.json` | Pronomi, versions 1/2, all four complete categories | 32/40 |
+| `tests/fixtures/database/articles-1.json` | Articoli, version 1 | 2 |
+
+The conjugation fixtures repeat slots with stable unique IDs; one verb/tense still samples exactly six. Pronouns sample eight per selected category, independent of pool size. These are not the official 50-verb/educational datasets. The old mixed development fixture convention has been replaced under explicit owner authorization.
+
+`npm run db:seed:generate` deterministically regenerates `supabase/seed.sql`; `npm run db:seed:check` detects stale output. The seed creates three quiz families, five independently published editions and a draft for each, separate public questions/private keys, source fingerprints, and a six-person saved attempt pinned to the first conjugation revision. Existing `/catalogo/ripasso-sintetico/1` and `/2` direct paths remain usable for conjugations. Pronouns use `/catalogo/pronomi/1` and `/2`; articles use `/catalogo/articoli/1`. Seven passwordless `example.invalid` Auth/profile rows and approval event samples cover the original role/status matrix; they do not provision usable administrator credentials.
+
+The primary-category migration is a development schema correction intended for a **fresh local replay**. Use the documented guarded `npm run db:check` / `npm run db:reset` procedure; do not apply its NOT NULL column to a populated hosted database. It intentionally has no production backfill or synthetic-history compatibility machinery. Reset discards disposable local users, drafts and attempts. Rotate the ignored server-only `ATTEMPT_SIGNING_SECRET` after reseeding fixed synthetic UUIDs so old local envelopes fail instead of referring to replacement fixture contents; reload the local application before new manual attempts. Keep future production snapshots immutable and real history pinned to its original revision.
+
 
 
 ## Authorization foundation (Task 1.5)
@@ -190,7 +201,13 @@ For `npm run test:integration -- grading`, use the guarded local start/check/res
 
 ## Mobile practice (Task 2.5)
 
-Published edition pages now offer anonymous practice. Available filter options derive on the server from that edition's actual public question metadata, including editions without declared filter controls. Known metadata keys use central Italian labels, with reserved pronoun labels mapped to Italian. Empty dimensions are omitted. Each native select offers one value or unrestricted selection; combine filters as needed. Incompatible/partial groups are rejected by the existing start API with Italian guidance. The browser never receives the full pool or runs a selector: it renders the trusted start DTO and preserves question/option order.
+Public navigation is **Categoria → Versione → Filtri specifici → Inizia il test**. `/catalogo` offers only categories with actual published, nonempty editions, without Livello/Categoria dropdowns or an all-categories option. Category pages list independently selectable versions; level remains informational. If multiple titled quiz families share a primary category, their version groups retain titles to distinguish edition numbers. Existing quiz/edition URLs remain supported. Unknown/empty categories return the Italian unavailable/404 state.
+
+Each quiz family stores one immutable `primary_category`, inherited by editions and revisions through fixed parent links. JSON v1 remains the import contract: conjugation metadata derives `conjugation`, reserved pronoun categories derive `pronouns`, and other explicit category values derive `grammar:<category>`. The server rejects mixed/unclassified imports, including drafts. Database guards independently reject changing primary category, moving editions/revisions between parents, or inserting questions from another category. Publication still requires the full server Zod/coverage validator; these guards do not validate linguistic accuracy. A category change requires a separate quiz family.
+
+Preparation already knows the selected edition's category and never asks for Argomento again. Conjugations show only Verbo and Tempo verbale, with meaningful unrestricted subfilters and all six persons selected by the server. Pronouns show Tipo (Tutti/Diretti/Indiretti) and Forma (Tutte/Atoni/Tonici), mapped to the four existing reserved IDs. A dimension with only one available value is fixed text. Available complete categories produce eight questions each: 32 for all four, 16 for two and eight for one. Articles and other generic subjects show no invented subfilters. The server supplies valid configurations/expected counts; known-invalid starts and impossible choices are disabled. The browser never receives the question pool or runs sampling/grading.
+
+Optional attempt `filters.family` remains an independently checked, signed scope; legacy callers omitting it still use the same trusted selector against the edition's now-homogeneous pool. Scope and filters must match on retry, which issues a fresh UUID/envelope using the current published revision. Grading retains the exact original signed revision/selection. No answer-key projection, RLS or scoring rule changes are introduced by catalog navigation.
 
 The shared `QuestionControls` renders single-choice radios and complete typed answers as plain text. `Practice` owns only local React state, one question at a time, answer progress, previous/next navigation and a review list with editable learner responses and explicit unanswered markers. Text is preserved verbatim; browser autocorrection, spelling correction and capitalization are disabled. Enter in the text input does not navigate or submit. A separate review action precedes final confirmation; every item must have a nonblank text response or a valid option ID. Requests are locked while in progress, and failed starts/submissions show safe Italian messages. Failed submissions retain the same envelope and answers for retry; no browser score is calculated.
 

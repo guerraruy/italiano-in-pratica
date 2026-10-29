@@ -1,15 +1,12 @@
 import Link from "next/link";
-import { categoryLabel, editionLabel, filterCatalog, filterValues, type CatalogQuiz, type CatalogFilters } from "@/lib/catalog/catalog";
+import { catalogCategories, categoryHref, editionLabel, type CatalogQuiz } from "@/lib/catalog/catalog";
+import { primaryCategoryLabel } from "@/lib/quiz/exercise-family";
 import { it } from "@/lib/strings/it";
 
 export function QuizDescription({ quiz }: { quiz: CatalogQuiz }) {
   return <>
     {quiz.description && <p className="mt-3 leading-relaxed text-stone-600">{quiz.description}</p>}
-    <ul className="mt-4 flex flex-wrap gap-2 text-sm text-emerald-950" aria-label="Informazioni sul test">
-      {quiz.level && <li className="rounded-lg bg-emerald-50 px-3 py-2">{it.catalog.level} {quiz.level}</li>}
-      {quiz.topic && <li className="rounded-lg bg-stone-100 px-3 py-2">{it.catalog.topic}: {quiz.topic}</li>}
-      {quiz.categories.map((category) => <li key={category} className="rounded-lg bg-stone-100 px-3 py-2">{categoryLabel(category)}</li>)}
-    </ul>
+    <p className="mt-4 font-medium text-emerald-950">{primaryCategoryLabel(quiz.primaryCategory)}{quiz.level ? ` · ${it.catalog.level} ${quiz.level}` : ""}</p>
   </>;
 }
 export function EditionLinks({ quiz }: { quiz: CatalogQuiz }) {
@@ -22,36 +19,28 @@ export function EditionLinks({ quiz }: { quiz: CatalogQuiz }) {
     </li>)}
   </ul>;
 }
-export function Catalog({ quizzes, filters }: { quizzes: CatalogQuiz[]; filters: CatalogFilters }) {
-  const visible = filterCatalog(quizzes, filters);
+export function CategoryVersions({ quizzes }: { quizzes: CatalogQuiz[] }) {
+  return <section className="mt-8 rounded-2xl border border-stone-200 bg-white p-5 sm:p-8">
+    <h2 className="text-2xl font-semibold">{it.catalog.editions}</h2>
+    <p className="mt-3 text-stone-600">{it.catalog.choose}</p>
+    {quizzes.map((quiz) => <div key={quiz.slug} className="mt-5">
+      {quizzes.length > 1 && <h3 className="font-semibold">{quiz.title}</h3>}
+      {quiz.level && <p className="text-sm text-stone-600">{it.catalog.level} {quiz.level}</p>}
+      <EditionLinks quiz={quiz} />
+    </div>)}
+  </section>;
+}
+export function Catalog({ quizzes }: { quizzes: CatalogQuiz[] }) {
+  const categories = catalogCategories(quizzes);
   return <>
     <h1 className="text-4xl font-semibold tracking-tight text-emerald-950">{it.catalog.title}</h1>
     <p className="mt-4 text-lg text-stone-600">{it.catalog.description}</p>
-    {quizzes.length > 0 && <form action="/catalogo" className="mt-8 rounded-2xl border border-stone-200 bg-white p-5">
-      <fieldset><legend className="font-semibold text-emerald-950">{it.catalog.filters}</legend>
-        <div className="mt-4 grid gap-4 sm:grid-cols-3">
-          {(["level", "topic", "category"] as const).map((key) => {
-            const values = filterValues(quizzes, key);
-            if (!values.length) return null;
-            return <div key={key} className="min-w-0"><label htmlFor={key} className="block font-medium">{it.catalog[key]}</label>
-              <select id={key} name={key} defaultValue={filters[key] ?? ""} className="mt-2 min-h-11 w-full rounded-lg border border-stone-400 bg-white px-3 py-2">
-                <option value="">{it.catalog.all}</option>
-                {filters[key] && !values.includes(filters[key]) && <option value={filters[key]}>{filters[key]}</option>}
-                {values.map((value) => <option key={value} value={value}>{key === "category" ? categoryLabel(value) : value}</option>)}
-              </select></div>;
-          })}
-        </div>
-      </fieldset>
-      <div className="mt-5 flex flex-wrap gap-3"><button className="action-primary" type="submit">{it.catalog.apply}</button><Link href="/catalogo" className="action-secondary">{it.catalog.clear}</Link></div>
-    </form>}
-    {!visible.length ? <div role="status" className="mt-8 rounded-2xl border border-stone-200 bg-white p-6">
-      <h2 className="text-xl font-semibold">{it.catalog.empty}</h2>
-      <p className="mt-3 text-stone-600">{quizzes.length ? it.catalog.noResults : it.catalog.emptyDescription}</p>
-    </div> : <ul className="mt-8 grid gap-6">
-      {visible.map((quiz) => <li key={quiz.slug}><article className="rounded-2xl border border-stone-200 bg-white p-5 sm:p-8">
-        <h2 className="text-2xl font-semibold text-emerald-950"><Link className="inline-flex min-h-11 items-center underline decoration-emerald-300 underline-offset-4" href={`/catalogo/${quiz.slug}`}>{quiz.title}</Link></h2>
-        <QuizDescription quiz={quiz} /><h3 className="mt-6 font-semibold">{it.catalog.editions}</h3><EditionLinks quiz={quiz} />
-      </article></li>)}
+    {!categories.length ? <div role="status" className="mt-8 rounded-2xl border border-stone-200 bg-white p-6">
+      <h2 className="text-xl font-semibold">{it.catalog.empty}</h2><p className="mt-3 text-stone-600">{it.catalog.emptyDescription}</p>
+    </div> : <ul className="mt-8 grid gap-4 sm:grid-cols-2">
+      {categories.map((category) => <li key={category.id}>
+        <Link className="action-secondary min-h-24 w-full justify-start rounded-2xl bg-white p-5 text-left text-xl" href={categoryHref(category.id)}>{category.label}</Link>
+      </li>)}
     </ul>}
   </>;
 }

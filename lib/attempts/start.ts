@@ -1,7 +1,7 @@
 import "server-only";
 import type { createClient } from "@/lib/supabase/server";
 import type { PublicQuestion } from "@/lib/quiz/public-question";
-import { selectQuestions } from "@/lib/quiz/selection";
+import { selectAttemptQuestions } from "./selection";
 import { issueAttempt, verifyAttempt } from "./envelope";
 import { AttemptError, attemptMessages } from "./errors";
 import { startRequestSchema } from "./validation";
@@ -54,7 +54,7 @@ export async function startAttempt(client: Awaited<ReturnType<typeof createClien
   if (currentError) throw serviceError();
   if (!current) throw unavailable();
   let selected: PublicQuestion[];
-  try { selected = selectQuestions(questions, filters, revision.settings, { previousQuestionIds: previous?.items.map((item) => item.questionId) }); }
+  try { selected = selectAttemptQuestions(questions, filters, revision.settings, { previousQuestionIds: previous?.items.map((item) => item.questionId) }); }
   catch { throw new AttemptError(attemptMessages.selection); }
   const { envelope, context } = issueAttempt(edition.id, revision.id, filters, selected, session);
   return {

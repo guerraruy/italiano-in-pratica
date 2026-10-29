@@ -152,16 +152,37 @@ describe("import transaction, protected preview and RLS", () => {
     expect(read.status).toBe(200);
     expect((await read.json()).data.questions).toEqual(data.questions);
   }, 90000);
+  it("rejects mixed primary categories through both import HTTP and direct RPC without partial writes", async () => {
+    const data = payload();
+    data.questions.push({ ...conjugationQuiz().questions[0], id: "foreign-family" });
+    const before = await counts();
+    const response = await POST(request(JSON.stringify(data)));
+    expect(response.status).toBe(422);
+    expect((await response.json()).errors.some((error: { path: string }) => error.path === "questions[2].metadata")).toBe(true);
+    const direct = await client.rpc("import_quiz_draft", { document: data, import_action: "new-edition", origin: "paste", fingerprint: "a".repeat(64) });
+    expect(direct.error?.code).toBe("23514");
+    expect(await counts()).toEqual(before);
+  });
+  it("rejects changing an existing category by importing a draft revision", async () => {
+    const original = payload();
+    expect((await POST(request(JSON.stringify(original)))).status).toBe(201);
+    const changed = conjugationQuiz(); changed.quiz = original.quiz;
+    const before = await counts();
+    const response = await POST(request(JSON.stringify(changed), "draft-revision"));
+    expect(response.status).toBe(409);
+    expect((await response.json()).errors[0].path).toBe("quiz");
+    expect(await counts()).toEqual(before);
+  });
   it("keeps published editions, original questions/keys and revision pointers unchanged", async () => {
     const before = (await fixture.db.query("select row_to_json(e) edition,row_to_json(r) revision from quiz_editions e join edition_revisions r on r.id=e.active_revision_id where e.visibility='published' order by e.id")).rows;
     const family = (await fixture.db.query("select slug,title,description,level from quizzes where slug='ripasso-sintetico'")).rows[0];
-    const data = basicQuiz(); data.quiz = family; data.edition.number = 1;
+    const data = conjugationQuiz(); data.quiz = family; data.edition.number = 1;
     expect((await POST(request(JSON.stringify(data), "draft-revision"))).status).toBe(201);
     const after = (await fixture.db.query("select row_to_json(e) edition,row_to_json(r) revision from quiz_editions e join edition_revisions r on r.id=e.active_revision_id where e.visibility='published' order by e.id")).rows;
     expect(after).toEqual(before);
     expect((await preview(before[0].revision.id)).status).toBe(404);
     expect((await preview("invalid")).status).toBe(404);
     const guest = fixture.client();
-    expect((await guest.from("quiz_editions").select("number")).data).toHaveLength(2);
+    expect((await guest.from("quiz_editions").select("number")).data).toHaveLength(5);
   });
 });

@@ -14,7 +14,7 @@ export async function openAdminAuthFixture() {
   const owner = createClient(endpoint.href, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const db = new Client({ connectionString: database.href, ssl: false });
   await db.connect();
-  if ((await db.query("select slug from public.quizzes")).rows[0]?.slug !== "ripasso-sintetico") throw new Error("Synthetic database required.");
+  if ((await db.query("select slug from public.quizzes where id='20000000-0000-4000-8000-000000000001'")).rows[0]?.slug !== "ripasso-sintetico") throw new Error("Synthetic database required.");
   const ids: string[] = [];
   return {
     db,

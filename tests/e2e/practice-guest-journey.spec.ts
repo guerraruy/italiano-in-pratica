@@ -64,10 +64,11 @@ test("practice guest-journey: real corrections for both editions and formats, fr
     await expect(page.getByRole("progressbar")).toHaveAttribute("value", "0");
     await expect(page.getByText("Correzioni", { exact: true })).toHaveCount(0);
     page.once("dialog", (dialog) => dialog.accept());
-    await page.getByRole("link", { name: "Torna al catalogo" }).click();
-    await expect(page).toHaveURL(/\/catalogo$/);
-    await page.goto(`/catalogo/ripasso-sintetico/${edition}`);
-    await page.getByLabel("Categoria", { exact: true }).selectOption("direct-unstressed");
+    await page.getByRole("link", { name: "Torna alle versioni della categoria" }).click();
+    await expect(page).toHaveURL(/\/catalogo\/categorie\/conjugation$/);
+    await page.goto(`/catalogo/pronomi/${edition}`);
+    await page.getByLabel("Tipo", { exact: true }).selectOption("direct");
+    await page.getByLabel("Forma", { exact: true }).selectOption("unstressed");
     await page.getByRole("button", { name: "Inizia il test" }).click();
     for (let index = 0; index < 8; index++) {
       await page.getByRole("radio").first().check();

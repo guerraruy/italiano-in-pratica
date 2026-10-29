@@ -14,7 +14,7 @@ const attempt: PublicAttempt = {
     { id: "q2", type: "text-input", prompt: "Completa la frase." },
   ],
 };
-const filters = [{ key: "verb" as const, label: "Verbo", values: ["andare"] }];
+import { genericSubjects, verbSubjects } from "@/tests/fixtures/practice-setup";
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status });
 afterEach(() => vi.unstubAllGlobals());
 async function start() {
@@ -53,25 +53,25 @@ describe("question-controls", () => {
   });
   it("shows only supplied filter options and starts anonymously with selected filters", async () => {
     const fetcher = vi.fn().mockResolvedValue(json(attempt, 201)); vi.stubGlobal("fetch", fetcher);
-    render(<Practice editionId="edition" filters={filters} />);
+    render(<Practice editionId="edition" subject={verbSubjects[0]} />);
     const user = userEvent.setup();
     expect(screen.getAllByRole("combobox")).toHaveLength(1);
     await user.selectOptions(screen.getByLabelText("Verbo"), "andare");
     await start();
-    expect(JSON.parse(fetcher.mock.calls[0][1].body)).toEqual({ editionId: "edition", filters: { verb: ["andare"] } });
+    expect(JSON.parse(fetcher.mock.calls[0][1].body)).toEqual({ editionId: "edition", filters: { family: ["conjugation"], verb: ["andare"] } });
   });
   it("blocks a stale unavailable filter value before calling the start API", async () => {
     const fetcher = vi.fn(); vi.stubGlobal("fetch", fetcher);
-    const { rerender } = render(<Practice editionId="edition" filters={filters} />);
+    const { rerender } = render(<Practice editionId="edition" subject={verbSubjects[0]} />);
     const user = userEvent.setup(); await user.selectOptions(screen.getByLabelText("Verbo"), "andare");
-    rerender(<Practice editionId="edition" filters={[{ ...filters[0], values: ["essere"] }]} />);
+    rerender(<Practice editionId="edition" subject={{ ...verbSubjects[0], selections: [] }} />);
     await user.click(screen.getByRole("button", { name: "Inizia il test" }));
-    expect(screen.getByRole("alert")).toHaveTextContent("Scegli un valore disponibile");
+    expect(screen.getByRole("alert")).toHaveTextContent("Nessuna selezione completa");
     expect(fetcher).not.toHaveBeenCalled();
   });
   it("navigates, preserves responses, announces progress, reviews and hands off only after explicit submission", async () => {
     const fetcher = vi.fn().mockResolvedValueOnce(json(attempt, 201)).mockResolvedValueOnce(json({ total: 2, items: [] })); vi.stubGlobal("fetch", fetcher);
-    render(<Practice editionId="edition" filters={[]} />);
+    render(<Practice editionId="edition" subject={genericSubjects[0]} />);
     const user = await start();
     await user.click(screen.getByRole("button", { name: "Rivedi le risposte" }));
     expect(screen.getByRole("button", { name: "Conferma e invia il test" })).toBeDisabled();
@@ -93,7 +93,7 @@ describe("question-controls", () => {
   });
   it("translates empty/incomplete selection failures and supports retry without starting twice", async () => {
     const fetcher = vi.fn().mockResolvedValue(json({}, 400)); vi.stubGlobal("fetch", fetcher);
-    render(<Practice editionId="edition" filters={[]} />);
+    render(<Practice editionId="edition" subject={genericSubjects[0]} />);
     const user = userEvent.setup(); await user.click(screen.getByRole("button", { name: "Inizia il test" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Nessuna selezione completa");
     fetcher.mockRejectedValueOnce(new Error("private technical detail"));
@@ -104,7 +104,7 @@ describe("question-controls", () => {
   it("retains answers on network failure, blocks concurrent submissions and handles invalid/expired envelopes", async () => {
     let rejectRequest!: (error: Error) => void;
     const fetcher = vi.fn().mockResolvedValueOnce(json(attempt, 201)).mockImplementationOnce(() => new Promise((_resolve, reject) => { rejectRequest = reject; }));
-    vi.stubGlobal("fetch", fetcher); render(<Practice editionId="edition" filters={[]} />);
+    vi.stubGlobal("fetch", fetcher); render(<Practice editionId="edition" subject={genericSubjects[0]} />);
     const user = await start(); await fillAndReview(user);
     await user.click(screen.getByRole("button", { name: "Conferma e invia il test" }));
     expect(screen.getByRole("button", { name: "Invio in corso…" })).toBeDisabled();
@@ -120,7 +120,7 @@ describe("question-controls", () => {
   it("treats prototype-like stable question IDs as unanswered and handles local expiry", async () => {
     const special = { ...attempt, expiresAt: Date.now() / 1000 - 1, questions: [{ id: "constructor", type: "text-input" as const, prompt: "Scrivi." }] };
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(special, 201)));
-    render(<Practice editionId="edition" filters={[]} />);
+    render(<Practice editionId="edition" subject={genericSubjects[0]} />);
     const user = userEvent.setup(); await user.click(screen.getByRole("button", { name: "Inizia il test" }));
     await screen.findByText("Domanda 1 di 1");
     expect(screen.getByLabelText("La tua risposta")).toHaveValue("");
@@ -132,7 +132,7 @@ describe("question-controls", () => {
   });
   it("warns on unfinished reload and allows cancelling a link navigation", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(attempt, 201)));
-    render(<><Link href="/catalogo">Catalogo</Link><Practice editionId="edition" filters={[]} /></>);
+    render(<><Link href="/catalogo">Catalogo</Link><Practice editionId="edition" subject={genericSubjects[0]} /></>);
     const user = await start();
     const unload = new Event("beforeunload", { cancelable: true }); window.dispatchEvent(unload); expect(unload.defaultPrevented).toBe(true);
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);

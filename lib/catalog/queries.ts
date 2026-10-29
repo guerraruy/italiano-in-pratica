@@ -8,7 +8,7 @@ import { it } from "@/lib/strings/it";
 export async function readCatalog(client: Awaited<ReturnType<typeof createClient>>, slug?: string): Promise<CatalogQuiz[]> {
   const quizzes: CatalogQuiz[] = [];
   for (let offset = 0; ; offset += 100) {
-    let query = client.from("quizzes").select("id,slug,title,description,level,catalog_metadata").order("slug").range(offset, offset + 99);
+    let query = client.from("quizzes").select("id,slug,title,description,level,catalog_metadata,primary_category").order("slug").range(offset, offset + 99);
     if (slug) query = query.eq("slug", slug);
     const { data, error } = await query;
     if (error || !data) throw new Error(it.error.description);
@@ -35,10 +35,11 @@ export async function readCatalog(client: Awaited<ReturnType<typeof createClient
           }
           if (questions.length < 1000) break;
         }
+        if (!questionCount) continue;
         editions.push({ number: edition.number, title: revision.title, questionCount, categories: [...categories] });
       }
       if (editions.length) quizzes.push({
-        slug: quiz.slug, title: quiz.title, description: quiz.description, level: quiz.level,
+        primaryCategory: quiz.primary_category, slug: quiz.slug, title: quiz.title, description: quiz.description, level: quiz.level,
         topic: typeof quiz.catalog_metadata?.topic === "string" && quiz.catalog_metadata.topic.trim() ? quiz.catalog_metadata.topic : null,
         categories: [...new Set(editions.flatMap((edition) => edition.categories))], editions,
       });

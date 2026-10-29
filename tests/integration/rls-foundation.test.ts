@@ -60,11 +60,11 @@ describe("rls-foundation", () => {
 
   it("allows only published public data to anonymous direct queries and projections", async () => {
     await asUser();
-    expect(await rows("select * from public.quizzes")).toHaveLength(1);
-    expect(await rows("select * from public.quiz_editions")).toHaveLength(2);
-    expect(await rows("select * from public.revision_questions")).toHaveLength(70);
+    expect(await rows("select * from public.quizzes")).toHaveLength(3);
+    expect(await rows("select * from public.quiz_editions")).toHaveLength(5);
+    expect(await rows("select * from public.revision_questions")).toHaveLength(144);
     const revisions = await rows("select * from public.published_revisions");
-    expect(revisions).toHaveLength(2);
+    expect(revisions).toHaveLength(5);
     expect(Object.keys(revisions[0]).sort()).toEqual(["id", "edition_id", "number", "schema_version", "title", "settings", "filters"].sort());
     expect(await rows("select * from public.revision_questions where revision_id=$1", [id(4, 3)])).toEqual([]);
     for (const table of ["edition_revisions", "revision_answer_keys", "profiles", "attempts", "attempt_answers", "account_approval_events"]) {
@@ -92,7 +92,7 @@ describe("rls-foundation", () => {
     expect(await rows("select * from public.account_approval_events")).toEqual([]);
     expect(await rows("select * from public.revision_answer_keys")).toEqual([]);
     expect(await rows("select * from public.edition_revisions")).toEqual([]);
-    expect(await rows("select * from public.revision_questions")).toHaveLength(70);
+    expect(await rows("select * from public.revision_questions")).toHaveLength(144);
   });
 
   it.each([[4, "pending"], [5, "rejected"], [6, "suspended"], [7, "pending"]] as const)(
@@ -103,7 +103,7 @@ describe("rls-foundation", () => {
       for (const table of ["profiles", "attempts", "attempt_answers", "revision_answer_keys", "edition_revisions", "account_approval_events"]) {
         expect(await rows(`select * from public.${table}`)).toEqual([]);
       }
-      expect(await rows("select * from public.revision_questions")).toHaveLength(70);
+      expect(await rows("select * from public.revision_questions")).toHaveLength(144);
       expect((await db.query("update public.profiles set approval_status='approved' where id=$1 returning *", [id(1, n)])).rows).toEqual([]);
     });
 
@@ -139,8 +139,8 @@ describe("rls-foundation", () => {
 
   it("allows only verified provisioned admins to inspect/edit content and audit approval changes", async () => {
     await asUser(1);
-    expect(await rows("select * from public.edition_revisions")).toHaveLength(4);
-    expect(await rows("select * from public.revision_answer_keys")).toHaveLength(140);
+    expect(await rows("select * from public.edition_revisions")).toHaveLength(10);
+    expect(await rows("select * from public.revision_answer_keys")).toHaveLength(288);
     expect(await rows("select * from public.profiles")).toHaveLength(7);
     // No operational need for administrators to browse learner responses.
     expect(await rows("select * from public.attempts")).toEqual([]);
@@ -188,7 +188,7 @@ describe("rls-foundation", () => {
       where n.nspname in ('public','private') order by p.proname`);
     expect(functions.filter((f) => f.anon).map((f) => f.proname)).toEqual([]);
     expect(functions.filter((f) => f.authenticated).map((f) => f.proname))
-      .toEqual(["get_my_account_status", "import_quiz_draft", "is_admin", "is_approved_learner", "my_account_status"]);
+      .toEqual(["get_my_account_status", "import_quiz_draft", "is_admin", "is_approved_learner", "my_account_status", "question_primary_category"]);
     expect(functions.filter((f) => f.prosecdef).every((f) => f.proconfig.includes('search_path=""'))).toBe(true);
     await db.query("create table public.future_private_probe(secret text)");
     await db.query("create function public.future_private_rpc() returns text language sql as $$ select 'secret'::text $$");

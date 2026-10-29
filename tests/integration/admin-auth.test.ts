@@ -47,7 +47,7 @@ describe("admin-auth real Auth and RLS", () => {
       expect((await client.from("edition_revisions").select("id")).data).toEqual([]);
       expect((await client.from("revision_answer_keys").select("question_id")).data).toEqual([]);
       expect((await client.from("quiz_editions").update({ visibility: "archived" }).eq("id", "30000000-0000-4000-8000-000000000001").select("id")).data).toEqual([]);
-      expect((await client.from("quizzes").select("id")).data).toHaveLength(1);
+      expect((await client.from("quizzes").select("id")).data).toHaveLength(3);
     }
   });
   it("permits provisioned admin metadata/keys through RLS but projects only list metadata to HTTP", async () => {
@@ -57,7 +57,8 @@ describe("admin-auth real Auth and RLS", () => {
     expect(await response.json()).toEqual({ ok: true });
     const list = await GET();
     expect(list.status).toBe(200);
-    const data = await list.json();
+    const listData = await list.json();
+    const data = listData.filter((quiz: { id: string }) => quiz.id === "20000000-0000-4000-8000-000000000001");
     expect(data[0].editions).toHaveLength(2);
     expect(data[0].editions[0]).toEqual({ number: 1, visibility: "published", hasDraft: true, draftId: "40000000-0000-4000-8000-000000000003" });
     for (const marker of ["accepted_answers", "correct_option_id", "explanation", "import_origin", "edited_by", "@example.invalid", "access_token"]) expect(JSON.stringify(data)).not.toContain(marker);

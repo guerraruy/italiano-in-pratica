@@ -23,6 +23,10 @@ const edition1 = "30000000-0000-4000-8000-000000000001";
 const edition2 = "30000000-0000-4000-8000-000000000002";
 const revision1 = "40000000-0000-4000-8000-000000000001";
 const revision2 = "40000000-0000-4000-8000-000000000002";
+const pronounEdition = "30000000-0000-4000-8000-000000000003";
+const articleEdition = "30000000-0000-4000-8000-000000000005";
+const generalEdition = "30000000-0000-4000-8000-000000000025";
+const generalRevision = "40000000-0000-4000-8000-000000000025";
 const extraEdition = "30000000-0000-4000-8000-000000000023";
 const extraRevision = "40000000-0000-4000-8000-000000000023";
 const replacementRevision = "40000000-0000-4000-8000-000000000024";
@@ -41,20 +45,16 @@ beforeAll(async () => {
   previousSecret = process.env.ATTEMPT_SIGNING_SECRET;
   process.env.ATTEMPT_SIGNING_SECRET = randomBytes(32).toString("hex");
   await db.connect();
-  expect((await db.query("select slug from public.quizzes")).rows).toEqual([{ slug: "ripasso-sintetico" }]);
-  // Ephemeral published edition: four expanded pronoun pools plus 1,005 general
-  // grammar questions exercise actual PostgREST pagination without any size cap.
+  expect((await db.query("select slug from public.quizzes where id='20000000-0000-4000-8000-000000000001'")).rows).toEqual([{ slug: "ripasso-sintetico" }]);
+  // Separate ephemeral editions preserve primary-category identity while testing
+  // expanded pronoun sampling and pagination of 1,005 article questions.
   const payload = expandedPool(pronounQuiz(), 5);
   payload.filters = [];
-  for (let index = 0; index < 1005; index++) payload.questions.push({
-    id: `general-${index}`, type: "text-input", prompt: `Completa la frase sintetica ${index}.`,
-    metadata: { category: "articoli" }, acceptedAnswers: [`IIP_PRIVATE_ANSWER_${index}`], explanation: "IIP_PRIVATE_EXPLANATION_23",
-  });
   const validated = validateQuizJson(JSON.stringify(payload), { mode: "publish" });
   expect(validated.success).toBe(true);
   await db.query("begin");
   try {
-    await db.query("insert into public.quiz_editions(id,quiz_id,number) select $1,quiz_id,23 from public.quiz_editions where id=$2", [extraEdition, edition1]);
+    await db.query("insert into public.quiz_editions(id,quiz_id,number) select $1,quiz_id,23 from public.quiz_editions where id=$2", [extraEdition, pronounEdition]);
     await db.query("insert into public.edition_revisions(id,edition_id,number,title,settings) values($1,$2,1,'Versione sintetica temporanea',$3)", [extraRevision, extraEdition, payload.edition.settings]);
     for (const [index, question] of payload.questions.entries()) {
       const { publicQuestion: q, protectedAnswer: a } = splitQuestionData(question);
@@ -69,6 +69,14 @@ beforeAll(async () => {
     await db.query("insert into public.revision_questions select $1,question_id,position,type,prompt,metadata,options from public.revision_questions where revision_id=$2", [replacementRevision, extraRevision]);
     await db.query("insert into public.revision_answer_keys select $1,question_id,type,correct_option_id,accepted_answers,explanation from public.revision_answer_keys where revision_id=$2", [replacementRevision, extraRevision]);
     await db.query("update public.edition_revisions set status='published',published_at=now() where id=$1", [replacementRevision]);
+    await db.query("insert into public.quiz_editions(id,quiz_id,number) select $1,quiz_id,25 from public.quiz_editions where id=$2", [generalEdition, articleEdition]);
+    await db.query("insert into public.edition_revisions(id,edition_id,number,title,settings) values($1,$2,1,'Articoli sintetici temporanei',$3)", [generalRevision, generalEdition, payload.edition.settings]);
+    await db.query(`insert into public.revision_questions(revision_id,question_id,position,type,prompt,metadata)
+      select $1,'general-'||n,n,'text-input','Completa la frase sintetica '||n,'{"category":"articoli"}'::jsonb from generate_series(0,1004) n`, [generalRevision]);
+    await db.query(`insert into public.revision_answer_keys(revision_id,question_id,type,accepted_answers,explanation)
+      select $1,'general-'||n,'text-input',array['IIP_PRIVATE_ANSWER_'||n],'IIP_PRIVATE_EXPLANATION_23' from generate_series(0,1004) n`, [generalRevision]);
+    await db.query("update public.edition_revisions set status='published',published_at=now() where id=$1", [generalRevision]);
+    await db.query("update public.quiz_editions set visibility='published',active_revision_id=$1 where id=$2", [generalRevision, generalEdition]);
     await db.query("commit");
   } catch (error) { await db.query("rollback"); throw error; }
 }, 30000);
@@ -78,10 +86,10 @@ afterAll(async () => {
     // Owner-only cleanup of this test's immutable fixture, never application code.
     await db.query("begin");
     await db.query("set local session_replication_role='replica'");
-    await db.query("delete from public.revision_answer_keys where revision_id=any($1::uuid[])", [[extraRevision, replacementRevision]]);
-    await db.query("delete from public.revision_questions where revision_id=any($1::uuid[])", [[extraRevision, replacementRevision]]);
-    await db.query("delete from public.edition_revisions where id=any($1::uuid[])", [[extraRevision, replacementRevision]]);
-    await db.query("delete from public.quiz_editions where id=$1", [extraEdition]);
+    await db.query("delete from public.revision_answer_keys where revision_id=any($1::uuid[])", [[extraRevision, replacementRevision, generalRevision]]);
+    await db.query("delete from public.revision_questions where revision_id=any($1::uuid[])", [[extraRevision, replacementRevision, generalRevision]]);
+    await db.query("delete from public.edition_revisions where id=any($1::uuid[])", [[extraRevision, replacementRevision, generalRevision]]);
+    await db.query("delete from public.quiz_editions where id=any($1::uuid[])", [[extraEdition, generalEdition]]);
     await db.query("commit");
   } finally {
     await db.end();
@@ -91,6 +99,44 @@ afterAll(async () => {
 });
 
 describe("attempt-start", () => {
+  it("scopes homogeneous persisted editions by family without relying on client metadata or changing legacy callers", async () => {
+    for (const [targetEdition, selection, count] of [
+      [edition1, { family: ["conjugation"] }, 6],
+      [pronounEdition, { family: ["pronouns"], category: ["direct-unstressed"] }, 8],
+      [articleEdition, { family: ["grammar"], category: ["articoli"] }, 2],
+    ] as const) {
+      const result = await startAttempt(client, { editionId: targetEdition, filters: selection }, session);
+      expect(result.questions).toHaveLength(count);
+      expect(verifyAttempt(result.envelope, session).filters).toEqual(selection);
+      const next = await startAttempt(client, { editionId: targetEdition, filters: selection, previousEnvelope: result.envelope }, session);
+      expect(next.filters).toEqual(selection);
+      expect(next.attemptId).not.toBe(result.attemptId);
+      expect(next.envelope).not.toBe(result.envelope);
+      expect(next.questions.map((q) => q.id)).not.toEqual(result.questions.map((q) => q.id));
+      expect((await request({ editionId: targetEdition, filters: {}, previousEnvelope: result.envelope }, session)).status).toBe(400);
+      for (const marker of ["acceptedAnswers", "correctOptionId", "explanation", "import_fingerprint"]) expect(JSON.stringify(result)).not.toContain(marker);
+    }
+  });
+  it.each([
+    { family: [] }, { family: ["pronouns", "conjugation"] }, { family: ["invented"] },
+    { family: ["pronouns"], verb: ["andare"] }, { family: ["conjugation"], person: ["io"] },
+    { family: ["grammar"] }, { family: ["grammar"], category: ["articoli", "direct-unstressed"] },
+    { family: ["pronouns"], category: ["articoli"] }, { family: ["unclassified"] },
+  ])("independently rejects unavailable or incompatible family selections: %j", async (selection) => {
+    expect((await request({ editionId: edition1, filters: selection }, session)).status).toBe(400);
+  });
+  it("scopes all four complete pronoun categories to 32 questions without article leakage", async () => {
+    for (const [categories, count] of [
+      [Object.keys(PRONOUN_CATEGORIES), 32],
+      [["direct-unstressed", "direct-stressed"], 16],
+      [["direct-unstressed", "indirect-unstressed"], 16],
+      [["indirect-stressed"], 8],
+    ] as const) {
+      const result = await startAttempt(client, { editionId: extraEdition, filters: { family: ["pronouns"], category: categories } }, session);
+      expect(result.questions).toHaveLength(count);
+      expect(result.questions.every((question) => (categories as readonly string[]).includes(question.metadata!.category!))).toBe(true);
+    }
+  });
   it("retry verifies prior session/context, issues a fresh envelope and uses deterministic different-order fallback", async () => {
     const random = vi.spyOn(Math, "random").mockReturnValue(0.5);
     try {
@@ -137,15 +183,15 @@ describe("attempt-start", () => {
     const second = await startAttempt(client, { editionId: edition2, filters: {} }, session);
     expect(first.revisionId).toBe(revision1); expect(second.revisionId).toBe(revision2);
     expect(first.edition.number).toBe(1); expect(second.edition.number).toBe(2);
-    expect(first.questions).toHaveLength(16); expect(second.questions).toHaveLength(26);
+    expect(first.questions).toHaveLength(6); expect(second.questions).toHaveLength(6);
     const rows = (await db.query("select question_id from public.revision_questions where revision_id=$1", [revision1])).rows;
     expect(first.questions.every((q) => rows.some((r) => r.question_id === q.id))).toBe(true);
   });
   it("uses the active published revision for new starts while retaining previously pinned IDs", async () => {
-    const original = await startAttempt(client, { editionId: extraEdition, filters: { category: ["articoli"] } }, session);
+    const original = await startAttempt(client, { editionId: extraEdition, filters: { category: ["direct-unstressed"] } }, session);
     try {
       await db.query("update public.quiz_editions set active_revision_id=$1 where id=$2", [replacementRevision, extraEdition]);
-      const next = await startAttempt(client, { editionId: extraEdition, filters: { category: ["articoli"] } }, session);
+      const next = await startAttempt(client, { editionId: extraEdition, filters: { category: ["direct-unstressed"] } }, session);
       expect(next.revisionId).toBe(replacementRevision);
       expect(next.edition.title).toBe("Versione sintetica corretta");
       expect(verifyAttempt(original.envelope, session).revisionId).toBe(extraRevision);
@@ -156,7 +202,7 @@ describe("attempt-start", () => {
     expect(result.questions).toHaveLength(6);
     expect(result.questions.map((q) => q.metadata?.person).sort()).toEqual([...CONJUGATION_PERSONS].sort());
     expect(result.questions.every((q) => q.metadata?.verb === "andare" && q.metadata.tense === "presente")).toBe(true);
-    expect((await db.query("select count(*) from public.revision_questions where revision_id=$1 and metadata->>'verb'='andare'", [revision1])).rows[0].count).toBe("12");
+    expect((await db.query("select count(*) from public.revision_questions where revision_id=$1 and metadata->>'verb'='andare'", [revision1])).rows[0].count).toBe("30");
   });
   it.each([1, 2, 4])("selects eight variants per category from five questions per slot (%i categories)", async (count) => {
     const categories = Object.keys(PRONOUN_CATEGORIES).slice(0, count);
@@ -166,12 +212,12 @@ describe("attempt-start", () => {
       .map((q) => q.metadata?.pronounVariant).sort()).toEqual(Object.keys(PRONOUN_VARIANTS).sort());
   });
   it("retains all 1,005 eligible general grammar questions across API pages", async () => {
-    const result = await startAttempt(client, { editionId: extraEdition, filters: { category: ["articoli"] } }, session);
+    const result = await startAttempt(client, { editionId: generalEdition, filters: { category: ["articoli"] } }, session);
     expect(result.questions).toHaveLength(1005);
     expect(new Set(verifyAttempt(result.envelope, session).items.map((i) => i.questionId)).size).toBe(1005);
   });
   it("pins multiple-choice option display order with only public option fields", async () => {
-    const result = await startAttempt(client, { editionId: edition2, filters: { category: ["direct-unstressed"] } }, session);
+    const result = await startAttempt(client, { editionId: pronounEdition, filters: { category: ["direct-unstressed"] } }, session);
     const context = verifyAttempt(result.envelope, session);
     expect(result.questions.some((q) => q.type === "multiple-choice")).toBe(true);
     for (const q of result.questions) if (q.type === "multiple-choice") {

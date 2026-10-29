@@ -27,6 +27,17 @@ describe("import-schema v1", () => {
     expect(validateQuizJson(json!, { mode: "publish" }).success).toBe(false);
   });
 
+  it("rejects mixed primary categories and unclassified questions in both drafts and publishable imports", () => {
+    const mixed = conjugationQuiz();
+    mixed.filters = [];
+    mixed.questions.push({ ...basicQuiz().questions[0], id: "article" });
+    for (const mode of ["draft", "publish"] as const) {
+      expect(errors(mixed, mode)).toContainEqual(expect.objectContaining({ path: "questions[6].metadata" }));
+      const unclassified = basicQuiz(); delete unclassified.questions[0].metadata;
+      expect(errors(unclassified, mode)).toContainEqual(expect.objectContaining({ path: "questions[0].metadata.category" }));
+    }
+  });
+
   it("keeps the documented complete payload examples publishable", () => {
     const guide = readFileSync("QUIZ_SCHEMA.md", "utf8");
     const examples = [...guide.matchAll(/```json\n([\s\S]*?)\n```/g)];
@@ -337,7 +348,7 @@ describe("import-schema v1", () => {
   it("separates answer keys and all explanations from explicit public projections", () => {
     const quiz = basicQuiz();
     const projections = quiz.questions.map(splitQuestionData);
-    expect(projections[0].publicQuestion).toEqual({ id: quiz.questions[0].id, type: "multiple-choice", prompt: quiz.questions[0].prompt, options: [{ id: "a", text: "lo" }, { id: "b", text: "gli" }] });
+    expect(projections[0].publicQuestion).toEqual({ id: quiz.questions[0].id, metadata: quiz.questions[0].metadata, type: "multiple-choice", prompt: quiz.questions[0].prompt, options: [{ id: "a", text: "lo" }, { id: "b", text: "gli" }] });
     for (const { publicQuestion, protectedAnswer } of projections) {
       expect(publicQuestion).not.toHaveProperty("explanation");
       expect(publicQuestion).not.toHaveProperty("acceptedAnswers");

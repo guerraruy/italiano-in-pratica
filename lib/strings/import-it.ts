@@ -1,6 +1,6 @@
 export const importIt = {
   title: "Importa JSON",
-  introduction: "Carica un file oppure incolla il JSON versione 1. Limiti: 2 MiB e 5.000 domande. Il contenuto viene salvato solo come nuova bozza, senza pubblicazione.",
+  introduction: "Carica un file oppure incolla il JSON versione 1. Limiti: 2 MiB e 5.000 domande. Ogni test deve contenere un solo argomento, identificato dai metadati delle domande. Il contenuto viene salvato solo come nuova bozza, senza pubblicazione.",
   action: "Operazione", choose: "Scegli un’operazione",
   newEdition: "Nuova versione indipendente",
   revision: "Nuova bozza di una versione",
@@ -11,7 +11,7 @@ export const importIt = {
   tooLarge: "Il JSON supera il limite di 2 MiB. Riduci le dimensioni del contenuto.",
   conflict: "Questa versione esiste già. Scegli esplicitamente una nuova bozza oppure un numero di versione diverso nel JSON.",
   missing: "Il test o la versione indicata non esiste. Controlla slug e numero oppure scegli una nuova versione.",
-  metadata: "I metadati del test esistente non coincidono. Controlla titolo, descrizione e livello nel JSON; l’importazione non modifica il test esistente.",
+  metadata: "I metadati del test esistente non coincidono. Controlla titolo, descrizione, livello e argomento delle domande nel JSON; l’importazione non modifica il test esistente.",
   unavailable: "Impossibile confermare il salvataggio. Controlla le bozze nell’amministrazione prima di riprovare.",
   saved: "Bozza salvata. La versione pubblicata rimane invariata.",
   preview: "Anteprima della bozza", previewFailed: "Bozza non disponibile o impossibile caricare l’anteprima.",

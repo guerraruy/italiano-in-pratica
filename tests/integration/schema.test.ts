@@ -43,23 +43,23 @@ describe("schema", () => {
     const result = await db.query(`select e.number, r.status, count(q.*)::int as count
       from public.quiz_editions e join public.edition_revisions r on r.edition_id = e.id
       join public.revision_questions q on q.revision_id = r.id
-      group by e.number, r.status order by e.number, r.status`);
+      where e.quiz_id='20000000-0000-4000-8000-000000000001' group by e.number, r.status order by e.number, r.status`);
     expect(result.rows).toEqual([
       { number: 1, status: "draft", count: 30 }, { number: 1, status: "published", count: 30 },
       { number: 2, status: "draft", count: 40 }, { number: 2, status: "published", count: 40 },
     ]);
-    const live = await db.query("select active_revision_id from public.quiz_editions where visibility = 'published' order by number");
+    const live = await db.query("select active_revision_id from public.quiz_editions where visibility = 'published' and quiz_id='20000000-0000-4000-8000-000000000001' order by number");
     expect(live.rows.map((r) => r.active_revision_id)).toEqual([rev(1), rev(2)]);
   });
 
-  it.each([1, 2])("round trips edition %i through the JSON v1 publication validator", async (n) => {
-    const raw = readFileSync(`tests/fixtures/database/edition-${n}.json`, "utf8");
+  it.each([[1, "edition-1.json"], [2, "edition-2.json"], [5, "pronouns-1.json"], [6, "pronouns-2.json"], [7, "articles-1.json"]] as const)("round trips revision %i (%s) through the JSON v1 publication validator", async (n, file) => {
+    const raw = readFileSync(`tests/fixtures/database/${file}`, "utf8");
     const expected = JSON.parse(raw);
     const snapshot = (await db.query(`select r.*, e.number as edition_number, q.slug, q.title as quiz_title, q.description, q.level
       from public.edition_revisions r join public.quiz_editions e on e.id=r.edition_id
       join public.quizzes q on q.id=e.quiz_id where r.id=$1`, [rev(n)])).rows[0];
     expect(snapshot.import_fingerprint).toBe(createHash("sha256").update(raw).digest("hex"));
-    expect(snapshot.import_origin).toBe(`local-fixture:edition-${n}.json`);
+    expect(snapshot.import_origin).toBe(`local-fixture:${file}`);
     const rows = await db.query(`select q.*, k.correct_option_id, k.accepted_answers, k.explanation
       from public.revision_questions q join public.revision_answer_keys k using (revision_id, question_id, type)
       where revision_id = $1 order by position`, [rev(n)]);
@@ -90,7 +90,7 @@ describe("schema", () => {
   });
 
   it("enforces quiz slugs, edition/revision numbering, stable question IDs and order", async () => {
-    await rejects("insert into public.quizzes(slug,title) values ('ripasso-sintetico','Duplicato')", "23505");
+    await rejects("insert into public.quizzes(slug,title,primary_category) values ('ripasso-sintetico','Duplicato','conjugation')", "23505");
     await rejects("insert into public.quiz_editions(quiz_id,number) values ($1,1)", "23505", [uuid(2, 1)]);
     await rejects("update public.edition_revisions set number = 1 where id = $1", "23505", [rev(3)]);
     await rejects("update public.quiz_editions set number = 0 where id = $1", "23514", [edition(1)]);
@@ -99,7 +99,18 @@ describe("schema", () => {
     // Repeated persons/variants with different IDs are deliberately valid.
     const rows = await db.query("select metadata->>'person' as person, count(*)::int as count from public.revision_questions where revision_id=$1 and metadata ? 'person' group by 1", [rev(1)]);
     expect(rows.rows).toHaveLength(6);
-    expect(rows.rows.every((r) => r.count === 2)).toBe(true);
+    expect(rows.rows.every((r) => r.count === 5)).toBe(true);
+  });
+
+  it("enforces immutable primary category and category → edition → revision ownership", async () => {
+    expect((await db.query("select primary_category from public.quizzes order by id")).rows).toEqual([
+      { primary_category: "conjugation" }, { primary_category: "pronouns" }, { primary_category: "grammar:articoli" },
+    ]);
+    await rejects("update public.quizzes set primary_category='pronouns' where id=$1", "23514", [uuid(2, 1)]);
+    await rejects("update public.quiz_editions set quiz_id=$1 where id=$2", "23514", [uuid(2, 2), edition(1)]);
+    await rejects("update public.edition_revisions set edition_id=$1 where id=$2", "23514", [edition(3), rev(3)]);
+    await rejects(`update public.revision_questions set metadata='{"category":"articoli"}' where revision_id=$1`, "23514", [rev(3)]);
+    await rejects(`insert into public.revision_questions(revision_id,question_id,position,type,prompt,metadata) values($1,'foreign-category',999,'text-input','Articolo','{"category":"articoli"}')`, "23514", [rev(3)]);
   });
 
   it("requires active revisions to be published and owned by the edition", async () => {
@@ -130,8 +141,8 @@ describe("schema", () => {
   it("allows draft edits, but blocks publication with missing or mismatched keys", async () => {
     await db.query("update public.revision_questions set prompt='Nuova domanda' where revision_id=$1 and question_id='andare-1'", [rev(3)]);
     await db.query("update public.revision_answer_keys set accepted_answers=array['nuova risposta'] where revision_id=$1 and question_id='andare-1'", [rev(3)]);
-    await db.query("update public.revision_answer_keys set correct_option_id='missing' where revision_id=$1 and question_id='pronome-1'", [rev(3)]);
-    await rejects("update public.edition_revisions set status='published',published_at=now() where id=$1", "23514", [rev(3)]);
+    await db.query("update public.revision_answer_keys set correct_option_id='missing' where revision_id=$1 and question_id='direct-unstressed-io'", [rev(8)]);
+    await rejects("update public.edition_revisions set status='published',published_at=now() where id=$1", "23514", [rev(8)]);
     await db.query("delete from public.revision_answer_keys where revision_id=$1 and question_id='andare-1'", [rev(3)]);
     await rejects("update public.edition_revisions set status='published',published_at=now() where id=$1", "23514", [rev(3)]);
   });

@@ -1,14 +1,20 @@
 import type { PublicQuestion } from "@/lib/quiz/public-question";
-import type { FILTER_KEYS } from "@/lib/quiz/metadata";
+import type { QuestionMetadata } from "@/lib/quiz/metadata";
+import type { ExerciseFamily } from "@/lib/quiz/exercise-family";
 
-export type PracticeFilter = { key: (typeof FILTER_KEYS)[number]; label: string; values: string[] };
+export type AttemptFilters = { [Key in keyof QuestionMetadata]?: NonNullable<QuestionMetadata[Key]>[] } & { family?: ExerciseFamily[] };
+export type PracticeControl = { key: string; label: string; options: { value: string; label: string }[] };
+export type PracticeSubject = {
+  id: string; label: string; controls: PracticeControl[];
+  selections: { values: Record<string, string>; filters: AttemptFilters; count: number }[];
+};
 /** Public start DTO. The opaque envelope must be returned unchanged at submission. */
 export type PublicAttempt = {
   envelope: string;
   attemptId: string;
   edition: { id: string; number: number; title: string };
   revisionId: string;
-  filters: Partial<Record<PracticeFilter["key"], string[]>>;
+  filters: AttemptFilters;
   createdAt: number;
   expiresAt: number;
   questions: PublicQuestion[];

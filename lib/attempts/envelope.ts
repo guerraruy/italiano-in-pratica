@@ -2,7 +2,7 @@ import "server-only";
 import { createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import type { PublicQuestion } from "@/lib/quiz/public-question";
-import type { QuestionFilters } from "@/lib/quiz/selection";
+import type { AttemptFilters } from "./public-attempt";
 import { selectionFiltersSchema } from "./validation";
 import { AttemptError, attemptMessages } from "./errors";
 
@@ -41,7 +41,7 @@ function sessionBinding(session: string) { return mac("iip-session-v1", session)
 
 /** Only trusted start code supplies these IDs; never sign a client-supplied context. */
 export function issueAttempt(
-  editionId: string, revisionId: string, filters: QuestionFilters, questions: readonly PublicQuestion[], session: string,
+  editionId: string, revisionId: string, filters: AttemptFilters, questions: readonly PublicQuestion[], session: string,
   now = Math.floor(Date.now() / 1000),
 ): { envelope: string; context: AttemptContext } {
   if (!isAnonymousSession(session)) throw new AttemptError(attemptMessages.envelope);
