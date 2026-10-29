@@ -35,11 +35,19 @@ export async function saveImport(raw: string, action: unknown, source: unknown) 
 }
 
 export async function getDraftPreview(id: string) {
+  return getRevisionPreview(id, "draft");
+}
+
+export async function getPublishedRevisionPreview(id: string) {
+  return getRevisionPreview(id, "published");
+}
+
+async function getRevisionPreview(id: string, status: "draft" | "published") {
   const { client } = await requireAdmin();
   if (!z.uuid().safeParse(id).success) throw new ImportError(t.previewFailed, 404);
   const { data: revision, error } = await client.from("edition_revisions")
-    .select("id,edition_id,number,title,settings,filters,import_origin,import_fingerprint,updated_at")
-    .eq("id", id).eq("status", "draft").maybeSingle();
+    .select("id,edition_id,number,title,settings,filters,import_origin,import_fingerprint,updated_at,created_at,published_at,edited_by,source_revision_id")
+    .eq("id", id).eq("status", status).maybeSingle();
   if (error) throw new ImportError(t.previewFailed, 503);
   if (!revision) throw new ImportError(t.previewFailed, 404);
   const { data: edition } = await client.from("quiz_editions").select("quiz_id,number,active_revision_id").eq("id", revision.edition_id).single();
@@ -73,6 +81,6 @@ export async function getDraftPreview(id: string) {
   }), { mode: "draft" });
   if (!result.success) throw new ImportError(t.previewFailed, 503);
   const { data: current, error: currentError } = await client.from("edition_revisions").select("updated_at,status").eq("id", id).single();
-  if (currentError || current?.status !== "draft" || current.updated_at !== revision.updated_at) throw new ImportError(t.previewFailed, 409);
-  return { ...result, version: revision.updated_at, activeRevisionId: edition.active_revision_id as string | null, revisionNumber: revision.number, origin: revision.import_origin, fingerprint: revision.import_fingerprint };
+  if (currentError || current?.status !== status || current.updated_at !== revision.updated_at) throw new ImportError(t.previewFailed, 409);
+  return { ...result, editionId: revision.edition_id as string, audit: { createdAt: revision.created_at as string, publishedAt: revision.published_at as string | null, editedBy: revision.edited_by as string | null, sourceRevisionId: revision.source_revision_id as string | null }, version: revision.updated_at, activeRevisionId: edition.active_revision_id as string | null, revisionNumber: revision.number, origin: revision.import_origin, fingerprint: revision.import_fingerprint };
 }

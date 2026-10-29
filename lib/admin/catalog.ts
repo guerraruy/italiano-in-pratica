@@ -27,7 +27,7 @@ export async function getAdminCatalog() {
     return quizzes.map((quiz) => ({
       id: quiz.id, title: quiz.title,
       editions: editions.filter((edition) => edition.quiz_id === quiz.id).sort((a, b) => a.number - b.number).map((edition) => ({
-        number: edition.number, visibility: edition.visibility,
+        id: edition.id, number: edition.number, visibility: edition.visibility,
         hasDraft: drafts.some((draft) => draft.edition_id === edition.id),
         draftId: drafts.filter((draft) => draft.edition_id === edition.id).sort((a, b) => b.number - a.number)[0]?.id ?? null,
       })),

@@ -1,3 +1,4 @@
+import { revisionsIt } from "@/lib/strings/revisions-it";
 import { publicationIt } from "@/lib/strings/publication-it";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -41,6 +42,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         <ul className="space-y-5">{quiz.editions.map((edition) => <li key={edition.number} className="space-y-2">
           <h4 className="font-bold">{it.catalog.version} {edition.number} · {adminIt.visibility[edition.visibility]}</h4>
           <p>{edition.hasDraft ? adminIt.hasDraft : adminIt.noDraft}</p>
+          <Link href={`/admin/versioni/${edition.id}/revisioni`} className="action-secondary">{revisionsIt.title}</Link>
           {edition.draftId && <Link href={`/admin/bozze/${edition.draftId}`} className="action-secondary">{importIt.preview}</Link>}
         </li>)}</ul>
       </article>)}
