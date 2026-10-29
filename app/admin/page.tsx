@@ -1,3 +1,4 @@
+import { publicationIt } from "@/lib/strings/publication-it";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AdminSession } from "@/components/admin-session";
@@ -10,7 +11,7 @@ import { it } from "@/lib/strings/it";
 export const dynamic = "force-dynamic";
 export const metadata = { title: adminIt.title, robots: { index: false, follow: false } };
 
-export default async function AdminPage() {
+export default async function AdminPage({ searchParams }: { searchParams: Promise<{ pubblicato?: string }> }) {
   let quizzes;
   try { quizzes = await getAdminCatalog(); }
   catch (error) {
@@ -24,6 +25,7 @@ export default async function AdminPage() {
   }
   return <section className="space-y-8">
     <h1 className="text-3xl font-bold text-emerald-950">{adminIt.title}</h1>
+    {(await searchParams).pubblicato === "1" && <p role="status">{publicationIt.success}</p>}
     <nav aria-label={adminIt.title} className="flex flex-wrap items-start gap-4">
       <a href="#test" className="action-secondary">{adminIt.list}</a>
       <Link href="/admin/importa" className="action-primary">{importIt.title}</Link>

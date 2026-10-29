@@ -42,7 +42,7 @@ export async function getDraftPreview(id: string) {
     .eq("id", id).eq("status", "draft").maybeSingle();
   if (error) throw new ImportError(t.previewFailed, 503);
   if (!revision) throw new ImportError(t.previewFailed, 404);
-  const { data: edition } = await client.from("quiz_editions").select("quiz_id,number").eq("id", revision.edition_id).single();
+  const { data: edition } = await client.from("quiz_editions").select("quiz_id,number,active_revision_id").eq("id", revision.edition_id).single();
   const { data: quiz } = await client.from("quizzes").select("slug,title,description,level").eq("id", edition?.quiz_id).single();
   if (!edition || !quiz) throw new ImportError(t.previewFailed, 503);
   const questions: QuizImportV1["questions"] = [];
@@ -74,5 +74,5 @@ export async function getDraftPreview(id: string) {
   if (!result.success) throw new ImportError(t.previewFailed, 503);
   const { data: current, error: currentError } = await client.from("edition_revisions").select("updated_at,status").eq("id", id).single();
   if (currentError || current?.status !== "draft" || current.updated_at !== revision.updated_at) throw new ImportError(t.previewFailed, 409);
-  return { ...result, version: revision.updated_at, revisionNumber: revision.number, origin: revision.import_origin, fingerprint: revision.import_fingerprint };
+  return { ...result, version: revision.updated_at, activeRevisionId: edition.active_revision_id as string | null, revisionNumber: revision.number, origin: revision.import_origin, fingerprint: revision.import_fingerprint };
 }

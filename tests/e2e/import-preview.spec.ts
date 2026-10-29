@@ -64,7 +64,7 @@ test("import-preview: paste errors, explicit collisions, protected shared previe
   await expect(page.getByRole("radio").first()).toBeChecked();
   await page.getByRole("textbox").fill("risposta di anteprima");
   await bounds(page);
-  await expect(page.getByRole("button", { name: /Pubblica|Modifica/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Pubblica questa bozza" })).toBeDisabled();
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: testInfo.outputPath("draft-preview.png"), fullPage: true });
   const preview = await page.request.get(`/api/admin/drafts/${id}`);

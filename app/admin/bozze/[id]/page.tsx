@@ -1,3 +1,4 @@
+import { AdminPublication } from "@/components/admin-publication";
 import Link from "next/link";
 import { editorIt } from "@/lib/strings/editor-it";
 import { redirect } from "next/navigation";
@@ -29,6 +30,7 @@ export default async function PreviewPage({ params }: { params: Promise<{ id: st
     {warnings.length ? <section className="space-y-3 rounded-xl border border-amber-700 p-4" aria-label={t.warning}>
       <h3 className="font-bold">{t.warning}</h3><ul>{warnings.map((issue, i) => <li key={i}><code>{issue.path}</code>: {issue.message}</li>)}</ul>
     </section> : <p>{t.ready}</p>}
+    <AdminPublication id={(await params).id} version={preview.version} activeRevisionId={preview.activeRevisionId} />
     {data.filters.length > 0 && <section><h3 className="font-bold">{t.filters}</h3><ul>{data.filters.map((filter) => <li key={filter.key}>{filter.label}: {filter.values.map((value) => filter.key === "category" ? categoryLabel(value) : filter.key === "pronounVariant" && Object.hasOwn(PRONOUN_VARIANTS, value) ? PRONOUN_VARIANTS[value as keyof typeof PRONOUN_VARIANTS] : value).join(", ")}</li>)}</ul></section>}
     <dl><dt className="font-bold">{t.provenance}</dt><dd>{preview.origin === "file" ? t.file : t.paste}</dd>
       <dt className="font-bold">{t.fingerprint}</dt><dd className="break-all">{preview.fingerprint}</dd></dl>
