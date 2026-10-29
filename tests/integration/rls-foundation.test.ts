@@ -45,7 +45,7 @@ afterEach(async () => { await db.query("rollback"); });
 describe("rls-foundation", () => {
   it("enables RLS for every application table and removes dangerous inherited grants", async () => {
     const tables = await rows("select relname,relrowsecurity from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind='r'");
-    expect(tables).toHaveLength(9);
+    expect(tables).toHaveLength(10);
     expect(tables.every((t) => t.relrowsecurity)).toBe(true);
     for (const role of ["anon", "authenticated", "service_role"]) {
       for (const table of tables) {
@@ -188,7 +188,7 @@ describe("rls-foundation", () => {
       where n.nspname in ('public','private') order by p.proname`);
     expect(functions.filter((f) => f.anon).map((f) => f.proname)).toEqual([]);
     expect(functions.filter((f) => f.authenticated).map((f) => f.proname))
-      .toEqual(["create_quiz_correction", "get_my_account_status", "import_quiz_draft", "is_admin", "is_approved_learner", "my_account_status", "publish_quiz_draft", "question_primary_category", "save_quiz_draft"]);
+      .toEqual(["create_quiz_correction", "get_my_account_status", "import_quiz_draft", "is_admin", "is_approved_learner", "manage_quiz_edition", "my_account_status", "publish_quiz_draft", "question_primary_category", "save_quiz_draft"]);
     expect(functions.filter((f) => f.prosecdef).every((f) => f.proconfig.includes('search_path=""'))).toBe(true);
     await db.query("create table public.future_private_probe(secret text)");
     await db.query("create function public.future_private_rpc() returns text language sql as $$ select 'secret'::text $$");

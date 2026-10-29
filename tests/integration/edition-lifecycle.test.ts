@@ -1,0 +1,166 @@
+import { randomUUID } from "node:crypto";
+import { NextRequest } from "next/server";
+import { afterAll, beforeAll, expect, it, vi } from "vitest";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { openAdminAuthFixture } from "@/tests/fixtures/admin-auth";
+import { basicQuiz } from "@/tests/fixtures/import-schema";
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/supabase/server", () => ({ createClient: () => client }));
+import { getDraftPreview, getPublishedRevisionPreview, saveImport } from "@/lib/admin/import";
+import { publishDraft } from "@/lib/admin/publication";
+import { saveDraft } from "@/lib/admin/editor";
+import { getEditionLifecycle, manageEdition } from "@/lib/admin/edition-lifecycle";
+import { POST } from "@/app/api/admin/editions/[id]/lifecycle/route";
+import { startAttempt } from "@/lib/attempts/start";
+import { submitAttempt } from "@/lib/attempts/submit";
+import { newAnonymousSession } from "@/lib/attempts/envelope";
+let fixture: Awaited<ReturnType<typeof openAdminAuthFixture>>;
+let client: SupabaseClient;
+let admin: Awaited<ReturnType<typeof fixture.identity>>;
+const slugs: string[] = [];
+async function published() {
+  const data = basicQuiz(); data.quiz.slug = `lifecycle-${randomUUID()}`; slugs.push(data.quiz.slug);
+  const saved = await saveImport(JSON.stringify(data), "new-edition", "paste");
+  if (!saved.success) throw new Error("Fixture import failed");
+  const p = await getDraftPreview(saved.id); await publishDraft(saved.id, {version:p.version,activeRevisionId:p.activeRevisionId});
+  const preview = await getPublishedRevisionPreview(saved.id);
+  return { ...preview, id: saved.id, state: await getEditionLifecycle(preview.editionId) };
+}
+type State = Awaited<ReturnType<typeof getEditionLifecycle>>;
+const input = (s:State,operation="copy",number=2) => ({ operation,version:s.updated_at,activeRevisionId:s.active_revision_id,...(operation==="copy"?{number,title:`Versione ${number}`}:{}) });
+const rpcInput = (s:State,operation="copy",number=2) => ({edition_id:s.id,expected_version:s.updated_at,expected_active_revision:s.active_revision_id,operation,new_number:operation==="copy"?number:null,new_title:operation==="copy"?`Versione ${number}`:null});
+const request=(id:string,body:unknown,origin="http://localhost")=>POST(new NextRequest(`http://localhost/api/admin/editions/${id}/lifecycle`,{method:"POST",headers:{origin,"content-type":"application/json"},body:typeof body==="string"?body:JSON.stringify(body)}),{params:Promise.resolve({id})});
+const snapshots=async(id:string)=>(await fixture.db.query("select to_jsonb(r) revision,(select jsonb_agg(to_jsonb(q) order by position) from revision_questions q where q.revision_id=r.id) questions,(select jsonb_agg(to_jsonb(k) order by question_id) from revision_answer_keys k where k.revision_id=r.id) keys from edition_revisions r where r.id=$1",[id])).rows[0];
+beforeAll(async()=>{fixture=await openAdminAuthFixture();admin=await fixture.identity();client=fixture.client();await client.auth.signInWithPassword(admin);});
+afterAll(async()=>{
+  if(!fixture)return;
+  try {
+    await fixture.db.query("begin");
+    // Remove only this suite’s stored-history fixtures before content teardown.
+    await fixture.db.query("delete from attempts where edition_id in(select e.id from quiz_editions e join quizzes q on q.id=e.quiz_id where q.slug=any($1))",[slugs]);
+    await fixture.db.query("set local session_replication_role='replica'");
+    await fixture.db.query("delete from edition_lifecycle_metadata where edition_id in(select e.id from quiz_editions e join quizzes q on q.id=e.quiz_id where q.slug=any($1))",[slugs]);
+    for(const table of ["revision_answer_keys","revision_questions"])await fixture.db.query(`delete from ${table} where revision_id in(select r.id from edition_revisions r join quiz_editions e on e.id=r.edition_id join quizzes q on q.id=e.quiz_id where q.slug=any($1))`,[slugs]);
+    await fixture.db.query("delete from edition_revisions where edition_id in(select e.id from quiz_editions e join quizzes q on q.id=e.quiz_id where q.slug=any($1))",[slugs]);
+    await fixture.db.query("delete from quiz_editions where quiz_id in(select id from quizzes where slug=any($1))",[slugs]);
+    await fixture.db.query("delete from quizzes where slug=any($1)",[slugs]); await fixture.db.query("commit");
+  } finally {await fixture.close();}
+});
+it("denies every lifecycle mutation/read and direct RPC for guests, every learner status, unapproved admins and revoked verification",async()=>{
+  const p=await published();const original=client;
+  const denied=async(status:number)=>{
+    await expect(getEditionLifecycle(p.editionId)).rejects.toMatchObject({status});
+    for(const operation of ["copy","unpublish","archive"]){
+      expect((await request(p.editionId,input(p.state,operation))).status).toBe(status);
+      await expect(manageEdition(p.editionId,input(p.state,operation))).rejects.toMatchObject({status});
+      expect((await client.rpc("manage_quiz_edition",rpcInput(p.state,operation))).error).not.toBeNull();
+      expect((await client.from("edition_lifecycle_metadata").select("*")).data ?? []).toEqual([]);
+    }
+  };
+  try {
+    client=fixture.client();await denied(401);
+    for(const [role,status] of [["student","approved"],["student","pending"],["student","rejected"],["student","suspended"],["admin","pending"],["admin","rejected"],["admin","suspended"]]){
+      const identity=await fixture.identity(role,status);client=fixture.client();await client.auth.signInWithPassword(identity);await denied(403);
+    }
+    client=original;await fixture.db.query("update auth.users set email_confirmed_at=null where id=$1",[admin.id]);await denied(403);
+  } finally {client=original;await fixture.db.query("update auth.users set email_confirmed_at=now() where id=$1",[admin.id]);}
+});
+it("copies exact content/provenance under the same category to an independently editable draft without changing source or history",async()=>{
+  const p=await published();const before=await snapshots(p.id); const savedHistory=(await fixture.db.query("select to_jsonb(a) item from attempts a order by id")).rows;
+  const response=await request(p.editionId,input(p.state));expect(response.status).toBe(200);expect(response.headers.get("cache-control")).toBe("private, no-store");
+  const result=await response.json();expect(Object.keys(result).sort()).toEqual(["id","success"]);
+  const draft=await getDraftPreview(result.id);expect(draft.editionId).not.toBe(p.editionId);expect(draft.revisionNumber).toBe(1);
+  expect(draft.data).toEqual({...p.data,edition:{...p.data.edition,number:2,title:"Versione 2"}});
+  expect(draft.audit.sourceRevisionId).toBeNull();expect(draft.audit.editedBy).toBe(admin.id);expect(draft.fingerprint).toBe(p.fingerprint);expect(draft.origin).toBe(p.origin);
+  const edition=await getEditionLifecycle(draft.editionId);expect(edition).toMatchObject({visibility:"unpublished",active_revision_id:null,copied_from_revision_id:p.id,lifecycle_by:admin.id,quiz_id:p.state.quiz_id});
+  expect(await getEditionLifecycle(p.editionId)).toEqual(p.state);
+  const data=structuredClone(draft.data);data.questions.splice(0,1);data.questions.push({...data.questions[0],id:"new-independent",prompt:"Domanda aggiunta"});
+  await saveDraft(result.id,draft.version,JSON.stringify(data));
+  const changed=await getDraftPreview(result.id);expect(changed.data.questions).toEqual(data.questions);
+  await publishDraft(result.id,{version:changed.version,activeRevisionId:null});
+  const guest=fixture.client();const session=newAnonymousSession();
+  for(const id of [p.editionId,draft.editionId])expect((await startAttempt(guest,{editionId:id,filters:{}},session)).revisionId).toBe(id===p.editionId?p.id:result.id);
+  expect(await snapshots(p.id)).toEqual(before);expect((await fixture.db.query("select to_jsonb(a) item from attempts a order by id")).rows).toEqual(savedHistory);
+  const rows=(await fixture.db.query("select q.primary_category,e.quiz_id from quiz_editions e join quizzes q on q.id=e.quiz_id where e.id=any($1)",[[p.editionId,draft.editionId]])).rows;expect(rows[0]).toEqual(rows[1]);
+});
+it("validates bounded strict inputs, rejects numbering collisions, missing/no-source targets and stale state without side effects",async()=>{
+  const p=await published();const base=input(p.state);
+  for(const body of [null,{}, {...base,number:0},{...base,number:2147483648},{...base,title:" "},{...base,title:"x".repeat(201)},{...base,score:100},{...base,operation:"delete"},{...input(p.state,"archive"),number:2},"{", " ".repeat(17000)])expect((await request(p.editionId,body)).status).toBe(400);
+  expect((await request(p.editionId,base,"https://foreign.invalid")).status).toBe(403);
+  expect((await request("bad-id",base)).status).toBe(400);
+  expect((await request(randomUUID(),input(p.state,"archive"))).status).toBe(409);
+  expect((await request(p.editionId,input(p.state,"copy",1))).status).toBe(409);
+  expect((await request(p.editionId,{...base,version:"2000-01-01T00:00:00Z"})).status).toBe(409);
+  expect((await request(p.editionId,{...base,activeRevisionId:randomUUID()})).status).toBe(404);
+  expect((await request(p.editionId,{...base,activeRevisionId:null})).status).toBe(409);
+  expect(await getEditionLifecycle(p.editionId)).toEqual(p.state);
+  const copy=await manageEdition(p.editionId,base);const draft=await getDraftPreview(copy.id);const d=await getEditionLifecycle(draft.editionId);
+  expect((await request(d.id,input(d))).status).toBe(409);
+  expect((await request(d.id,input(d,"unpublish"))).status).toBe(409);
+  expect((await client.rpc("manage_quiz_edition",{...rpcInput(p.state),operation:"delete"})).error?.code).toBe("22023");
+  expect((await client.rpc("manage_quiz_edition",{...rpcInput(p.state),new_number:-1})).error?.code).toBe("22023");
+});
+it("serializes duplicate copies, copy/import numbering and conflicting visibility operations",async()=>{
+  const p=await published();
+  const copies=await Promise.allSettled([manageEdition(p.editionId,input(p.state)),manageEdition(p.editionId,input(p.state))]);
+  expect(copies.filter(r=>r.status==="fulfilled")).toHaveLength(1);expect(copies.filter(r=>r.status==="rejected")).toHaveLength(1);
+  const data=structuredClone(p.data);data.edition.number=3;data.edition.title="Versione 3";
+  const race=await Promise.allSettled([manageEdition(p.editionId,input(p.state,"copy",3)),saveImport(JSON.stringify(data),"new-edition","paste")]);
+  expect(race.filter(r=>r.status==="fulfilled")).toHaveLength(1);expect(race.filter(r=>r.status==="rejected")).toHaveLength(1);
+  const visibility=await Promise.allSettled([manageEdition(p.editionId,input(p.state,"unpublish")),manageEdition(p.editionId,input(p.state,"archive"))]);
+  expect(visibility.filter(r=>r.status==="fulfilled")).toHaveLength(1);expect(visibility.filter(r=>r.status==="rejected")).toHaveLength(1);
+});
+it("withdraws then archives without deleting pointers/snapshots/history; blocks new starts but grades pinned attempts and preserves other editions",async()=>{
+  const p=await published();const before=await snapshots(p.id);
+  // Storage foundation fixture only: no learner save/history feature is added.
+  const storedId=randomUUID();
+  await fixture.db.query("insert into attempts(id,user_id,edition_id,revision_id,item_count,correct_count) values($1,$2,$3,$4,2,2)",[storedId,admin.id,p.editionId,p.id]);
+  for(const [position,q] of p.data.questions.entries())await fixture.db.query("insert into attempt_answers(attempt_id,revision_id,question_id,position,response,is_correct) values($1,$2,$3,$4,$5,true)",[storedId,p.id,q.id,position,q.type==="text-input"?q.acceptedAnswers[0]:q.correctOptionId]);
+  const saved=(await fixture.db.query("select to_jsonb(a) item from attempts a order by id")).rows;
+  const savedAnswers=(await fixture.db.query("select to_jsonb(a) item from attempt_answers a where attempt_id=$1 order by position",[storedId])).rows;
+  const copy=await manageEdition(p.editionId,input(p.state));const draft=await getDraftPreview(copy.id);await publishDraft(copy.id,{version:draft.version,activeRevisionId:null});
+  const guest=fixture.client(),session=newAnonymousSession();
+  const attempt=await startAttempt(guest,{editionId:p.editionId,filters:{}},session);
+  const answers=attempt.questions.map(q=>{const source=p.data.questions.find(s=>s.id===q.id)!;return {questionId:q.id,answer:source.type==="text-input"?source.acceptedAnswers[0]:source.correctOptionId};});
+  const environment={...process.env};
+  try {
+    process.env.SUPABASE_SERVICE_ROLE_KEY=process.env.TEST_SUPABASE_SERVICE_ROLE_KEY;process.env.NEXT_PUBLIC_SUPABASE_URL=process.env.TEST_SUPABASE_URL;
+    for(const operation of ["unpublish","archive"]){
+      const s=await getEditionLifecycle(p.editionId);await manageEdition(s.id,input(s,operation));
+      const hidden=await getEditionLifecycle(s.id);expect(hidden.active_revision_id).toBe(p.id);expect(hidden.lifecycle_by).toBe(admin.id);expect(Date.parse(hidden.updated_at)).toBeGreaterThanOrEqual(Date.parse(s.updated_at));
+      expect((await guest.from("quiz_editions").select("id").eq("id",s.id)).data).toEqual([]);
+      expect((await guest.from("published_revisions").select("id").eq("id",p.id)).data).toEqual([]);
+      expect((await guest.from("revision_answer_keys").select("*").eq("revision_id",p.id)).data??[]).toEqual([]);
+      await expect(startAttempt(guest,{editionId:s.id,filters:{}},session)).rejects.toMatchObject({status:404});
+      expect((await startAttempt(guest,{editionId:draft.editionId,filters:{}},session)).revisionId).toBe(copy.id);
+      expect((await submitAttempt({envelope:attempt.envelope,answers},session)).correct).toBe(2);
+      expect(await snapshots(p.id)).toEqual(before);expect((await getPublishedRevisionPreview(p.id)).data).toEqual(p.data);
+      expect((await fixture.db.query("select to_jsonb(a) item from attempt_answers a where attempt_id=$1 order by position",[storedId])).rows).toEqual(savedAnswers);
+    }
+  } finally {process.env=environment;}
+  expect((await fixture.db.query("select to_jsonb(a) item from attempts a order by id")).rows).toEqual(saved);
+  const archived=await getEditionLifecycle(p.editionId);await expect(manageEdition(archived.id,input(archived,"archive"))).rejects.toMatchObject({status:409});
+  // Archiving retains a usable immutable source for a separately published copy.
+  expect((await manageEdition(archived.id,input(archived,"copy",3))).success).toBe(true);
+});
+it("rolls back the whole copied edition and audit when a late key insert fails",async()=>{
+  const p=await published();const before=await getEditionLifecycle(p.editionId);
+  await fixture.db.query(`create function public.lifecycle_test_failure() returns trigger language plpgsql as $$ begin if exists(select 1 from edition_revisions r join quiz_editions e on e.id=r.edition_id where r.id=NEW.revision_id and exists(select 1 from edition_lifecycle_metadata m where m.edition_id=e.id and m.copied_from_revision_id='${p.id}'::uuid)) then raise exception 'synthetic failure'; end if; return NEW; end $$`);
+  await fixture.db.query("create trigger lifecycle_test_failure before insert on revision_answer_keys for each row execute function lifecycle_test_failure()");
+  try {await expect(manageEdition(p.editionId,input(p.state))).rejects.toMatchObject({status:503});}
+  finally {await fixture.db.query("drop trigger lifecycle_test_failure on revision_answer_keys");await fixture.db.query("drop function lifecycle_test_failure()");}
+  expect(await getEditionLifecycle(p.editionId)).toEqual(before);
+  expect((await fixture.db.query("select count(*)::int n from quiz_editions where quiz_id=$1",[p.state.quiz_id])).rows[0].n).toBe(1);
+});
+it("keeps copy provenance immutable and rejects foreign families/same-edition/draft source links",async()=>{
+  const p=await published();const other=await published();const copy=await manageEdition(p.editionId,input(p.state));const draft=await getDraftPreview(copy.id);
+  expect((await client.from("edition_lifecycle_metadata").update({copied_from_revision_id:null}).eq("edition_id",draft.editionId)).error?.code).toBe("23514");
+  for(const source of [p.id,other.id,copy.id]){
+    const target=source===copy.id?other.editionId:p.editionId;
+    expect((await client.from("edition_lifecycle_metadata").insert({edition_id:target,copied_from_revision_id:source,lifecycle_by:admin.id})).error?.code).toBe("23514");
+  }
+  expect((await fixture.client().from("edition_lifecycle_metadata").select("*")).error).not.toBeNull();
+  expect((await fixture.client().from("quiz_editions").select("*").eq("id",p.editionId)).data?.[0]).not.toHaveProperty("lifecycle_by");
+  const funcs=(await fixture.db.query("select p.prosecdef,p.proconfig,has_function_privilege('anon',p.oid,'EXECUTE') anon,has_function_privilege('service_role',p.oid,'EXECUTE') service from pg_proc p where p.proname='manage_quiz_edition'")).rows[0];
+  expect(funcs).toMatchObject({prosecdef:false,anon:false,service:false});expect(funcs.proconfig).toContain('search_path=""');
+});
