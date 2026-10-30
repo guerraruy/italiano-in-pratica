@@ -8,6 +8,8 @@
   },
   "scripts": {
     "dev": "next dev",
+    "dev:local": "node scripts/dev-local.mjs start",
+    "dev:stop": "node scripts/dev-local.mjs stop",
     "build": "next build",
     "start": "next start",
     "lint": "eslint . --max-warnings=0",

@@ -4,7 +4,26 @@ Italian mobile-first grammar practice application. Product requirements are in `
 
 ## Local development
 
-Use Node.js 22.22.2+ in the 22.x line, 24.15+ in the 24.x line, or 26+, and npm 10 or newer. The testing dependencies require these runtime versions. `.node-version` selects the already installed Node.js 22.23.3 used for validation (`fnm use` if using fnm). Install the locked dependencies with `npm ci`, then run `npm run dev` and open <http://localhost:3000>.
+Use Node.js 22.22.2+ in the 22.x line, 24.15+ in the 24.x line, or 26+, and npm 10 or newer. The testing dependencies require these runtime versions. `.node-version` selects the already installed Node.js 22.23.3 used for validation (`fnm use` if using fnm). Install the locked dependencies with `npm ci`.
+
+For the complete application against the existing local database:
+
+```sh
+npm run dev:local
+# Open http://127.0.0.1:3000 (catalog: /catalogo).
+# Keep this terminal open. In another terminal, from this repository:
+npm run dev:stop
+```
+
+Prerequisites: running Docker Desktop, the existing `italiano-in-pratica-local` loopback bridge and `supabase_db_italiano-in-pratica` data volume described below, and the existing `.env.local` with the local URL/public key/service-role key and 64-hex-character `ATTEMPT_SIGNING_SECRET` from `.env.example`. The commands never create/overwrite environment files, rotate secrets, provision a network, reset, reseed or apply migrations. They deliberately refuse an absent database volume: first-use database initialization is a separate operation, not part of everyday startup. Keep existing data and configuration.
+
+`dev:local` checks port 3000 and Docker, verifies the documented network/container bindings, starts or reuses this project's Supabase through the existing loopback-enforcing launcher, checks that configured keys match the local stack without printing them, then runs Next.js at **127.0.0.1:3000**. It prints the URLs once the catalog responds. It stays in the foreground; **Ctrl-C also stops both services**. Repeating the command detects the existing supervisor and prints its URL without starting another server. A server started separately with `npm run dev` is detected as an occupied port and is left alone: close its original terminal before switching to this workflow. There is no automatic port fallback.
+
+`dev:stop` requests shutdown of the supervisor using its PID plus recorded process start identity. Only its own Next.js process group and this Supabase project are stopped. With no supervisor it still stops this project's Supabase (including a stack started by `db:start`); repeated shutdown is safe. Supabase volumes, imported exercises, groups, immutable revisions and local users are preserved. Other Next.js servers and other Docker projects are untouched. If startup fails after starting/reusing Supabase, cleanup stops this stack while preserving its volumes. Missing Docker, unsafe/missing networking, mismatched environment keys and unavailable ports produce actionable errors. Check the original terminal if shutdown times out; no broad process-name kill is used. Runtime ownership metadata is ignored under `supabase/.temp/dev-local.lock`; a live unrecognised PID is never killed. An incomplete lock after a hard crash requires manual inspection before removing that lock directory. A hard kill/power loss can leave services behind; stop a surviving unmanaged Next server from its original terminal before restarting.
+
+Running `dev:local` intentionally takes responsibility for this project's Supabase lifecycle, **including a stack that was already running**. Ctrl-C, `dev:stop`, or a later startup failure stops that reused stack too; it is not left running for other terminals using the same project. Preflight failures before Supabase startup leave the existing stack alone. Cleanup also terminates owned Next.js descendants if their parent exits unexpectedly. A stale lock from a dead supervisor requires manual inspection/removal, avoiding concurrent automatic lock-recovery races.
+
+`npm run dev` remains the Next.js-only command for working with services you manage separately; it does not start Supabase. The reset examples later in this README are for deliberately disposable fixture validation, **never routine startup or preservation of existing local data**.
 
 Commands:
 
