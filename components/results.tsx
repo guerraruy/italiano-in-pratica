@@ -16,7 +16,7 @@ export function Results({ attempt, result, busy, error, onRetry }: {
     (question.type !== "multiple-choice" || [item.answer, ...item.correctAnswers].every((id) => question.options.some((option) => option.id === id))))
     && Number.isFinite(result.percentage) && Number.isFinite(result.correct) && Number.isFinite(result.attempted);
   return <section className="mt-8 min-w-0 rounded-2xl border border-stone-200 bg-white p-5 [overflow-wrap:anywhere] sm:p-8" aria-labelledby="results-title">
-    <h2 id="results-title" ref={heading} tabIndex={-1} className="text-2xl font-semibold text-emerald-950">{t.completed}</h2>
+    <h2 id="results-title" ref={heading} tabIndex={-1} className="text-2xl font-semibold text-primary-ink">{t.completed}</h2>
     {available ? <>
       <div role="status" className="mt-4">
         <p className="text-xl font-semibold">{t.score(result.correct, result.total)}</p>

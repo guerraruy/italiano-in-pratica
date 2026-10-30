@@ -13,7 +13,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ categ
   if (!category) notFound();
   return <>
     <Link className="action-secondary mb-8" href="/catalogo">{it.catalog.back}</Link>
-    <h1 className="text-4xl font-semibold text-emerald-950">{category.label}</h1>
+    <h1 className="text-4xl font-semibold text-primary-ink">{category.label}</h1>
     <CategoryVersions quizzes={category.quizzes} />
   </>;
 }

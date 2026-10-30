@@ -111,6 +111,16 @@ test("practice guest-journey: 32 long corrections, alternatives, missing explana
   await expect(page.locator("h4")).toHaveCount(32);
   await expect(page.getByText("Spiegazione", { exact: true })).toHaveCount(16);
   await expect(page.getByText("Risposte accettate", { exact: true })).toHaveCount(32);
+  const successColor = await page.evaluate(() => {
+    const reference = document.createElement("span");
+    reference.style.color = "var(--color-emerald-900)";
+    document.body.append(reference);
+    const color = getComputedStyle(reference).color;
+    reference.remove();
+    return color;
+  });
+  await expect(page.getByText(/^✓ Risposta corretta$/).first()).toHaveCSS("color", successColor);
+  await expect(page.getByText(/^✗ Risposta errata$/).first()).not.toHaveCSS("color", await page.getByText(/^✓ Risposta corretta$/).first().evaluate(el => getComputedStyle(el).color));
   await bounds(page);
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "Riprova" })).toBeFocused();

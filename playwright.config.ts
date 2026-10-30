@@ -20,6 +20,7 @@ export default defineConfig({
     { name: "iphone-393", testMatch: "**/category-regressions.spec.ts", use: { viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 } },
     { name: "tablet-768", use: { viewport: { width: 768, height: 1024 }, hasTouch: true } },
     { name: "desktop-1280", use: { viewport: { width: 1280, height: 900 } } },
+    { name: "desktop-1536", testMatch: "**/theme.spec.ts", use: { viewport: { width: 1536, height: 960 } } },
     { name: "reduced-motion-390", use: { viewport: { width: 390, height: 844 }, reducedMotion: "reduce" } },
   ],
   webServer: {

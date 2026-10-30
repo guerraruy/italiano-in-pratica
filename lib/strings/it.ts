@@ -7,6 +7,11 @@ export const it = {
   backHome: "Torna alla pagina iniziale",
   catalog: {
     title: "Scegli una categoria", description: "Seleziona un argomento e inizia a esercitarti. Non serve un account.",
+    categoryDescriptions: {
+      "grammar:articoli": "Esercizi sugli articoli italiani.",
+      conjugation: "Allenati con i tempi e le forme verbali.",
+      pronouns: "Esercizi sull’uso dei pronomi italiani.",
+    },
     backCategory: "Torna ai gruppi della categoria", navigation: "Catalogo", back: "Torna al catalogo", editions: "Gruppi disponibili",
     level: "Livello", topic: "Argomento", category: "Categoria", all: "Tutti",
     apply: "Applica filtri", clear: "Rimuovi filtri", filters: "Filtra i test",

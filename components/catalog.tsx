@@ -6,7 +6,7 @@ import { it } from "@/lib/strings/it";
 export function QuizDescription({ quiz }: { quiz: CatalogQuiz }) {
   return <>
     {quiz.description && <p className="mt-3 leading-relaxed text-stone-600">{quiz.description}</p>}
-    <p className="mt-4 font-medium text-emerald-950">{primaryCategoryLabel(quiz.primaryCategory)}{quiz.level ? ` · ${it.catalog.level} ${quiz.level}` : ""}</p>
+    <p className="mt-4 font-medium text-primary-ink">{primaryCategoryLabel(quiz.primaryCategory)}{quiz.level ? ` · ${it.catalog.level} ${quiz.level}` : ""}</p>
   </>;
 }
 export function EditionLinks({ quiz }: { quiz: CatalogQuiz }) {
@@ -32,15 +32,24 @@ export function CategoryVersions({ quizzes }: { quizzes: CatalogQuiz[] }) {
 }
 export function Catalog({ quizzes }: { quizzes: CatalogQuiz[] }) {
   const categories = catalogCategories(quizzes);
-  return <>
-    <h1 className="text-4xl font-semibold tracking-tight text-emerald-950">{it.catalog.title}</h1>
+  return <section className="catalog">
+    <h1 className="text-4xl font-semibold tracking-tight text-primary-ink">{it.catalog.title}</h1>
     <p className="mt-3 text-lg text-stone-600">{it.catalog.description}</p>
     {!categories.length ? <div role="status" className="mt-8 rounded-2xl border border-stone-200 bg-white p-6">
       <h2 className="text-xl font-semibold">{it.catalog.empty}</h2><p className="mt-3 text-stone-600">{it.catalog.emptyDescription}</p>
-    </div> : <ul className="mt-6 grid gap-4 sm:grid-cols-2">
-      {categories.map((category) => <li key={category.id}>
-        <Link className="action-secondary min-h-24 w-full justify-start rounded-2xl bg-white p-5 text-left text-xl" href={categoryHref(category.id)}>{category.label}</Link>
-      </li>)}
+    </div> : <ul className="catalog-grid mt-6 grid auto-rows-fr gap-4 md:grid-cols-2 lg:grid-cols-3">
+      {categories.map((category) => {
+        const titleId = `category-${encodeURIComponent(category.id)}`;
+        const descriptions = it.catalog.categoryDescriptions;
+        const description = Object.hasOwn(descriptions, category.id) ? descriptions[category.id as keyof typeof descriptions] : undefined;
+        return <li key={category.id} className="min-w-0">
+          <Link className="catalog-card flex h-full min-h-36 flex-col items-start gap-3 rounded-2xl bg-white p-5 text-left"
+            href={categoryHref(category.id)} aria-labelledby={titleId} aria-describedby={description ? `${titleId}-description` : undefined}>
+            <h2 id={titleId} className="text-xl font-semibold">{category.label}</h2>
+            {description && <p id={`${titleId}-description`} className="text-base font-normal leading-relaxed text-stone-600">{description}</p>}
+          </Link>
+        </li>;
+      })}
     </ul>}
-  </>;
+  </section>;
 }

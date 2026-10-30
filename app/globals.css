@@ -4,27 +4,66 @@
   --font-sans: Arial, Helvetica, sans-serif;
 }
 
+@theme {
+  --color-primary: #2563eb;
+  --color-primary-hover: #1d4ed8;
+  --color-primary-soft: #eff6ff;
+  --color-primary-border: #bfdbfe;
+  --color-primary-ink: #1e40af;
+}
+
 @layer base {
   body { margin: 0; }
   h1, h2, p, a, button { overflow-wrap: anywhere; }
   button, input, select, textarea { font: inherit; font-size: 1rem; }
   button:disabled { cursor: not-allowed; opacity: 0.55; }
   button, a { -webkit-tap-highlight-color: transparent; }
-  :focus-visible { outline: 3px solid #047857; outline-offset: 4px; }
-  ::selection { background: #a7f3d0; color: #022c22; }
+  input, select, textarea, progress { accent-color: var(--color-primary); }
+  :focus-visible { outline: 3px solid var(--color-primary); outline-offset: 4px; }
+  progress { appearance: none; border: 0; border-radius: 9999px; overflow: hidden; background: var(--color-stone-200); }
+  progress::-webkit-progress-bar { background: var(--color-stone-200); }
+  progress::-webkit-progress-value { background: var(--color-primary); }
+  progress::-moz-progress-bar { background: var(--color-primary); }
+  ::selection { background: var(--color-primary-border); color: var(--color-primary-ink); }
 }
 
 @layer components {
   .action-primary, .action-secondary {
     @apply inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-5 py-3 text-center font-semibold;
+    transition: background-color 180ms, border-color 180ms, color 180ms, box-shadow 180ms;
   }
-  .action-primary { @apply bg-emerald-800 text-white hover:bg-emerald-900; }
-  .action-secondary { @apply border border-stone-300 bg-white text-emerald-900 hover:bg-stone-100; }
-  .nav-link:hover, .brand-link:hover { @apply underline underline-offset-4; }
+  .action-primary { @apply bg-primary text-white; }
+  .action-primary:enabled:hover, a.action-primary:hover { @apply bg-primary-hover; }
+  .action-secondary { @apply border border-stone-300 bg-white text-primary-ink; }
+  .action-secondary:enabled:hover, a.action-secondary:hover, .action-secondary:focus-visible {
+    @apply border-primary bg-primary-soft;
+  }
+  .nav-link, .brand-link { transition: color 180ms, background-color 180ms; }
+  .nav-link:hover, .brand-link:hover, .nav-link:focus-visible, .brand-link:focus-visible {
+    @apply text-primary-ink underline underline-offset-4;
+  }
+  .nav-link:hover, .nav-link:focus-visible { @apply bg-primary-soft; }
+  .catalog-card {
+    @apply border border-stone-300;
+    transition: border-color 180ms, box-shadow 180ms, transform 180ms, color 180ms;
+  }
+  .catalog-card:hover, .catalog-card:focus-visible {
+    @apply border-primary text-primary-ink shadow-md;
+    transform: translateY(-2px);
+  }
   .skip-link {
-    @apply fixed top-3 left-5 z-50 inline-flex min-h-11 -translate-y-32 items-center rounded-lg bg-emerald-900 px-5 py-3 font-semibold text-white;
+    @apply fixed top-3 left-5 z-50 inline-flex min-h-11 -translate-y-32 items-center rounded-lg bg-primary-ink px-5 py-3 font-semibold text-white;
   }
   .skip-link:focus { @apply translate-y-0; }
+}
+
+@layer utilities {
+  /* Scope spacing to the catalog; other page containers keep their spacing. */
+  #contenuto:has(> .catalog) { padding-top: 1.5rem; }
+  @media (min-width: 48rem) {
+    #contenuto:has(> .catalog) { padding-top: 2.5rem; }
+  }
+  input:focus-visible, select:focus-visible, textarea:focus-visible { border-color: var(--color-primary); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -33,4 +72,5 @@
     transition: none !important;
     scroll-behavior: auto !important;
   }
+  .catalog-card:hover, .catalog-card:focus-visible { transform: none; }
 }

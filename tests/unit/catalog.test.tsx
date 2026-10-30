@@ -54,6 +54,19 @@ describe("category-first catalog", () => {
     expect(screen.getByRole("link", { name: "Pronomi" })).toHaveAttribute("href", "/catalogo/categorie/pronouns");
     expect(screen.queryByText("Tutti", { exact: true })).not.toBeInTheDocument();
   });
+  it("renders conservative descriptions by stable ID and omits unknown-category copy", () => {
+    render(<Catalog quizzes={[quiz, { ...quiz, primaryCategory: "pronouns" }, { ...quiz, primaryCategory: "grammar:articoli" }, { ...quiz, primaryCategory: "grammar:" + "Categoria futura ".repeat(15) }, { ...quiz, primaryCategory: "constructor" }]} />);
+    expect(screen.getByText("Allenati con i tempi e le forme verbali.")).toBeInTheDocument();
+    expect(screen.getByText("Esercizi sull’uso dei pronomi italiani.")).toBeInTheDocument();
+    expect(screen.getByText("Esercizi sugli articoli italiani.")).toBeInTheDocument();
+    expect(screen.queryByText(/riflessivi/)).not.toBeInTheDocument();
+    const unknown = screen.getByRole("link", { name: /Categoria futura/ });
+    expect(unknown).not.toHaveAttribute("aria-describedby");
+    expect(unknown.querySelector("p")).toBeNull();
+    expect(screen.getByRole("link", { name: "constructor" }).querySelector("p")).toBeNull();
+    expect(screen.getAllByRole("link")).toHaveLength(5);
+    expect(screen.getByRole("link", { name: "Pronomi" })).toHaveAccessibleDescription("Esercizi sull’uso dei pronomi italiani.");
+  });
   it("groups only nonempty categories, keeping independently numbered editions scoped", () => {
     const groups = catalogCategories([quiz, { ...quiz, slug: "altro" }, { ...quiz, primaryCategory: "pronouns", editions: [] }]);
     expect(groups).toHaveLength(1);

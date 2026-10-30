@@ -93,7 +93,7 @@ export function Practice({ editionId, subject }: { editionId: string; subject: P
   const panel = "mt-8 rounded-2xl border border-stone-200 bg-white p-5 sm:p-8";
   if (result) return <Results attempt={attempt} result={result} busy={busy} error={error} onRetry={() => void start(true)} />;
   if (!attempt) return <section className={panel} aria-labelledby="practice-title">
-    <h2 id="practice-title" className="text-2xl font-semibold text-emerald-950">{t.configure}</h2>
+    <h2 id="practice-title" className="text-2xl font-semibold text-primary-ink">{t.configure}</h2>
     <p className="mt-3 text-stone-600">{t.instructions}</p>
     <p className="mt-3 text-sm text-stone-600">{t.limits}</p>
     <form className="mt-5" onSubmit={(event) => { event.preventDefault(); void start(); }}>
@@ -119,12 +119,12 @@ export function Practice({ editionId, subject }: { editionId: string; subject: P
 
   const question = attempt.questions[index];
   return <section className={panel} aria-labelledby="practice-title" aria-busy={busy}>
-    <p className="font-medium text-emerald-900" role="status">{t.progress(count, attempt.questions.length)}</p>
-    <progress className="mt-3 h-3 w-full accent-emerald-800" value={count} max={attempt.questions.length} aria-label="Risposte inserite" />
+    <p className="font-medium text-primary-ink" role="status">{t.progress(count, attempt.questions.length)}</p>
+    <progress className="mt-3 h-3 w-full accent-primary" value={count} max={attempt.questions.length} aria-label="Risposte inserite" />
     <p className="mt-3 text-sm text-stone-600">{t.limits}</p>
     {expired && <p role="alert" className="mt-4 font-medium text-red-800">{t.expired}</p>}
     {error && <p role="alert" className="mt-4 font-medium text-red-800">{error}</p>}
-    <h2 id="practice-title" ref={heading} tabIndex={-1} className="mt-6 text-2xl font-semibold text-emerald-950">
+    <h2 id="practice-title" ref={heading} tabIndex={-1} className="mt-6 text-2xl font-semibold text-primary-ink">
       {review ? t.reviewTitle : t.question(index + 1, attempt.questions.length)}
     </h2>
     {review ? <>

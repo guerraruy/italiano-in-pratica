@@ -11,7 +11,7 @@ export default async function QuizPage({ params }: { params: Promise<{ slug: str
   if (!quiz) notFound();
   return <>
     <Link className="action-secondary mb-8" href={categoryHref(quiz.primaryCategory)}>{it.catalog.backCategory}</Link>
-    <h1 className="text-4xl font-semibold text-emerald-950">{quiz.title}</h1>
+    <h1 className="text-4xl font-semibold text-primary-ink">{quiz.title}</h1>
     <QuizDescription quiz={quiz} />
     <section className="mt-8 rounded-2xl border border-stone-200 bg-white p-5 sm:p-8">
       <h2 className="text-2xl font-semibold">{it.catalog.editions}</h2>

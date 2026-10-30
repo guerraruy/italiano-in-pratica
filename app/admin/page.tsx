@@ -26,7 +26,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     </section>;
   }
   return <section className="space-y-8">
-    <h1 className="text-3xl font-bold text-emerald-950">{adminIt.title}</h1>
+    <h1 className="text-3xl font-bold text-primary-ink">{adminIt.title}</h1>
     {(await searchParams).pubblicato === "1" && <p role="status">{publicationIt.success}</p>}
     {(await searchParams).gestione === "1" && <p role="status">{editionLifecycleIt.success}</p>}
     <nav aria-label={adminIt.title} className="flex flex-wrap items-start gap-4">

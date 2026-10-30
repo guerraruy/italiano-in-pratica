@@ -47,7 +47,10 @@ describe("results", () => {
     expect(within(rows[0]).getByText("gli")).toBeInTheDocument();
     expect(within(rows[0]).getByText("lo")).toBeInTheDocument();
     expect(within(rows[0]).getByText("Risposta errata")).toBeInTheDocument();
-    expect(within(rows[1]).getByText("Risposta corretta")).toBeInTheDocument();
+    expect(within(rows[1]).getByText("Risposta corretta")).toHaveClass("text-emerald-900");
+    expect(within(rows[0]).getByText("Risposta errata")).toHaveClass("text-red-800");
+    expect(within(rows[1]).getByText("Risposta corretta")).toHaveTextContent("✓");
+    expect(within(rows[0]).getByText("Risposta errata")).toHaveTextContent("✗");
     expect(within(rows[1]).getByText("Sono andata")).toBeInTheDocument();
     expect(within(rows[1]).getByText("sono andato")).toBeInTheDocument();
     expect(within(rows[1]).getByText("sono andata")).toBeInTheDocument();

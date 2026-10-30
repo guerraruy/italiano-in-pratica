@@ -30,7 +30,7 @@ export function AdminCorrection({ id }: { id: string }) {
     } catch { setErrors([{ path: "$", message: t.unavailable }]); }
     lock.current = false; setPending(false);
   }
-  return <form onSubmit={create} className="space-y-4 rounded-xl border border-emerald-800 p-4" aria-label={t.correction}>
+  return <form onSubmit={create} className="space-y-4 rounded-xl border border-primary p-4" aria-label={t.correction}>
     <h2 className="text-xl font-bold">{t.correction}</h2><p>{t.description}</p>
     {errors.length > 0 && <div ref={alert} role="alert" tabIndex={-1} className="space-y-2">
       <ul>{errors.map((issue, i) => <li key={i}><code>{issue.path}</code>: {issue.message}</li>)}</ul>

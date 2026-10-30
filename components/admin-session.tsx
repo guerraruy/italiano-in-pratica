@@ -36,11 +36,11 @@ export function AdminSession({ logout = false }: { logout?: boolean }) {
       {!logout && <>
         <div className="space-y-2">
           <label htmlFor="admin-email" className="block font-semibold">{adminIt.email}</label>
-          <input id="admin-email" name="email" type="email" required maxLength={254} autoComplete="username" className="min-h-11 w-full rounded-lg border border-stone-400 bg-white px-3 py-3" />
+          <input id="admin-email" name="email" type="email" required maxLength={254} autoComplete="username" className="min-h-11 w-full rounded-lg border border-stone-500 bg-white px-3 py-3" />
         </div>
         <div className="space-y-2">
           <label htmlFor="admin-password" className="block font-semibold">{adminIt.password}</label>
-          <input id="admin-password" name="password" type="password" required maxLength={1024} autoComplete="current-password" className="min-h-11 w-full rounded-lg border border-stone-400 bg-white px-3 py-3" />
+          <input id="admin-password" name="password" type="password" required maxLength={1024} autoComplete="current-password" className="min-h-11 w-full rounded-lg border border-stone-500 bg-white px-3 py-3" />
         </div>
       </>}
       <p role="alert" hidden={!error} className="text-red-800">{error}</p>

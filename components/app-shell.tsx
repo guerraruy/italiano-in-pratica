@@ -9,7 +9,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <a href="#contenuto" className="skip-link">{it.skipToContent}</a>
       <header className="border-b border-stone-200 bg-white">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-8 gap-y-2 px-5 py-4 sm:px-8">
-          <Link href="/" className="brand-link inline-flex min-h-11 items-center text-lg font-bold tracking-tight text-emerald-900">
+          <Link href="/" className="brand-link inline-flex min-h-11 items-center text-lg font-bold tracking-tight text-primary-ink">
             {it.name}
           </Link>
           <nav aria-label={it.navigation}>

@@ -28,7 +28,7 @@ export function AdminPublication({ id, version, activeRevisionId }: { id: string
     } catch { setErrors([{ path: "$", message: t.unavailable }]); }
     lock.current = false; setPending(false);
   }
-  return <form onSubmit={publish} className="space-y-4 rounded-xl border border-emerald-800 p-4" aria-label={t.title}>
+  return <form onSubmit={publish} className="space-y-4 rounded-xl border border-primary p-4" aria-label={t.title}>
     <h2 className="text-xl font-bold">{t.title}</h2><p>{t.description}</p>
     {errors.length > 0 && <div ref={alert} role="alert" tabIndex={-1} className="space-y-2">
       <p>{t.failed}</p><ul>{errors.map((issue, i) => <li key={i}><code>{issue.path}</code>: {issue.message}</li>)}</ul>
