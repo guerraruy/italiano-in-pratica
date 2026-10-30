@@ -2,20 +2,24 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { AppShell } from "@/components/app-shell";
-import HomePage from "@/app/page";
 import Loading from "@/app/loading";
 import ErrorPage from "@/app/error";
 import NotFound from "@/app/not-found";
 
 describe("Italian application shell", () => {
   it("provides semantic navigation, a skip link and a public catalog entry", () => {
-    render(<AppShell><HomePage /></AppShell>);
+    render(<AppShell><h1>Scegli una categoria</h1></AppShell>);
     expect(screen.getByRole("navigation", { name: "Navigazione principale" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Vai al contenuto" })).toHaveAttribute("href", "#contenuto");
     expect(screen.getByRole("main")).toHaveAttribute("id", "contenuto");
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Esercitati, impara, migliora.");
-    expect(screen.getByRole("region", { name: "Scegli una categoria" })).toHaveTextContent("Non serve un account.");
-    expect(screen.getByRole("region").querySelector("a")).toHaveAttribute("href", "/catalogo");
+    const header = screen.getByRole("banner");
+    expect(within(header).getByRole("link", { name: "Italiano in Pratica" })).toHaveAttribute("href", "/");
+    expect(within(header).getAllByRole("link")).toHaveLength(2);
+    const navigation = screen.getByRole("navigation");
+    expect(within(navigation).getAllByRole("link")).toHaveLength(1);
+    expect(within(navigation).getByRole("link", { name: "Amministrazione" })).toHaveAttribute("href", "/admin");
+    expect(within(header).queryByRole("link", { name: "Pagina iniziale" })).not.toBeInTheDocument();
+    expect(within(header).queryByRole("link", { name: "Catalogo" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 

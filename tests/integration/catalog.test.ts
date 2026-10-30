@@ -18,8 +18,10 @@ afterAll(async () => { await db.end(); });
 describe("category-first catalog", () => {
   it("discovers three homogeneous categories with independently selectable versions and safe fields", async () => {
     const catalog = await readCatalog(client);
-    expect(catalog).toHaveLength(3);
-    const categories = catalogCategories(catalog);
+    // Preserve additional locally imported content; assert the known fixtures exactly.
+    const seededCatalog = catalog.filter((quiz) => ["ripasso-sintetico", "pronomi", "articoli"].includes(quiz.slug));
+    expect(seededCatalog).toHaveLength(3);
+    const categories = catalogCategories(seededCatalog);
     expect(categories.map((category) => category.label)).toEqual(["Articoli", "Coniugazione dei verbi", "Pronomi"]);
     expect(categories.find((c) => c.id === "conjugation")!.quizzes[0].editions.map((e) => [e.number, e.questionCount])).toEqual([[1, 30], [2, 40]]);
     expect(categories.find((c) => c.id === "pronouns")!.quizzes[0].editions.map((e) => [e.number, e.questionCount])).toEqual([[1, 32], [2, 40]]);

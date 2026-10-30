@@ -14,7 +14,6 @@ test("catalog: anonymous category → version → preparation without repeated s
   const payloads: Promise<string>[] = [];
   page.on("response", (response) => { if (/html|x-component|javascript|json/.test(response.headers()["content-type"] ?? "")) payloads.push(response.text().catch(() => "")); });
   await page.goto("/");
-  await page.getByRole("region", { name: "Scegli una categoria" }).getByRole("link", { name: "Catalogo" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Scegli una categoria");
   await expect(page.locator("html")).toHaveAttribute("lang", "it");
   await expect(page.locator("main select")).toHaveCount(0);
@@ -41,7 +40,11 @@ test("catalog: anonymous category → version → preparation without repeated s
   expect(await page.context().cookies()).toEqual([]);
 });
 test("catalog: categories scope versions, preserve direct links and handle invalid destinations", async ({ page }) => {
+  const redirect = await page.request.get("/catalogo", { maxRedirects: 0 });
+  expect(redirect.status()).toBe(308);
+  expect(redirect.headers().location).toBe("/");
   await page.goto("/catalogo");
+  await expect(page).toHaveURL("/");
   await page.getByRole("link", { name: "Pronomi", exact: true }).click();
   await expect(page).toHaveURL("/catalogo/categorie/pronouns");
   for (const link of await page.locator("main a[href*='/pronomi/']").all()) expect(await link.getAttribute("href")).toMatch(/^\/catalogo\/pronomi\/[12]$/);

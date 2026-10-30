@@ -23,6 +23,10 @@ async function denied(sql: string, params: unknown[] = [], code = "42501") {
   finally { await db.query("rollback to savepoint forbidden"); await db.query("release savepoint forbidden"); }
 }
 async function rows(sql: string, params: unknown[] = []) { return (await db.query(sql, params)).rows; }
+// Inventory counts describe the seeded content, not additional legitimate local imports.
+const seedQuizzes = [1, 2, 3].map((n) => id(2, n));
+const seedEditions = [1, 2, 3, 4, 5].map((n) => id(3, n));
+const seedRevisions = Array.from({ length: 10 }, (_, i) => id(4, i + 1));
 
 beforeAll(async () => {
   await db.connect();
@@ -60,10 +64,10 @@ describe("rls-foundation", () => {
 
   it("allows only published public data to anonymous direct queries and projections", async () => {
     await asUser();
-    expect(await rows("select * from public.quizzes")).toHaveLength(3);
-    expect(await rows("select * from public.quiz_editions")).toHaveLength(5);
-    expect(await rows("select * from public.revision_questions")).toHaveLength(144);
-    const revisions = await rows("select * from public.published_revisions");
+    expect(await rows("select * from public.quizzes where id=any($1)", [seedQuizzes])).toHaveLength(3);
+    expect(await rows("select * from public.quiz_editions where id=any($1)", [seedEditions])).toHaveLength(5);
+    expect(await rows("select * from public.revision_questions where revision_id=any($1)", [seedRevisions])).toHaveLength(144);
+    const revisions = await rows("select * from public.published_revisions where id=any($1)", [seedRevisions]);
     expect(revisions).toHaveLength(5);
     expect(Object.keys(revisions[0]).sort()).toEqual(["id", "edition_id", "number", "schema_version", "title", "settings", "filters"].sort());
     expect(await rows("select * from public.revision_questions where revision_id=$1", [id(4, 3)])).toEqual([]);
@@ -92,7 +96,7 @@ describe("rls-foundation", () => {
     expect(await rows("select * from public.account_approval_events")).toEqual([]);
     expect(await rows("select * from public.revision_answer_keys")).toEqual([]);
     expect(await rows("select * from public.edition_revisions")).toEqual([]);
-    expect(await rows("select * from public.revision_questions")).toHaveLength(144);
+    expect(await rows("select * from public.revision_questions where revision_id=any($1)", [seedRevisions])).toHaveLength(144);
   });
 
   it.each([[4, "pending"], [5, "rejected"], [6, "suspended"], [7, "pending"]] as const)(
@@ -103,7 +107,7 @@ describe("rls-foundation", () => {
       for (const table of ["profiles", "attempts", "attempt_answers", "revision_answer_keys", "edition_revisions", "account_approval_events"]) {
         expect(await rows(`select * from public.${table}`)).toEqual([]);
       }
-      expect(await rows("select * from public.revision_questions")).toHaveLength(144);
+      expect(await rows("select * from public.revision_questions where revision_id=any($1)", [seedRevisions])).toHaveLength(144);
       expect((await db.query("update public.profiles set approval_status='approved' where id=$1 returning *", [id(1, n)])).rows).toEqual([]);
     });
 
@@ -139,8 +143,8 @@ describe("rls-foundation", () => {
 
   it("allows only verified provisioned admins to inspect/edit content and audit approval changes", async () => {
     await asUser(1);
-    expect(await rows("select * from public.edition_revisions")).toHaveLength(10);
-    expect(await rows("select * from public.revision_answer_keys")).toHaveLength(288);
+    expect(await rows("select * from public.edition_revisions where id=any($1)", [seedRevisions])).toHaveLength(10);
+    expect(await rows("select * from public.revision_answer_keys where revision_id=any($1)", [seedRevisions])).toHaveLength(288);
     expect(await rows("select * from public.profiles where id=any($1)", [Array.from({ length: 7 }, (_, i) => id(1, i + 1))])).toHaveLength(7);
     // No operational need for administrators to browse learner responses.
     expect(await rows("select * from public.attempts")).toEqual([]);

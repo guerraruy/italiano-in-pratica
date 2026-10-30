@@ -85,7 +85,7 @@ test("practice guest-journey: real corrections for both editions and formats, fr
     // Results navigation requires no unfinished-test confirmation.
     page.once("dialog", () => { throw new Error("Unexpected results leave warning"); });
     await page.locator("section[aria-labelledby=results-title]").getByRole("link", { name: "Torna al catalogo" }).click();
-    await expect(page).toHaveURL(/\/catalogo$/);
+    await expect(page).toHaveURL("/");
     page.removeAllListeners("dialog");
   }
 });

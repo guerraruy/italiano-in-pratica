@@ -13,7 +13,7 @@ async function chooseVersion(page: Page, category: string, version: number, stor
   await page.goto("/catalogo");
   await page.getByRole("link", { name: category, exact: true }).click();
   await expect(page.locator("main h1")).toHaveText(category);
-  await page.getByRole("link", { name: new RegExp(`Gruppo ${version}.*${stored} domande`) }).click();
+  await page.getByRole("link", { name: new RegExp(`^Gruppo ${version} — Versione ${version} ${stored} domande disponibili$`) }).click();
   await expect(page.getByRole("button", { name: "Inizia il test" })).toBeEnabled();
   await expect(page.getByLabel("Argomento", { exact: true })).toHaveCount(0);
 }

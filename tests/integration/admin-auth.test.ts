@@ -47,7 +47,7 @@ describe("admin-auth real Auth and RLS", () => {
       expect((await client.from("edition_revisions").select("id")).data).toEqual([]);
       expect((await client.from("revision_answer_keys").select("question_id")).data).toEqual([]);
       expect((await client.from("quiz_editions").update({ visibility: "archived" }).eq("id", "30000000-0000-4000-8000-000000000001").select("id")).data).toEqual([]);
-      expect((await client.from("quizzes").select("id")).data).toHaveLength(3);
+      expect((await client.from("quizzes").select("id").in("slug", ["ripasso-sintetico", "pronomi", "articoli"])).data).toHaveLength(3);
     }
   });
   it("permits provisioned admin metadata/keys through RLS but projects only list metadata to HTTP", async () => {

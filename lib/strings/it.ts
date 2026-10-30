@@ -3,12 +3,10 @@ export const it = {
   tagline: "Esercitati, impara, migliora.",
   description: "Esercitati, impara, migliora. Pratica la grammatica italiana.",
   navigation: "Navigazione principale",
-  home: "Pagina iniziale",
   skipToContent: "Vai al contenuto",
   backHome: "Torna alla pagina iniziale",
-  introduction: "Uno spazio per esercitarti con la grammatica italiana, un passo alla volta.",
   catalog: {
-    title: "Scegli una categoria", description: "Scegli l’argomento, poi il gruppo del test. Non serve un account.",
+    title: "Scegli una categoria", description: "Seleziona un argomento e inizia a esercitarti. Non serve un account.",
     backCategory: "Torna ai gruppi della categoria", navigation: "Catalogo", back: "Torna al catalogo", editions: "Gruppi disponibili",
     level: "Livello", topic: "Argomento", category: "Categoria", all: "Tutti",
     apply: "Applica filtri", clear: "Rimuovi filtri", filters: "Filtra i test",

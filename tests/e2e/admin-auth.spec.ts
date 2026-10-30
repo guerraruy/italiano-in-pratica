@@ -58,7 +58,7 @@ test("admin-auth: guest denial, Italian login, private dashboard, cookie refresh
   const session = JSON.parse(Buffer.from(authCookie!.value.slice(7), "base64url").toString());
   session.expires_at = 1; // expire the cookie's cached access session; real refresh token
   await context.addCookies([{ ...authCookie!, value: `base64-${Buffer.from(JSON.stringify(session)).toString("base64url")}` }]);
-  const refreshed = await page.goto("/catalogo");
+  const refreshed = await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Scegli una categoria");
   await page.goto("/admin");
   await expect(page.getByRole("heading", { name: "Test e gruppi" })).toBeVisible();

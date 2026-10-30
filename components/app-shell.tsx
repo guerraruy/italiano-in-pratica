@@ -13,10 +13,6 @@ export function AppShell({ children }: { children: ReactNode }) {
             {it.name}
           </Link>
           <nav aria-label={it.navigation}>
-            <Link href="/" className="nav-link inline-flex min-h-11 items-center rounded-lg px-3 font-medium text-stone-700">
-              {it.home}
-            </Link>
-            <Link href="/catalogo" className="nav-link inline-flex min-h-11 items-center rounded-lg px-3 font-medium text-stone-700">{it.catalog.navigation}</Link>
             <Link href="/admin" prefetch={false} className="nav-link inline-flex min-h-11 items-center rounded-lg px-3 font-medium text-stone-700">{adminIt.title}</Link>
           </nav>
         </div>

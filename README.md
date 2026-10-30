@@ -10,7 +10,7 @@ For the complete application against the existing local database:
 
 ```sh
 npm run dev:local
-# Open http://127.0.0.1:3000 (catalog: /catalogo).
+# Open http://127.0.0.1:3000 (home/catalog).
 # Keep this terminal open. In another terminal, from this repository:
 npm run dev:stop
 ```
@@ -35,7 +35,7 @@ Commands:
 - `npm run test:integration -- <suite>` — isolated Node-based Vitest integration suites (see prerequisites below).
 - `npm run test:e2e -- shell` — Playwright shell tests against the existing production build; run `npm run build` first. Omit `-- shell` for all E2E tests.
 
-The shell uses Server Components and system fonts; no database, external project, credentials, or font downloads are needed. Reusable Italian copy lives in `lib/strings/it.ts`. Only the error boundaries require client interaction. The home page links to the anonymous category-first catalog at `/catalogo`. Public practice and administrator import, editing, publication, correction/history and edition lifecycle workflows are available; learner registration and saved history remain outside the completed scope.
+The shell uses Server Components and system fonts; no external fonts are downloaded. Catalog requests, including `/`, require the existing Supabase configuration and running local database. Reusable Italian copy lives in `lib/strings/it.ts`. Only the error boundaries require client interaction. The home page `/` displays the anonymous category-first catalog directly; `/catalogo` permanently redirects (308) to `/`. Category, group and exercise URLs under `/catalogo/` remain unchanged. The header contains the home-linked brand and the existing administration link. Public practice and administrator import, editing, publication, correction/history and edition lifecycle workflows are available; learner registration and saved history remain outside the completed scope.
 
 ## Test prerequisites and isolation
 
@@ -176,11 +176,11 @@ RLS tests simulate gateway-validated identities by setting transaction-local rol
 
 ## Public catalog (Task 2.1)
 
-Routes: `/catalogo`, `/catalogo/[slug]`, and `/catalogo/[slug]/[edition-number]`. All are public Server Components. GET query parameters `level`, `category`, and `topic` combine exact filters, with a reset link and Italian empty state. The overview links directly to each published edition; no attempt or active start control exists yet. Loading, safe retryable errors and 404 recovery reuse the shell states.
+Routes: `/` (catalog), `/catalogo` (legacy redirect), `/catalogo/categorie/[category]`, `/catalogo/[slug]`, and `/catalogo/[slug]/[edition-number]`. The catalog and detail pages are public Server Components. The category-first catalog renders only actual published categories; category pages link to independent groups and their existing practice filters/start controls. Loading, safe retryable errors and 404 recovery reuse the shell states.
 
 Reads use the existing request-scoped Supabase public-key client and RLS, explicit published visibility, and the existing `published_revisions` safe view. Only public quiz fields, edition numbers/current revision titles and question metadata are requested. Metadata pages supply categories and exact stored-pool counts; counts are not future attempt sizes. Details restrict reads to the requested quiz slug. Reads are dynamic per request, without a persistent catalog cache. No answer-key query, privileged client, migration, fixture edit or dependency is introduced.
 
-Filter options come only from visible data: `quizzes.level`, category metadata on current published questions (reserved pronoun IDs use existing Italian labels), and an optional nonblank string `catalog_metadata.topic`. The last is a read convention for the existing JSONB field, not a new column or import-contract extension. Current fixtures contain no topic, so no topic control appears. Categories are combined per quiz across its visible editions; filtering discovers quiz families and does not filter/select questions. The sequential queries favor the small MVP catalog; a large catalog may later justify a measured query optimization.
+Category destinations derive from each visible quiz family’s stored primary category and nonempty published groups. Level remains informational; exercise filters stay on group preparation. The sequential queries favor the small MVP catalog; a large catalog may later justify a measured query optimization.
 
 Start/check/reset with the guarded loopback procedure above. Supply `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` to the app/Playwright process. For the catalog HTTP integration suite, also supply `TEST_SUPABASE_URL`, `TEST_DATABASE_URL`, and `TEST_SUPABASE_PUBLISHABLE_KEY` (the local **public anonymous/publishable** key only). Never use service-role credentials. Do not print/share the CLI's full status output, which also includes private credentials.
 
@@ -220,7 +220,7 @@ For `npm run test:integration -- grading`, use the guarded local start/check/res
 
 ## Mobile practice (Task 2.5)
 
-Public navigation is **Categoria → Gruppo → Filtri specifici → Inizia il test**. `/catalogo` offers only categories with actual published, nonempty editions, without Livello/Categoria dropdowns or an all-categories option. Category pages list independently selectable versions; level remains informational. If multiple titled quiz families share a primary category, their version groups retain titles to distinguish edition numbers. Existing quiz/edition URLs remain supported. Unknown/empty categories return the Italian unavailable/404 state.
+Public navigation is **Categoria → Gruppo → Filtri specifici → Inizia il test**. `/` offers only categories with actual published, nonempty editions, without Livello/Categoria dropdowns or an all-categories option. Category pages list independently selectable versions; level remains informational. If multiple titled quiz families share a primary category, their version groups retain titles to distinguish edition numbers. Existing quiz/edition URLs remain supported. Unknown/empty categories return the Italian unavailable/404 state.
 
 Each quiz family stores one immutable `primary_category`, inherited by editions and revisions through fixed parent links. JSON v1 remains the import contract: conjugation metadata derives `conjugation`, reserved pronoun categories derive `pronouns`, and other explicit category values derive `grammar:<category>`. The server rejects mixed/unclassified imports, including drafts. Database guards independently reject changing primary category, moving editions/revisions between parents, or inserting questions from another category. Publication still requires the full server Zod/coverage validator; these guards do not validate linguistic accuracy. A category change requires a separate quiz family.
 
@@ -243,7 +243,7 @@ Validate with `npm run test:unit -- question-controls` and `npm run test:e2e -- 
 
 After successful final grading, `Practice` renders `Results` immediately from the complete retained `AttemptResult` and original `PublicAttempt`. No extra grading or answer fetch occurs. The screen presents total/attempted/correct/incorrect counts and the authoritative percentage, formatted with Italian decimal punctuation and at most one decimal place for display only. React state retains the exact percentage. An ordered vertical correction list matches the original question order, shows option labels for multiple choice and the verbatim submitted/accepted strings for text input, and renders only supplied explanations. Imported text remains inert React text. Missing correction data produces a safe Italian fallback with retry/catalog recovery; submitted answers never become editable again.
 
-`Riprova` sends the original edition/filters plus the previous envelope as verified ordering context to the existing start API. The server reuses the existing sampler and shuffle fallback, always signs a fresh attempt, and uses the current published revision. Repeated questions remain possible, especially for one-question-per-slot pools. A request lock prevents duplicate starts. Failed starts retain all results/corrections; successful starts atomically clear answers, progress, review, expiry and results and focus the first question. `Torna al catalogo` links directly to `/catalogo`, with no account requirement or unfinished-test warning after completion.
+`Riprova` sends the original edition/filters plus the previous envelope as verified ordering context to the existing start API. The server reuses the existing sampler and shuffle fallback, always signs a fresh attempt, and uses the current published revision. Repeated questions remain possible, especially for one-question-per-slot pools. A request lock prevents duplicate starts. Failed starts retain all results/corrections; successful starts atomically clear answers, progress, review, expiry and results and focus the first question. `Torna al catalogo` links to the compatible `/catalogo` URL, which redirects to `/`, with no account requirement or unfinished-test warning after completion.
 
 Results use Italian labels, semantic headings/ordered lists/answer definitions, text plus check/cross status icons, a score live region, focused completion heading, existing visible keyboard focus and 44px actions. Long words wrap, complete text is preserved, and no animation is introduced. Results and attempts exist only in mounted React memory: refresh, closure and navigation discard them; nothing is stored in URLs/localStorage or anonymous database history. The screen explicitly explains result loss.
 

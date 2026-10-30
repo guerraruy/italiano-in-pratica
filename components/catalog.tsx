@@ -34,10 +34,10 @@ export function Catalog({ quizzes }: { quizzes: CatalogQuiz[] }) {
   const categories = catalogCategories(quizzes);
   return <>
     <h1 className="text-4xl font-semibold tracking-tight text-emerald-950">{it.catalog.title}</h1>
-    <p className="mt-4 text-lg text-stone-600">{it.catalog.description}</p>
+    <p className="mt-3 text-lg text-stone-600">{it.catalog.description}</p>
     {!categories.length ? <div role="status" className="mt-8 rounded-2xl border border-stone-200 bg-white p-6">
       <h2 className="text-xl font-semibold">{it.catalog.empty}</h2><p className="mt-3 text-stone-600">{it.catalog.emptyDescription}</p>
-    </div> : <ul className="mt-8 grid gap-4 sm:grid-cols-2">
+    </div> : <ul className="mt-6 grid gap-4 sm:grid-cols-2">
       {categories.map((category) => <li key={category.id}>
         <Link className="action-secondary min-h-24 w-full justify-start rounded-2xl bg-white p-5 text-left text-xl" href={categoryHref(category.id)}>{category.label}</Link>
       </li>)}
