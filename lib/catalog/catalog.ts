@@ -1,4 +1,4 @@
-import { PRONOUN_CATEGORIES } from "@/lib/quiz/metadata";
+import { PRONOUN_SUBJECTS } from "@/lib/quiz/metadata";
 import { primaryCategoryLabel } from "@/lib/quiz/exercise-family";
 
 export type CatalogEdition = { number: number; title: string; questionCount: number; categories: string[] };
@@ -19,9 +19,9 @@ export function decodeCategoryParam(value: string): string | null {
   catch { return null; }
 }
 export function categoryLabel(value: string) {
-  return Object.hasOwn(PRONOUN_CATEGORIES, value) ? PRONOUN_CATEGORIES[value as keyof typeof PRONOUN_CATEGORIES] : value;
+  return Object.hasOwn(PRONOUN_SUBJECTS, value) ? PRONOUN_SUBJECTS[value as keyof typeof PRONOUN_SUBJECTS] : value;
 }
 export function editionLabel(edition: CatalogEdition) {
-  const version = `Versione ${edition.number}`;
+  const version = `Gruppo ${edition.number}`;
   return edition.title === version ? version : `${version} — ${edition.title}`;
 }

@@ -28,6 +28,7 @@ it("edits both formats, options, metadata and filters while keeping stable IDs a
   expect(request.headers["X-Draft-Version"]).toBe("2026-10-29T12:00:00+00:00");
   expect(saved.questions[0]).toMatchObject({ id: basicQuiz().questions[0].id, prompt: "Nuovo testo", correctOptionId: "b" });
   expect(saved.questions[1].acceptedAnswers).toEqual(["un", "un altro"]); expect(saved.filters[0].values).toEqual(["articoli"]);
+  expect(saved.edition.settings).not.toHaveProperty("questionSelection");
   expect(refresh).toHaveBeenCalled();
 });
 it("does not silently repair a removed correct option, and retains input on stale saves", async () => {
@@ -63,4 +64,15 @@ it("edits conjugation and pronoun metadata without mixing their person vocabular
   await user.selectOptions(screen.getByLabelText("Variante del pronome"), "loro-feminine");
   await user.click(screen.getByRole("button", { name: "Salva bozza e apri anteprima" }));
   expect(JSON.parse(fetcher.mock.calls[1][1].body).questions[0].metadata).toEqual({ category: "direct-unstressed", pronounVariant: "loro-feminine" });
+});
+it("offers Italian selection labels and saves explicit all-questions without changing stable question IDs", async () => {
+  const fetcher = vi.fn().mockResolvedValue({ status: 200, json: async () => ({ success: true }) }); vi.stubGlobal("fetch", fetcher);
+  const user = userEvent.setup(); renderEditor();
+  expect(screen.getByLabelText("Selezione delle domande")).toHaveValue("one-per-slot");
+  await user.selectOptions(screen.getByLabelText("Selezione delle domande"), "all-questions");
+  expect(screen.getByRole("option", { name: "Tutte le domande, in ordine casuale" })).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Salva bozza e apri anteprima" }));
+  const saved = JSON.parse(fetcher.mock.calls[0][1].body);
+  expect(saved.edition.settings.questionSelection).toBe("all-questions");
+  expect(saved.questions.map((q: { id: string }) => q.id)).toEqual(basicQuiz().questions.map(q => q.id));
 });

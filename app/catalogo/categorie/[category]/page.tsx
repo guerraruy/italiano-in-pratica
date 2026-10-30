@@ -4,7 +4,7 @@ import { CategoryVersions } from "@/components/catalog";
 import { catalogCategories, decodeCategoryParam } from "@/lib/catalog/catalog";
 import { getCatalog } from "@/lib/catalog/queries";
 import { it } from "@/lib/strings/it";
-export const metadata = { title: "Versioni della categoria" };
+export const metadata = { title: "Gruppi della categoria" };
 export default async function CategoryPage({ params }: { params: Promise<{ category: string }> }) {
   const { category: encodedId } = await params;
   const id = decodeCategoryParam(encodedId);

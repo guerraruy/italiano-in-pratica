@@ -79,7 +79,7 @@ test("import-preview: paste errors, explicit collisions, protected shared previe
   await page.getByLabel("Operazione", { exact: true }).selectOption("new-edition");
   await page.getByLabel("Contenuto JSON").fill(JSON.stringify(data));
   await page.getByRole("button", { name: "Valida e salva bozza" }).click();
-  await expect(page.getByRole("main").getByRole("alert")).toContainText("Questa versione esiste già");
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("Questo gruppo esiste già");
   await page.getByLabel("Operazione", { exact: true }).selectOption("draft-revision");
   await page.getByRole("button", { name: "Valida e salva bozza" }).click();
   await expect(page).toHaveURL(/\/admin\/bozze\/[a-f0-9-]+$/);

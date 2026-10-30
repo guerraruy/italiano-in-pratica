@@ -14,7 +14,8 @@ it("requires explicit confirmation and locks duplicate publication without submi
   expect(fetcher).toHaveBeenCalledTimes(1); expect(screen.getByRole("status")).toHaveTextContent("Pubblicazione in corso");
   expect(JSON.parse(fetcher.mock.calls[0][1].body)).toEqual({ version: props.version, activeRevisionId: null });
 });
-it("announces Italian field errors, focuses feedback and allows an explicit retry", async () => {
+it("announces Italian field errors, focuses feedback even when animation frames are paused, and allows an explicit retry", async () => {
+  vi.stubGlobal("requestAnimationFrame", vi.fn());
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 422, json: async () => ({ errors: [{ path: "questions[0].metadata.person", message: "Manca la persona loro." }] }) }));
   const user = userEvent.setup(); render(<AdminPublication {...props} />);
   await user.click(screen.getByRole("checkbox")); await user.click(screen.getByRole("button"));
@@ -25,6 +26,6 @@ it("returns to the refreshed admin list on success and handles uncertain network
   const fetcher = vi.fn().mockRejectedValueOnce(new Error("technical details")).mockResolvedValue({ ok: true, json: async () => ({ success: true }) }); vi.stubGlobal("fetch", fetcher);
   const user = userEvent.setup(); render(<AdminPublication {...props} />);
   await user.click(screen.getByRole("checkbox")); await user.click(screen.getByRole("button"));
-  expect(await screen.findByRole("alert")).toHaveTextContent("Controlla lo stato della versione"); expect(screen.getByRole("alert")).not.toHaveTextContent("technical details");
+  expect(await screen.findByRole("alert")).toHaveTextContent("Controlla lo stato del gruppo"); expect(screen.getByRole("alert")).not.toHaveTextContent("technical details");
   await user.click(screen.getByRole("button")); await waitFor(() => expect(push).toHaveBeenCalledWith("/admin?pubblicato=1")); expect(refresh).toHaveBeenCalled();
 });

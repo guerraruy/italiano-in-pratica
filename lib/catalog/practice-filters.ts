@@ -3,11 +3,12 @@ import type { AttemptFilters, PracticeSubject, PracticeControl } from "@/lib/att
 import { exerciseFamily, PRONOUN_DIMENSIONS } from "@/lib/quiz/exercise-family";
 import type { QuestionMetadata } from "@/lib/quiz/metadata";
 import { categoryLabel } from "@/lib/catalog/catalog";
+import type { ShuffleSettings } from "@/lib/quiz/selection";
 import { selectAttemptQuestions } from "@/lib/attempts/selection";
 import { practiceIt as t } from "@/lib/strings/practice-it";
 
 /** Counts and valid configurations only; never serialize the question pool. */
-export function getPracticeFilters(metadata: QuestionMetadata[]): { subjects: PracticeSubject[] } {
+export function getPracticeFilters(metadata: QuestionMetadata[], settings: ShuffleSettings = { shuffleQuestions: false, shuffleOptions: false }): { subjects: PracticeSubject[] } {
   const questions = metadata.map((item, index) => ({ id: String(index), type: "text-input" as const, prompt: "", metadata: item }));
   const subjects: PracticeSubject[] = [];
   const groups = new Map<string, { family: ReturnType<typeof exerciseFamily>; category?: string; metadata: QuestionMetadata[] }>();
@@ -52,7 +53,7 @@ export function getPracticeFilters(metadata: QuestionMetadata[]): { subjects: Pr
         });
       } else if (group.category) filters.category = [group.category];
       try {
-        const selected = selectAttemptQuestions(questions, filters, { shuffleQuestions: false, shuffleOptions: false }, { random: () => 0 });
+        const selected = selectAttemptQuestions(questions, filters, { ...settings, shuffleQuestions: false, shuffleOptions: false }, { random: () => 0 });
         selections.push({ values, filters, count: selected.length });
       } catch { /* Missing/partial groups are not offered as valid starts. */ }
     }

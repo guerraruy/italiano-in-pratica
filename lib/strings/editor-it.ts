@@ -1,4 +1,7 @@
 export const editorIt = {
+  selection: "Selezione delle domande", onePerSlot: "Una domanda per variante o persona (compatibilità)",
+  allQuestions: "Tutte le domande, in ordine casuale",
+  selectionHelp: "Tutte le domande include ogni domanda compatibile con i filtri. Le coniugazioni richiedono una domanda per persona. Il salvataggio modifica solo la bozza.",
   title: "Modifica bozza", introduction: "Modifica le domande e i filtri della bozza. Gli identificatori esistenti restano invariati. Il salvataggio non pubblica il contenuto.",
   save: "Salva bozza e apri anteprima", saving: "Salvataggio in corso…", back: "Torna all’anteprima",
   prompt: "Testo della domanda", explanation: "Spiegazione", answers: "Risposte accettate (una per riga)",
@@ -8,7 +11,7 @@ export const editorIt = {
   filters: "Filtri", filter: "Filtro", label: "Etichetta", values: "Valori (uno per riga)", addFilter: "Aggiungi filtro", removeFilter: "Rimuovi filtro",
   category: "Categoria", verb: "Verbo", tense: "Tempo verbale", person: "Persona", pronounVariant: "Variante del pronome", none: "Non specificato",
   conflict: "La bozza è stata modificata o non è più modificabile. Apri di nuovo l’anteprima per caricare il contenuto aggiornato. Le modifiche in questo modulo non sono state salvate.",
-  identity: "Mantieni il test, la versione e la categoria originali della bozza.",
+  identity: "Mantieni il test, il gruppo e la categoria originali della bozza.",
   unavailable: "Impossibile confermare il salvataggio. Controlla l’anteprima prima di riprovare.",
   invalid: "Richiesta di modifica non valida. Riapri la bozza e riprova.",
   leave: "Hai modifiche non salvate. Vuoi uscire senza salvarle?",

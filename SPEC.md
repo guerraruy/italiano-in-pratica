@@ -13,6 +13,10 @@
 
 > **Purpose:** Build a small, reliable, mobile-first Italian grammar practice application. Users must be able to start practicing quickly, without registration. The administrator creates exercise content with ChatGPT, imports it as structured JSON, reviews and corrects it in the application, and publishes multiple independently accessible versions of a test. Optional accounts allow learners to save and synchronize their progress, subject to administrator approval.
 
+## Terminology and post-M3 refinement (2026-10-30)
+
+**Categoria** identifies a grammar subject family; **Gruppo** is an independently selectable exercise collection; **Domanda** is one question/answer; **Revisione** is an immutable published snapshot; **Tentativo** is one learner attempt. Internal `edition` names and existing URLs remain for compatibility. English “edition” below means Gruppo, never a revision. Existing authored titles and historical snapshots are preserved. Optional selection policy is revision-pinned; missing settings retain legacy behavior without rewriting old JSON. The deferred teacher/student groups feature is unrelated to exercise groups.
+
 ## 1. Product principles and boundaries
 
 1. **Study first.** Every core feature must directly support practicing Italian or administering the exercises.
@@ -90,7 +94,7 @@ These are functional IDs for traceability; the acceptance criteria in Section 11
 
 The development repository, source comments and technical documents may be in English. JSON property names and internal identifiers may be in English. Quiz prompts, alternatives and explanations **must be written in Italian**. Do not hard-code English UI text or expose raw provider/technical error messages to users. Prefer a small central Italian strings module; full internationalization tooling is unnecessary until additional UI languages are explicitly requested.
 
-Sample Italian labels (illustrative): `Tutti i test`, `Scegli un test`, `Versione 1`, `Inizia`, `Conferma le risposte`, `Riprova`, `Risposte corrette`, `La tua risposta`, `Spiegazione`, `Accedi`, `Registrati`, `In attesa di approvazione`, `Importa JSON`, `Modifica domanda`, `Salva bozza`, `Pubblica`, `Richieste di registrazione`.
+Sample Italian labels (illustrative): `Tutti i test`, `Scegli un test`, `Gruppo 1`, `Inizia`, `Conferma le risposte`, `Riprova`, `Risposte corrette`, `La tua risposta`, `Spiegazione`, `Accedi`, `Registrati`, `In attesa di approvazione`, `Importa JSON`, `Modifica domanda`, `Salva bozza`, `Pubblica`, `Richieste di registrazione`.
 
 ## 4. Core user journeys
 
@@ -122,7 +126,7 @@ Sample Italian labels (illustrative): `Tutti i test`, `Scegli un test`, `Version
 ### UJ-04: Publish several editions
 
 - A quiz is a *family/topic*, such as `Passato prossimo`.
-- An **edition** (`Versione 1`, `Versione 2`, etc.) is a separately selectable published question set under that family.
+- An **edition** (`Gruppo 1`, `Gruppo 2`, etc.) is a separately selectable published question set under that family.
 - Example: edition 1 has 30 questions; edition 2 has 40 new questions; an optional edition 3 may combine content from the first two.
 - Adding an edition does not hide or overwrite other published editions.
 - Admin can create an edition by importing a new JSON set, or by copying an existing edition and adding/removing questions.
@@ -148,13 +152,13 @@ Additional types such as matching, sentence ordering and multi-blank exercises a
 ### 5.2 Filters, selection and randomization
 
 - Quiz JSON defines available question-level metadata (e.g. `category`, `verb`, `tense`, `person`) and selectable filters.
-- The engine filters first, randomly selects one question from the available pool for each required conjugation person or pronoun variant, then shuffles the selected question order at the start of **every new attempt**. Shuffle choices separately for multiple-choice when enabled. Pool size does not determine attempt size; unrelated grammar categories do not use these special coverage/selection rules.
+- The engine filters first and applies the group-level `edition.settings.questionSelection` policy from the exact published revision. `all-questions` includes every eligible question exactly once, including distinct questions sharing a pronoun variant; there is no pedagogical cap or equal-per-variant count. Omitted policy preserves legacy `one-per-slot` sampling. Conjugations require `one-per-slot` and retain six-person sampling. Every new attempt shuffles the selected questions; shuffle choices separately when enabled.
 - A rerun must create a fresh attempt and **attempt** a different permutation when more than one order is possible; if practical, ensure it differs from the immediately preceding order. Randomness cannot guarantee unique sequences forever.
 - Selection must not accidentally show questions belonging to unselected categories or verb tenses.
 - If a filter produces zero questions, show an Italian empty-state message and block starting the attempt.
 - All six persons for conjugation are: `io`, `tu`, `lui/lei`, `noi`, `voi`, `loro`. The UI can label `lui/lei` as one grammatical-person slot, not two separate questions.
 - **Conjugation acceptance criterion:** for each advertised verb–tense combination, publication requires at least one question for each of the six grammatical persons. Multiple questions per person are allowed. When one verb and one tense are selected, a standard attempt presents **exactly six questions**, one randomly sampled per person, regardless of pool size. Do not start an incomplete six-person attempt without an explicit clear warning.
-- For each selected complete pronoun category, a standard attempt presents **eight questions**, one randomly sampled per variant; selecting all four complete categories presents **32 questions**. Publication requires at least one question per variant in each advertised category, and multiple questions per variant are allowed. The eight variants are `io`, `tu`, `lui`, `lei`, `noi`, `voi`, `loro (maschile)`, `loro (femminile)`; this is distinct from the six conjugation-person slots. Existing six-question conjugation and 32-question pronoun datasets remain valid minimum pools. The conjugation exercise should support selecting from the intended 50 common verbs when that complete dataset has been imported.
+- For the original four direct/indirect pronoun subjects, `one-per-slot` presents eight questions per selected complete subject (32 across four); `all-questions` presents all eligible questions, e.g. 8, 24, 40, 80 or another imported count. Publication retains minimum coverage of `io`, `tu`, `lui`, `lei`, `noi`, `voi`, `loro (maschile)`, `loro (femminile)` for those four subjects, without equal-count requirements. Reflexive stressed/unstressed subjects, `ne`, and reflexives + `ne` use explicit `all-questions`, with no artificial eight-slot requirement. Reflexive variant metadata is optional; invariant `ne` forbids it. All belong to the primary Pronomi category; see QUIZ_SCHEMA for stable IDs. Existing six/32 datasets remain supported. Support the intended 50 verbs when imported.
 
 ### 5.3 Correction and scores
 
@@ -181,7 +185,7 @@ This section defines the **minimum supported import shape**. A dedicated `QUIZ_S
   },
   "edition": {
     "number": 1,
-    "title": "Versione 1",
+    "title": "Gruppo 1",
     "settings": {
       "shuffleQuestions": true,
       "shuffleOptions": true,
@@ -225,7 +229,7 @@ For multiple-choice items, use `options: [{"id":"a","text":"mi"}, ...]` plus `co
 
 - Validate with Zod on the **server** before persisting. Client-side validation may add immediate feedback but cannot replace server validation.
 - Check supported `schemaVersion`, duplicate quiz/edition identifiers, uniqueness of question IDs, allowed question types, required fields, valid option references and answer keys, and valid filter values.
-- Validate coverage for declared complete question pools: at least one question per grammatical person for each advertised verb–tense combination, and at least one question per required pronoun variant in each advertised pronoun category. Missing coverage produces draft warnings and blocks publication. Additional questions for an already covered person or variant are valid when their question IDs are unique. Do not impose these special completeness requirements on unrelated grammar categories. Preserve the version 1 JSON structure; selecting one question per slot for an attempt is a separate engine responsibility (Section 5.2).
+- Validate coverage for declared complete question pools: at least one question per grammatical person for each advertised verb–tense combination, and at least one question per required pronoun variant in each advertised original direct/indirect pronoun subject. Missing coverage produces draft warnings and blocks publication. Additional questions for an already covered person or variant are valid when their question IDs are unique. Do not impose these special completeness requirements on unrelated grammar categories. Keep JSON version 1 with the optional compatible `edition.settings.questionSelection` setting; attempt selection is a separate engine responsibility (Section 5.2). New pronoun subjects use the coverage rules in Section 5.2.
 - Never silently overwrite an existing published edition. Require a clearly selected action: **create new edition** or **create draft revision of an existing edition**.
 - Provide an Italian error report with paths such as `questions[12].acceptedAnswers`, suitable for fixing problems without changing the code.
 - Limit upload size and number of questions per import with configurable documented limits. Sanitize/render content as plain text; do not evaluate imported JavaScript or unsafe HTML.
@@ -288,7 +292,7 @@ Simplifications:
 
 **Admin pages:** simple dashboard, quiz and edition list, import/preview, question editor and revision history, and registration approval queue.
 
-- Primary student journey should take only a few taps: `Catalogo` → `Test` → `Versione` → `Inizia`.
+- Primary student journey should take only a few taps: `Catalogo` → `Categoria` → `Gruppo` → `Filtri` → `Inizia`.
 - Avoid complex dashboards or multiple navigation levels before a learner can answer a question.
 - On narrow screens, show one question at a time (or a compact, readable progression), a visible progress indicator, and a large primary action.
 - Input fields must work well with mobile keyboards; support Enter appropriately without accidentally submitting an incomplete test.
@@ -334,7 +338,7 @@ Each criterion must have at least one specified verification method in the imple
 | AC-03 | Admin can import validated ChatGPT JSON, preview, edit and publish, without editing source code or redeploying. |
 | AC-04 | Admin can fix a published question by publishing a new revision; new attempts use the new revision and old attempts retain the original revision. |
 | AC-05 | With one verb and one tense selected, a standard conjugation attempt contains exactly six questions, one randomly sampled per person from a pool covering all six persons; multiple questions per person are allowed in the dataset. |
-| AC-06 | The four pronoun categories can be filtered individually. A published pool covers all eight variants per advertised category and may contain multiple questions per variant. A standard attempt randomly samples one per variant: eight questions per selected category, or 32 when all four complete categories are selected. |
+| AC-06 | Pronoun subjects can be filtered individually. Original four subjects retain eight-variant minimum coverage and legacy eight/32 sampling. An explicit all-questions group includes every eligible question once, with variable per-variant counts; reflexive/ne subjects use all-questions without artificial eight-slot requirements. |
 | AC-07 | Retry starts a fresh shuffled attempt; when possible its order differs from the previous attempt. |
 | AC-08 | Correct answers and explanations appear only once the completed test is submitted. |
 | AC-09 | Correct-answer data is absent from public HTML, client payloads, public APIs and client bundles before submission. |

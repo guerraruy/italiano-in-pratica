@@ -161,3 +161,61 @@ it("leaves a live edition and its complete public pool unchanged when an incompl
   expect(await readCatalog(fixture.client(),p.data.quiz.slug)).toEqual(catalog);
   expect((await fixture.client().from("revision_questions").select("question_id").eq("revision_id",replacement.id)).data).toEqual([]);
 });
+
+it("publishes variable-size all-question groups and pins grading across a selection-policy revision", async () => {
+  const savedEnv = { ...process.env };
+  process.env.ATTEMPT_SIGNING_SECRET = randomBytes(32).toString("hex");
+  process.env.NEXT_PUBLIC_SUPABASE_URL = process.env.TEST_SUPABASE_URL;
+  process.env.SUPABASE_SERVICE_ROLE_KEY = process.env.TEST_SUPABASE_SERVICE_ROLE_KEY;
+  try {
+    for (const copies of [1, 3, 5, 10]) {
+      const data = pronounQuiz();
+      data.filters[0].values = ["direct-unstressed"];
+      data.questions = data.questions.filter(q => q.metadata?.category === "direct-unstressed")
+        .flatMap(q => Array.from({ length: copies }, (_, i) => ({ ...q, id: `${q.id}-${i}` })));
+      data.edition.settings.questionSelection = "all-questions";
+      const p = await draft(data);
+      expect((await publish(p)).status).toBe(200);
+      const editionId = p.editionId;
+      const guest = fixture.client(); const session = newAnonymousSession();
+      const attempt = await startAttempt(guest, { editionId, filters: { family: ["pronouns"], category: ["direct-unstressed"] } }, session);
+      expect(attempt.questions).toHaveLength(8 * copies);
+      expect(new Set(attempt.questions.map(q => q.id))).toEqual(new Set(data.questions.map(q => q.id)));
+      expect(JSON.stringify(attempt)).not.toMatch(/acceptedAnswers|correctOptionId|explanation/);
+      await expect(startAttempt(guest, { editionId, filters: {}, questionSelection: "one-per-slot" }, session)).rejects.toMatchObject({ status: 400 });
+      const original = await state(p.id);
+      const revision = await draft(p.data, "draft-revision");
+      revision.data.edition.settings.questionSelection = "one-per-slot";
+      for (const q of revision.data.questions) if (q.type === "text-input") q.acceptedAnswers = ["risposta della nuova revisione"];
+      const save = await saveDraft(revision.id, revision.version, JSON.stringify(revision.data)); expect(save.success).toBe(true);
+      const freshDraft = { id: revision.id, ...await getDraftPreview(revision.id) };
+      expect((await publish(freshDraft)).status).toBe(200);
+      expect((await state(p.id)).revision).toEqual(original.revision);
+      const answers = attempt.questions.map(q => {
+        const source = data.questions.find(item => item.id === q.id)!;
+        return { questionId: q.id, answer: source.type === "text-input" ? source.acceptedAnswers[0] : source.correctOptionId };
+      });
+      expect(await submitAttempt({ envelope: attempt.envelope, answers }, session)).toMatchObject({ total: 8 * copies, correct: 8 * copies, percentage: 100 });
+      const retry = await startAttempt(guest, { editionId, filters: attempt.filters, previousEnvelope: attempt.envelope }, session);
+      expect(retry.questions).toHaveLength(8); expect(retry.revisionId).toBe(revision.id);
+      expect(retry.attemptId).not.toBe(attempt.attemptId);
+    }
+    for (const category of ["reflexive-unstressed", "reflexive-stressed", "ne", "reflexive-ne"]) {
+      const data = basicQuiz(); data.edition.settings.questionSelection = "all-questions";
+      data.questions = [{ id: "synthetic", type: "multiple-choice", prompt: "Esercizio sintetico.", metadata: { category }, options: [{ id: "a", text: "Prima" }, { id: "b", text: "Seconda" }], correctOptionId: "a" }];
+      const p = await draft(data);
+      expect((await client.from("edition_revisions").update({ settings: { ...data.edition.settings, questionSelection: "unsupported" } }).eq("id", p.id)).error?.code).toBe("23514");
+      if (category === "ne") expect((await client.from("revision_questions").update({ metadata: { category: "ne", pronounVariant: "io" } }).eq("revision_id", p.id)).error?.code).toBe("23514");
+      expect((await publish(p)).status).toBe(200);
+      const session = newAnonymousSession();
+      const attempt = await startAttempt(fixture.client(), { editionId: p.editionId, filters: { family: ["pronouns"], category: [category] } }, session);
+      expect(attempt.questions).toHaveLength(1);
+      expect(await submitAttempt({ envelope: attempt.envelope, answers: [{ questionId: "synthetic", answer: "a" }] }, session)).toMatchObject({ correct: 1, total: 1 });
+      expect((await state(p.id)).revision.settings.questionSelection).toBe("all-questions");
+    }
+  } finally {
+    for (const name of ["ATTEMPT_SIGNING_SECRET", "NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"]) {
+      if (savedEnv[name] === undefined) delete process.env[name]; else process.env[name] = savedEnv[name];
+    }
+  }
+});

@@ -14,7 +14,7 @@ Unknown properties are rejected at every object level. No coercion, default answ
 | `quiz` | Required object: `slug`, `title`; optional `description`, `level` (e.g. `B1`). |
 | `quiz.slug` | Lowercase ASCII letters/numbers separated by single hyphens, e.g. `passato-prossimo`. |
 | `edition` | Required object: positive integer `number`, Italian `title`, `settings`. |
-| `edition.settings` | Required booleans `shuffleQuestions`, `shuffleOptions`; `correctionMode` must be `"after-submit"`. |
+| `edition.settings` | Required booleans `shuffleQuestions`, `shuffleOptions`; `correctionMode` must be `"after-submit"`. Optional `questionSelection`: `"one-per-slot"` or `"all-questions"`; omission retains legacy sampling and is preserved verbatim. |
 | `filters` | Required array, possibly empty. Each entry has `key`, Italian `label`, and nonempty unique string `values`. Keys cannot repeat. |
 | `questions` | Required nonempty array, subject to configured question limit. |
 | Question common fields | Required `id`, `type`, `prompt`; `metadata` identifying the primary category; optional `explanation`. IDs unique throughout this payload. |
@@ -32,13 +32,13 @@ Validation does not grade or normalize answers. Later grading must trim, collaps
 
 ### Shuffle decision
 
-Keep the existing boolean `shuffleQuestions`. `false` is accepted **only as a draft with a warning**; publication requires `true`, with an Italian error explaining the setting. This preserves the import shape while respecting SPEC Section 5.2: every new attempt, including retry, shuffles questions and attempts a different order when possible. `shuffleOptions` may be `true` or `false`. No shuffle algorithm or retry engine is implemented here.
+Keep the existing boolean `shuffleQuestions`. `false` is accepted **only as a draft with a warning**; publication requires `true`, with an Italian error explaining the setting. This preserves the import shape while respecting SPEC Section 5.2: every new attempt, including retry, shuffles questions and attempts a different order when possible. `shuffleOptions` may be `true` or `false`. Attempt selection and retry use the published revision settings.
 
-## Primary category and version identity
+## Primary category and group identity
 
-Each persisted quiz family has one immutable `primary_category`, inherited by every edition and revision. It is derived from the existing question metadata, so JSON v1 gains no new field: complete conjugation metadata maps to `conjugation`, the four reserved pronoun categories map to `pronouns`, and another explicit category maps to `grammar:<category>`. All questions in an import must identify the same primary category, including drafts. Mixed families and unclassified questions are rejected with Italian field paths. Missing six/eight-slot coverage remains a draft warning within the chosen category.
+Each persisted quiz family has one immutable `primary_category`, inherited by every edition and revision. It is derived from the existing question metadata, so JSON v1 needs no separate primary-category field: complete conjugation metadata maps to `conjugation`, the eight supported pronoun subjects map to `pronouns`, and another explicit category maps to `grammar:<category>`. All questions in an import must identify the same primary category, including drafts. Mixed families and unclassified questions are rejected with Italian field paths. Missing six/eight-slot coverage remains a draft warning within the chosen category.
 
-Changing a category requires a separate quiz family, not a revision or moving an edition. Multiple quiz families may share a primary category (for example different levels); the public category page presents their version groups with titles to keep numbering clear. Existing quiz slug/edition-number URLs remain valid. Do not infer category from titles or counts. A database guard independently enforces category membership and immutable parent relationships; final publication still requires the full server validator.
+Changing a category requires a separate quiz family, not a revision or moving an edition. Multiple quiz families may share a primary category (for example different levels); the public category page presents their exercise groups with titles to keep numbering clear. Existing quiz slug/edition-number URLs remain valid. Do not infer category from titles or counts. A database guard independently enforces category membership and immutable parent relationships; final publication still requires the full server validator.
 
 ## Metadata and filters
 
@@ -46,13 +46,13 @@ Only these question `metadata` keys and filter `key` values are supported:
 
 | Key | Meaning / values |
 |---|---|
-| `category` | Nonblank category identifier. The four pronoun IDs below are reserved; other grammar categories may use a consistent string such as `articoli`. |
+| `category` | Nonblank category identifier. The eight pronoun subject IDs below are reserved; other grammar categories may use a consistent string such as `articoli`. |
 | `verb` | Nonblank infinitive label, e.g. `andare`; no fixed verb list or arbitrary tense list. |
 | `tense` | Nonblank tense label, e.g. `passato prossimo`. |
 | `person` | Conjugation only: `io`, `tu`, `lui/lei`, `noi`, `voi`, `loro`. |
 | `pronounVariant` | Pronouns only: IDs in the table below. |
 
-If any of `verb`, `tense`, `person` is present, all three are required. A reserved pronoun category requires `pronounVariant`; a pronoun variant requires a reserved category. Pronoun metadata cannot be combined with conjugation metadata on the same question. Metadata/filter strings must have no leading or trailing whitespace; comparisons are exact and case-sensitive.
+If any of `verb`, `tense`, `person` is present, all three are required. The original four direct/indirect subjects require one of the original eight `pronounVariant` IDs. Reflexive subjects accept optional variant metadata, including the additional `loro` (unspecified gender) ID, without mandatory slots. `ne` forbids variant metadata because it is invariant. A variant requires a supported pronoun subject. Pronoun metadata cannot be combined with conjugation metadata on the same question. Metadata/filter strings must have no leading or trailing whitespace; comparisons are exact and case-sensitive.
 
 Each question must identify its primary category through complete conjugation/pronoun metadata or an explicit other `category`. A declared filter requires the corresponding metadata on **every** question, and every question's value must appear in that filter's `values`. Metadata does not require a filter. Unknown filter keys, invalid person/variant values, duplicate keys/values and out-of-list question values are structural errors. A declared value with no questions produces a draft warning and prevents publication.
 
@@ -66,6 +66,10 @@ Use identifiers in JSON and labels from `lib/quiz/metadata.ts` for the interface
 | `direct-stressed` | Pronomi diretti tonici |
 | `indirect-unstressed` | Pronomi indiretti atoni |
 | `indirect-stressed` | Pronomi indiretti tonici |
+| `reflexive-unstressed` | Pronomi riflessivi atoni |
+| `reflexive-stressed` | Pronomi riflessivi tonici |
+| `ne` | Particella ne |
+| `reflexive-ne` | Riflessivi + ne |
 
 | `pronounVariant` | Italian label |
 |---|---|
@@ -77,8 +81,9 @@ Use identifiers in JSON and labels from `lib/quiz/metadata.ts` for the interface
 | `voi` | voi |
 | `loro-masculine` | loro (maschile) |
 | `loro-feminine` | loro (femminile) |
+| `loro` | loro |
 
-`lui/lei` is one conjugation person; `lui` and `lei` are separate pronoun variants. Do not put pronoun variants in `person`. Filter labels such as `Categoria`, `Verbo`, `Tempo verbale`, `Persona` and `Variante` are Italian; the later UI maps reserved values to the labels above.
+`loro` is optional for reflexive subjects only. `lui/lei` is one conjugation person; `lui` and `lei` are separate pronoun variants. Do not put pronoun variants in `person`. Filter labels such as `Categoria`, `Verbo`, `Tempo verbale`, `Persona` and `Variante` are Italian; the later UI maps reserved values to the labels above.
 
 ## Completeness, drafts and publication
 
@@ -86,24 +91,24 @@ There is no extra `complete` flag or second format. **Advertising filter values 
 
 1. When both `verb` and `tense` filters exist, every advertised verb × tense combination must contain **at least one question for each of the six conjugation persons**. This includes wholly absent combinations. An edition advertising two verbs and two tenses therefore needs coverage of all six persons in all four combinations. Split editions or adjust advertised filters if the supplied coverage is not rectangular.
 2. Every verb/tense combination actually present in metadata is also checked, even without filters. Omitting filters cannot disguise an incomplete conjugation set.
-3. Each reserved pronoun category present in metadata or advertised by the category filter must contain **at least one question per required variant** (eight variants). A single complete category can also be published independently.
+3. Each original direct/indirect pronoun category present in metadata or advertised by the category filter must contain **at least one question per required variant** (eight variants). A single complete category can also be published independently.
 4. Multiple questions for the same person/variant are valid when question IDs are unique. Counts need not be equal across slots. A 40-question category with five questions per variant is complete; 40 questions missing one variant are incomplete. Existing six-question conjugation and 32-question pronoun datasets remain valid minimum pools.
-5. Arbitrary other grammar categories have no special six/eight-item rule.
+5. Reflexive subjects and `ne` require explicit `all-questions` and have no fixed coverage/count requirement. Advertised filter values still require matching questions. Arbitrary other grammar categories have no special six/eight-item rule.
 
 Call `validateQuizJson(json, { mode: "draft" })` when saving a draft. Structural errors (including missing keys/answers, invalid metadata and duplicate IDs) fail in both modes. Completeness violations and `shuffleQuestions: false` return `success: true` with `warnings`; this means **valid draft**, not publishable content. The SPEC's one-question conjugation example yields five missing-person warnings.
 
 Immediately before publication, call the same validator with `{ mode: "publish" }`. All completeness/settings warnings become blocking errors. Never publish based on an earlier draft result. The caller must enforce server authorization and explicit publication; those workflows are outside Task 1.3.
 
-### Attempt selection required in Task 2.2
+### Group-level selection policy (post-M3)
 
-Pool completeness is a coverage check, not an attempt-size setting. The later engine must:
+`edition` remains the JSON/internal name for a **Gruppo**, independently selectable from the catalog. A **Revisione** freezes its settings, questions and keys; a **Tentativo** pins that revision and the exact selected stable IDs. This is a compatible JSON v1 extension, not a new schema version.
 
-1. Filter the pool by the selected verb/tense or pronoun categories before selecting any questions.
-2. For a standard conjugation attempt, randomly sample one available question for each of the six persons in the selected verb/tense group: exactly six questions, even from a pool of 18 or more.
-3. For each selected complete pronoun category, randomly sample one available question for each of its eight variants: eight questions per category and 32 when all four are selected, even from a pool of 160 or more.
-4. Shuffle the selected question list, and shuffle options independently when enabled. Pin the selected stable IDs and exact revision to the attempt. Retry creates a fresh selection/attempt and attempts a different order when possible under the existing retry rule; repeated questions are allowed.
+- `"questionSelection": "all-questions"`: filter first, include **every** eligible question exactly once and shuffle. Sharing `pronounVariant` does not deduplicate distinct IDs. A single original pronoun subject with 1/3/5/10 questions per variant yields 8/24/40/80 questions; any positive imported count per slot is allowed, including unequal counts. There is no pedagogical maximum. Technical limits below still apply.
+- `"questionSelection": "one-per-slot"` or **omitted**: preserve legacy behavior. Sample one per original pronoun variant per selected subject (eight each, 32 across four), or one per conjugation person per verb/tense (six). General grammar retains all eligible questions. Omission is never materialized as a default during import, reconstruction, correction, copying or publication; historical snapshots stay byte-for-byte stored as before.
+- Conjugations require omitted/`one-per-slot` policy; `all-questions` is rejected for conjugation imports to preserve six-person behavior. New reflexive/ne subjects require explicit `all-questions`; they do not inherit legacy eight-slot coverage. Invariant `ne` must omit `pronounVariant`.
+- Every new attempt and `Riprova` shuffles; retry makes a fresh signed attempt and avoids the immediately preceding order when possible. Options shuffle independently when enabled. A policy is read only from the trusted active revision, never from a learner request. Publication changes the active policy only for new attempts; old attempts grade their exact original IDs/keys/revision.
 
-Missing slots must never be filled using another person, variant or category. Pool validation does not guarantee that every later filter subset is complete; the attempt engine must check the filtered selection and apply the specified incomplete/empty-selection safeguards. Unrelated grammar categories retain their existing behavior. No random selector, new settings or question-bank system is implemented in Task 1.3.
+The draft editor exposes **Selezione delle domande**. A policy change to published material requires a correction draft and explicit publication. Copies preserve source policy; existing groups are never silently converted. Original direct/indirect completeness still means at least one per variant, **never exactly one or equal counts**. Filter-specific all-question selections may narrow to matching variants; missing/zero selections cannot start. No curriculum content is supplied by this change.
 
 ## Limits, errors and untrusted content
 
@@ -111,6 +116,8 @@ Missing slots must never be filled using another person, variant or category. Po
 
 - `maxBytes`: **2,097,152 bytes (2 MiB)** of UTF-8, checked before parsing.
 - `maxQuestions`: **5,000**, checked by Zod before semantic completeness checks.
+
+Attempt transport has separate existing limits: start/retry request bodies are capped at 64 KiB (including the previous signed envelope), and grading submissions at 2 MiB. Very large pools/IDs/answers may reach those byte limits before the 5,000-question import limit. These are explicit transport errors, never silent eight-question truncation. This improvement retains those safeguards.
 
 Configure trusted server callers with `limits: { maxBytes, maxQuestions }`; omitted values use the defaults. Overrides must be positive safe integers. There are no public/environment-controlled overrides. These defaults allow a synthetic 50-verb × six-person set (300 questions per tense); they do not assert any official verb/tense coverage. Future upload handlers must also cap the incoming stream before buffering; this validator bounds the supplied string, not transport memory.
 
@@ -137,7 +144,7 @@ This article quiz uses both question formats within one primary category:
   "quiz": { "slug": "ripasso", "title": "Ripasso di grammatica", "level": "B1" },
   "edition": {
     "number": 1,
-    "title": "Versione 1",
+    "title": "Gruppo 1",
     "settings": { "shuffleQuestions": true, "shuffleOptions": true, "correctionMode": "after-submit" }
   },
   "filters": [],
@@ -168,7 +175,7 @@ This article quiz uses both question formats within one primary category:
 {
   "schemaVersion": 1,
   "quiz": { "slug": "andare", "title": "Il verbo andare" },
-  "edition": { "number": 1, "title": "Versione 1", "settings": { "shuffleQuestions": true, "shuffleOptions": false, "correctionMode": "after-submit" } },
+  "edition": { "number": 1, "title": "Gruppo 1", "settings": { "shuffleQuestions": true, "shuffleOptions": false, "correctionMode": "after-submit" } },
   "filters": [
     { "key": "verb", "label": "Verbo", "values": ["andare"] },
     { "key": "tense", "label": "Tempo verbale", "values": ["presente"] }

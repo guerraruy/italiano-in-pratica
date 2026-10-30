@@ -60,6 +60,11 @@ export function AdminEditor({ id, version, initial }: { id: string; version: str
   return <form onSubmit={submit} className="space-y-6" aria-busy={pending}>
     <p>{t.introduction}</p>
     <fieldset disabled={pending} className="min-w-0 space-y-6">
+      <div className="space-y-2"><label htmlFor="question-selection" className="block font-bold">{t.selection}</label>
+        <select id="question-selection" className={control} aria-invalid={issues.some(issue => issue.path === "edition.settings.questionSelection")} aria-describedby="question-selection-help" value={data.edition.settings.questionSelection ?? "one-per-slot"}
+          onChange={(e) => change({ ...data, edition: { ...data.edition, settings: { ...data.edition.settings, questionSelection: e.target.value as "one-per-slot" | "all-questions" } } })}>
+          <option value="one-per-slot">{t.onePerSlot}</option><option value="all-questions">{t.allQuestions}</option>
+        </select><p id="question-selection-help">{t.selectionHelp}</p></div>
       <div className="space-y-2"><label htmlFor="editor-question" className="block font-bold">{t.question}</label><select id="editor-question" className={control} value={selected} onChange={(e) => setSelected(Number(e.target.value))}>
         {data.questions.map((q, i) => <option key={q.id} value={i}>{i + 1}. {q.id}</option>)}
       </select></div>

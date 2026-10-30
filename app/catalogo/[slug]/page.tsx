@@ -4,7 +4,7 @@ import { EditionLinks, QuizDescription } from "@/components/catalog";
 import { getCatalog } from "@/lib/catalog/queries";
 import { categoryHref } from "@/lib/catalog/catalog";
 import { it } from "@/lib/strings/it";
-export const metadata = { title: "Versioni del test" };
+export const metadata = { title: "Gruppi del test" };
 export default async function QuizPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const quiz = (await getCatalog(slug)).find((quiz) => quiz.slug === slug);

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { PublicAttempt } from "@/lib/attempts/public-attempt";
-import { PRONOUN_VARIANTS } from "@/lib/quiz/metadata";
+import { LEGACY_PRONOUN_VARIANTS } from "@/lib/quiz/metadata";
 import conjugations from "@/tests/fixtures/database/edition-1.json";
 import pronouns1 from "@/tests/fixtures/database/pronouns-1.json";
 import pronouns2 from "@/tests/fixtures/database/pronouns-2.json";
@@ -13,7 +13,7 @@ async function chooseVersion(page: Page, category: string, version: number, stor
   await page.goto("/catalogo");
   await page.getByRole("link", { name: category, exact: true }).click();
   await expect(page.locator("main h1")).toHaveText(category);
-  await page.getByRole("link", { name: new RegExp(`Versione ${version}.*${stored} domande`) }).click();
+  await page.getByRole("link", { name: new RegExp(`Gruppo ${version}.*${stored} domande`) }).click();
   await expect(page.getByRole("button", { name: "Inizia il test" })).toBeEnabled();
   await expect(page.getByLabel("Argomento", { exact: true })).toHaveCount(0);
 }
@@ -148,7 +148,7 @@ for (const [version, fixture] of [[1, pronouns1], [2, pronouns2]] as const) {
       const attempt = await start(page);
       expect(attempt.filters.category).toEqual(categories);
       expect(attempt.questions).toHaveLength(count);
-      for (const category of categories) expect(attempt.questions.filter((q) => q.metadata?.category === category).map((q) => q.metadata?.pronounVariant).sort()).toEqual(Object.keys(PRONOUN_VARIANTS).sort());
+      for (const category of categories) expect(attempt.questions.filter((q) => q.metadata?.category === category).map((q) => q.metadata?.pronounVariant).sort()).toEqual(Object.keys(LEGACY_PRONOUN_VARIANTS).sort());
       if (index === 0 || index === combinations.length - 1) {
         await complete(page, attempt, fixture);
         await retry(page, attempt);

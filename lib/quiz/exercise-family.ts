@@ -1,4 +1,4 @@
-import { PRONOUN_CATEGORIES, type QuestionMetadata } from "./metadata";
+import { PRONOUN_SUBJECTS, type QuestionMetadata } from "./metadata";
 
 export const EXERCISE_FAMILIES = ["conjugation", "pronouns", "grammar", "unclassified"] as const;
 export type ExerciseFamily = (typeof EXERCISE_FAMILIES)[number];
@@ -6,7 +6,7 @@ export type ExerciseFamily = (typeof EXERCISE_FAMILIES)[number];
 /** Same structurally disjoint groups as the existing sampler; no title guessing. */
 export function exerciseFamily(metadata?: QuestionMetadata): ExerciseFamily {
   if (metadata?.verb !== undefined && metadata.tense !== undefined) return "conjugation";
-  if (metadata?.category !== undefined && Object.hasOwn(PRONOUN_CATEGORIES, metadata.category)) return "pronouns";
+  if (metadata?.category !== undefined && Object.hasOwn(PRONOUN_SUBJECTS, metadata.category)) return "pronouns";
   return metadata?.category !== undefined ? "grammar" : "unclassified";
 }
 
@@ -16,6 +16,10 @@ export const PRONOUN_DIMENSIONS = {
   "direct-stressed": { type: "direct", form: "stressed" },
   "indirect-unstressed": { type: "indirect", form: "unstressed" },
   "indirect-stressed": { type: "indirect", form: "stressed" },
+  "reflexive-unstressed": { type: "reflexive", form: "unstressed" },
+  "reflexive-stressed": { type: "reflexive", form: "stressed" },
+  ne: { type: "ne", form: "invariant" },
+  "reflexive-ne": { type: "reflexive-ne", form: "unstressed" },
 } as const;
 
 /** Stable category identity inherited by editions/revisions; never inferred from titles. */

@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { publicationIt as t } from "@/lib/strings/publication-it";
 import { adminIt } from "@/lib/strings/admin-it";
@@ -12,6 +12,7 @@ export function AdminPublication({ id, version, activeRevisionId }: { id: string
   const [confirmed, setConfirmed] = useState(false);
   const [pending, setPending] = useState(false);
   const [errors, setErrors] = useState<Issue[]>([]);
+  useEffect(() => { if (errors.length) alert.current?.focus(); }, [errors]);
   async function publish(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!confirmed || lock.current) return;
@@ -26,7 +27,6 @@ export function AdminPublication({ id, version, activeRevisionId }: { id: string
       setErrors(result.errors ?? [{ path: "$", message: response.status === 401 ? adminIt.expired : response.status === 403 ? adminIt.denied : t.unavailable }]);
     } catch { setErrors([{ path: "$", message: t.unavailable }]); }
     lock.current = false; setPending(false);
-    requestAnimationFrame(() => alert.current?.focus());
   }
   return <form onSubmit={publish} className="space-y-4 rounded-xl border border-emerald-800 p-4" aria-label={t.title}>
     <h2 className="text-xl font-bold">{t.title}</h2><p>{t.description}</p>

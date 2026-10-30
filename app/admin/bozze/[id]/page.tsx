@@ -27,6 +27,7 @@ export default async function PreviewPage({ params }: { params: Promise<{ id: st
   return <section className="space-y-6 [overflow-wrap:anywhere]">
     <h1 className="text-3xl font-bold">{t.preview}</h1><Link href={`/admin/bozze/${(await params).id}/modifica`} className="action-secondary">{editorIt.title}</Link><p role="status">{t.saved}</p>
     <h2 className="text-2xl font-bold">{data.quiz.title} · {data.edition.title}</h2>
+    <p>{editorIt.selection}: {data.edition.settings.questionSelection === "all-questions" ? editorIt.allQuestions : editorIt.onePerSlot}</p>
     <Link href={`/admin/versioni/${preview.editionId}/revisioni`} className="action-secondary">{revisionsIt.title}</Link>
     {preview.audit.sourceRevisionId && <Link href={`/admin/revisioni/${preview.audit.sourceRevisionId}`} className="action-secondary">{revisionsIt.source}</Link>}
     <p>{t.draft} {preview.revisionNumber} · {t.questions}: {data.questions.length}</p>

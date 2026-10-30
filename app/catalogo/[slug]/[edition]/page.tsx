@@ -6,7 +6,7 @@ import { QuizDescription } from "@/components/catalog";
 import { categoryHref, editionLabel } from "@/lib/catalog/catalog";
 import { getCatalog } from "@/lib/catalog/queries";
 import { it } from "@/lib/strings/it";
-export const metadata = { title: "Dettagli della versione" };
+export const metadata = { title: "Dettagli del gruppo" };
 export default async function EditionPage({ params }: { params: Promise<{ slug: string; edition: string }> }) {
   const { slug, edition: number } = await params;
   const quiz = (await getCatalog(slug)).find((quiz) => quiz.slug === slug);

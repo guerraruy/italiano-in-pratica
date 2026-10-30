@@ -40,9 +40,9 @@ test("admin-auth: guest denial, Italian login, private dashboard, cookie refresh
   await page.keyboard.press("Enter");
   expect((await loginResponse).status()).toBe(200);
   await expect(page).toHaveURL("/admin");
-  await expect(page.getByRole("heading", { name: "Test e versioni" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Test e gruppi" })).toBeVisible();
   await expect(page.getByRole("main")).toContainText("Bozza");
-  await expect(page.getByRole("main")).toContainText("Versione 2");
+  await expect(page.getByRole("main")).toContainText("Gruppo 2");
   await expect(page.getByRole("button", { name: /Importa|Pubblica|Modifica/ })).toHaveCount(0);
   await bounds(page);
   await page.screenshot({ path: testInfo.outputPath("admin-dashboard.png"), fullPage: true });
@@ -61,7 +61,7 @@ test("admin-auth: guest denial, Italian login, private dashboard, cookie refresh
   const refreshed = await page.goto("/catalogo");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Scegli una categoria");
   await page.goto("/admin");
-  await expect(page.getByRole("heading", { name: "Test e versioni" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Test e gruppi" })).toBeVisible();
   expect(refreshed!.headers()["cache-control"]).toContain("no-store");
   const updatedCookie = (await context.cookies()).find((cookie) => cookie.name === authCookie!.name)!;
   const updated = JSON.parse(Buffer.from(updatedCookie.value.slice(7), "base64url").toString());

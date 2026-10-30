@@ -28,8 +28,8 @@ describe("category-first catalog", () => {
     expect(groups).toHaveLength(1);
     expect(groups[0].quizzes).toHaveLength(2);
     render(<CategoryVersions quizzes={[quiz]} />);
-    expect(screen.getByRole("link", { name: /Versione 1.*30 domande/ })).toHaveAttribute("href", "/catalogo/ripasso/1");
-    expect(screen.getByRole("link", { name: /Versione 2.*40 domande/ })).toHaveAttribute("href", "/catalogo/ripasso/2");
+    expect(screen.getByRole("link", { name: /Gruppo 1.*Versione 1.*30 domande/ })).toHaveAttribute("href", "/catalogo/ripasso/1");
+    expect(screen.getByRole("link", { name: /Gruppo 2.*Versione 2.*40 domande/ })).toHaveAttribute("href", "/catalogo/ripasso/2");
   });
   it("announces an empty catalog without inventing destinations", () => {
     render(<Catalog quizzes={[]} />);

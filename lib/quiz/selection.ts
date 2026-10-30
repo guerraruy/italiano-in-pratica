@@ -1,11 +1,12 @@
-import { CONJUGATION_PERSONS, FILTER_KEYS, PRONOUN_CATEGORIES, PRONOUN_VARIANTS, type QuestionMetadata } from "./metadata";
+import { CONJUGATION_PERSONS, FILTER_KEYS, PRONOUN_CATEGORIES, LEGACY_PRONOUN_VARIANTS, type QuestionMetadata } from "./metadata";
 import type { PublicQuestion } from "./public-question";
 import { randomIndex, shuffle, type RandomSource } from "./random";
 
 export type QuestionFilters = {
   readonly [Key in keyof QuestionMetadata]?: readonly NonNullable<QuestionMetadata[Key]>[];
 };
-export type ShuffleSettings = { shuffleQuestions: boolean; shuffleOptions: boolean };
+export type QuestionSelection = "one-per-slot" | "all-questions";
+export type ShuffleSettings = { shuffleQuestions: boolean; shuffleOptions: boolean; questionSelection?: QuestionSelection };
 
 /** AND across dimensions, OR within a dimension. Omitted = unrestricted; [] = none.
  * Questions must already satisfy JSON v1 structural validation, with unique IDs.
@@ -45,6 +46,8 @@ export function selectQuestions(
     previousQuestionIds?: readonly string[];
   } = {},
 ): PublicQuestion[] {
+  const policy = settings.questionSelection ?? "one-per-slot";
+  if (policy !== "one-per-slot" && policy !== "all-questions") throw new Error("Selezione delle domande non supportata.");
   for (const key of Object.keys(filters)) {
     if (!FILTER_KEYS.some((allowed) => allowed === key)) throw new Error("Filtro non supportato.");
   }
@@ -68,7 +71,7 @@ export function selectQuestions(
       const key = groupKey(metadata.verb, metadata.tense);
       group = conjugations.get(key) ?? [];
       conjugations.set(key, group);
-    } else if (metadata?.category !== undefined && Object.hasOwn(PRONOUN_CATEGORIES, metadata.category)) {
+    } else if (policy === "one-per-slot" && metadata?.category !== undefined && Object.hasOwn(PRONOUN_CATEGORIES, metadata.category)) {
       group = pronouns.get(metadata.category) ?? [];
       pronouns.set(metadata.category, group);
     } else {
@@ -88,7 +91,7 @@ export function selectQuestions(
   }
   // A selected reserved category must not disappear behind another filter.
   for (const category of filters.category ?? []) {
-    if (Object.hasOwn(PRONOUN_CATEGORIES, category) && !pronouns.has(category)) {
+    if (policy === "one-per-slot" && Object.hasOwn(PRONOUN_CATEGORIES, category) && !pronouns.has(category)) {
       throw new Error(`La categoria «${category}» non è completa per i filtri selezionati.`);
     }
   }
@@ -100,7 +103,7 @@ export function selectQuestions(
     }
   };
   for (const group of conjugations.values()) sampleSlots(group, "person", CONJUGATION_PERSONS);
-  for (const group of pronouns.values()) sampleSlots(group, "pronounVariant", Object.keys(PRONOUN_VARIANTS));
+  for (const group of pronouns.values()) sampleSlots(group, "pronounVariant", Object.keys(LEGACY_PRONOUN_VARIANTS));
 
   const ordered = settings.shuffleQuestions ? shuffle(selected, random) : [...selected];
   if (settings.shuffleQuestions && ordered.length > 1 && ordered.length === previousQuestionIds.length

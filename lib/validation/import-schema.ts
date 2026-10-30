@@ -6,6 +6,8 @@ import {
   CONJUGATION_PERSONS,
   FILTER_KEYS,
   PRONOUN_CATEGORIES,
+  PRONOUN_SUBJECTS,
+  LEGACY_PRONOUN_VARIANTS,
   PRONOUN_VARIANTS,
 } from "@/lib/quiz/metadata";
 import { primaryCategory } from "@/lib/quiz/exercise-family";
@@ -34,12 +36,19 @@ const metadataSchema = z.strictObject({
       if (metadata[key] === undefined) ctx.addIssue({ code: "custom", path: [key], message: "Per una coniugazione specifica verbo, tempo e persona." });
     }
   }
-  const pronounCategory = metadata.category !== undefined && Object.hasOwn(PRONOUN_CATEGORIES, metadata.category);
+  const pronounCategory = metadata.category !== undefined && Object.hasOwn(PRONOUN_SUBJECTS, metadata.category);
   if (metadata.pronounVariant !== undefined && !pronounCategory) {
-    ctx.addIssue({ code: "custom", path: ["category"], message: "Scegli una delle quattro categorie dei pronomi." });
+    ctx.addIssue({ code: "custom", path: ["category"], message: "Scegli una categoria dei pronomi supportata." });
   }
-  if (pronounCategory && metadata.pronounVariant === undefined) {
+  if (metadata.category !== undefined && Object.hasOwn(PRONOUN_CATEGORIES, metadata.category) && metadata.pronounVariant === undefined) {
     ctx.addIssue({ code: "custom", path: ["pronounVariant"], message: "Specifica la variante del pronome." });
+  }
+  if (metadata.category === "ne" && metadata.pronounVariant !== undefined) {
+    ctx.addIssue({ code: "custom", path: ["pronounVariant"], message: "La particella ne è invariabile: ometti la variante del pronome." });
+  }
+  if (metadata.category !== undefined && Object.hasOwn(PRONOUN_CATEGORIES, metadata.category)
+    && metadata.pronounVariant === "loro") {
+    ctx.addIssue({ code: "custom", path: ["pronounVariant"], message: "Specifica loro-masculine o loro-feminine per questa categoria." });
   }
   if (conjugation && (pronounCategory || metadata.pronounVariant !== undefined)) {
     ctx.addIssue({ code: "custom", path: ["pronounVariant"], message: "Mantieni distinte le varianti dei pronomi dalle persone della coniugazione." });
@@ -81,6 +90,7 @@ export function createQuizSchemaV1(maxQuestions: number = DEFAULT_IMPORT_LIMITS.
       number: z.number().int().positive(),
       title: text,
       settings: z.strictObject({
+        questionSelection: z.enum(["one-per-slot", "all-questions"]).optional(),
         shuffleQuestions: z.boolean(),
         shuffleOptions: z.boolean(),
         correctionMode: z.literal("after-submit", "Le correzioni sono disponibili solo dopo l'invio del test."),
@@ -98,8 +108,15 @@ export function createQuizSchemaV1(maxQuestions: number = DEFAULT_IMPORT_LIMITS.
     quiz.questions.forEach((question, index) => {
       const current = primaryCategory(question.metadata);
       if (!current) add(["questions", index, "metadata", "category"], "Specifica la categoria grammaticale della domanda.");
-      else if (category && current !== category) add(["questions", index, "metadata"], "Una versione deve contenere un solo argomento. Importa gli altri argomenti in test separati.");
+      else if (category && current !== category) add(["questions", index, "metadata"], "Un gruppo deve contenere un solo argomento. Importa gli altri argomenti in test separati.");
     });
+    if (category === "conjugation" && quiz.edition.settings.questionSelection === "all-questions") {
+      add(["edition", "settings", "questionSelection"], "Le coniugazioni richiedono una domanda per persona: usa one-per-slot.");
+    }
+    if (quiz.questions.some((q) => q.metadata?.category && Object.hasOwn(PRONOUN_SUBJECTS, q.metadata.category)
+      && !Object.hasOwn(PRONOUN_CATEGORIES, q.metadata.category)) && quiz.edition.settings.questionSelection !== "all-questions") {
+      add(["edition", "settings", "questionSelection"], "Per questi argomenti scegli all-questions: non sono previsti otto posti obbligatori.");
+    }
     const ids = new Set<string>();
     quiz.questions.forEach((question, index) => {
       if (ids.has(question.id)) add(["questions", index, "id"], "Identificatore della domanda duplicato.");
@@ -164,7 +181,7 @@ function completenessIssues(quiz: QuizImportV1): ValidationIssue[] {
     const questions = quiz.questions.filter((question) => question.metadata?.category === category);
     const filterIndex = quiz.filters.findIndex((filter) => filter.key === "category" && filter.values.includes(category));
     if (questions.length === 0 && filterIndex < 0) continue;
-    for (const [variant, variantLabel] of Object.entries(PRONOUN_VARIANTS)) {
+    for (const [variant, variantLabel] of Object.entries(LEGACY_PRONOUN_VARIANTS)) {
       if (!questions.some((question) => question.metadata?.pronounVariant === variant)) {
         const path = filterIndex >= 0 ? ["filters", filterIndex, "values", quiz.filters[filterIndex].values.indexOf(category)] : ["questions", quiz.questions.indexOf(questions[0]), "metadata", "pronounVariant"];
         add(path, `La categoria «${label}» richiede almeno una domanda per «${variantLabel}»; nessuna presente.`);

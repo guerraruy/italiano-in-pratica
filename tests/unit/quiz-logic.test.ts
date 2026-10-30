@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { CONJUGATION_PERSONS, PRONOUN_CATEGORIES, PRONOUN_VARIANTS } from "@/lib/quiz/metadata";
+import { CONJUGATION_PERSONS, PRONOUN_CATEGORIES, LEGACY_PRONOUN_VARIANTS } from "@/lib/quiz/metadata";
 import type { PublicQuestion } from "@/lib/quiz/public-question";
 import { normalizeAnswer } from "@/lib/quiz/normalization";
 import { randomIndex, shuffle } from "@/lib/quiz/random";
@@ -107,7 +107,7 @@ describe("quiz-logic slot selection", () => {
   it.each(Object.keys(PRONOUN_CATEGORIES))("selects eight variants for %s", (category) => {
     const result = select(publicQuestions(pronounQuiz()), { category: [category] });
     expect(result).toHaveLength(8);
-    expect(result.map((q) => q.metadata?.pronounVariant)).toEqual(Object.keys(PRONOUN_VARIANTS));
+    expect(result.map((q) => q.metadata?.pronounVariant)).toEqual(Object.keys(LEGACY_PRONOUN_VARIANTS));
     expect(result.every((q) => q.metadata?.category === category)).toBe(true);
   });
 

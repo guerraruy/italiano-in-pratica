@@ -31,7 +31,8 @@ export async function startAttempt(client: Awaited<ReturnType<typeof createClien
   if (revisionError) throw serviceError();
   if (!revision) throw unavailable();
   if (revision.schema_version !== 1 || revision.settings?.shuffleQuestions !== true
-    || typeof revision.settings.shuffleOptions !== "boolean" || revision.settings.correctionMode !== "after-submit") throw serviceError();
+    || typeof revision.settings.shuffleOptions !== "boolean" || revision.settings.correctionMode !== "after-submit"
+    || (revision.settings.questionSelection !== undefined && !["one-per-slot", "all-questions"].includes(revision.settings.questionSelection))) throw serviceError();
 
   const questions: PublicQuestion[] = [];
   // Fetch every page: pool sizes must not silently truncate at PostgREST's cap.

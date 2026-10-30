@@ -110,7 +110,7 @@ test("practice: eight pronouns, ordered single choices, answer preservation and 
   await expect(page.getByRole("radio").nth(1)).toBeChecked();
   await layout(page); await page.evaluate(() => scrollTo(0, 0)); await page.screenshot({ path: info.outputPath("choice-question.png"), fullPage: true });
   const dialog = page.waitForEvent("dialog");
-  const click = page.getByRole("link", { name: "Torna alle versioni della categoria" }).click();
+  const click = page.getByRole("link", { name: "Torna ai gruppi della categoria" }).click();
   const warning = await dialog; expect(warning.message()).toContain("perderai le risposte"); await warning.dismiss(); await click;
   await expect(page.getByRole("heading", { name: "Domanda 1 di 8" })).toBeVisible();
   for (let index = 0; index < 8; index++) {

@@ -1,3 +1,4 @@
+import { editorIt } from "@/lib/strings/editor-it";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getPublishedRevisionPreview } from "@/lib/admin/import";
@@ -25,6 +26,7 @@ export default async function RevisionPage({ params }: { params: Promise<{ id: s
   return <section className="space-y-6 [overflow-wrap:anywhere]">
     <h1 className="text-3xl font-bold">{t.detail} · {preview.revisionNumber}</h1>
     <h2 className="text-2xl font-bold">{data.quiz.title} · {data.edition.title}</h2>
+    <p>{editorIt.selection}: {data.edition.settings.questionSelection === "all-questions" ? editorIt.allQuestions : editorIt.onePerSlot}</p>
     <p>{preview.activeRevisionId === id ? t.current : t.previous}</p><p>{t.immutable}</p>
     <Link href={`/admin/versioni/${preview.editionId}/revisioni`} className="action-secondary">{t.title}</Link>
     {preview.activeRevisionId === id && <AdminCorrection id={id} />}

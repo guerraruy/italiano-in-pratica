@@ -27,14 +27,14 @@ test("catalog: anonymous category → version → preparation without repeated s
   await expect(page.getByRole("link", { name: /Versione 2.*40 domande/ })).toBeVisible();
   await layout(page); await page.screenshot({ path: info.outputPath("versions.png"), fullPage: true });
   for (const [version, count] of [[1, 30], [2, 40]]) {
-    await page.getByRole("link", { name: new RegExp(`Versione ${version}.*${count} domande`) }).click();
+    await page.getByRole("link", { name: new RegExp(`Gruppo ${version}.*${count} domande`) }).click();
     await expect(page).toHaveURL(`/catalogo/ripasso-sintetico/${version}`);
     await expect(page.getByLabel("Argomento", { exact: true })).toHaveCount(0);
     await expect(page.getByLabel("Verbo", { exact: true })).toBeVisible();
     await expect(page.getByLabel("Tipo", { exact: true })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Inizia il test" })).toBeEnabled();
     await layout(page); await page.screenshot({ path: info.outputPath(`edition-${version}.png`), fullPage: true });
-    await page.getByRole("link", { name: "Torna alle versioni della categoria" }).click();
+    await page.getByRole("link", { name: "Torna ai gruppi della categoria" }).click();
     await expect(page).toHaveURL("/catalogo/categorie/conjugation");
   }
   for (const marker of ["acceptedAnswers", "accepted_answers", "correctOptionId", "correct_option_id", "local-fixture:", "import_fingerprint", "Forma del presente indicativo di andare."]) expect((await Promise.all(payloads)).join("\n")).not.toContain(marker);

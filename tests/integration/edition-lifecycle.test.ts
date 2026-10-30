@@ -3,10 +3,11 @@ import { NextRequest } from "next/server";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { openAdminAuthFixture } from "@/tests/fixtures/admin-auth";
-import { basicQuiz } from "@/tests/fixtures/import-schema";
+import { basicQuiz, pronounQuiz, expandedPool } from "@/tests/fixtures/import-schema";
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ createClient: () => client }));
 import { getDraftPreview, getPublishedRevisionPreview, saveImport } from "@/lib/admin/import";
+import { createCorrection, getRevisionHistory } from "@/lib/admin/revisions";
 import { publishDraft } from "@/lib/admin/publication";
 import { saveDraft } from "@/lib/admin/editor";
 import { getEditionLifecycle, manageEdition } from "@/lib/admin/edition-lifecycle";
@@ -163,4 +164,52 @@ it("keeps copy provenance immutable and rejects foreign families/same-edition/dr
   expect((await fixture.client().from("quiz_editions").select("*").eq("id",p.editionId)).data?.[0]).not.toHaveProperty("lifecycle_by");
   const funcs=(await fixture.db.query("select p.prosecdef,p.proconfig,has_function_privilege('anon',p.oid,'EXECUTE') anon,has_function_privilege('service_role',p.oid,'EXECUTE') service from pg_proc p where p.proname='manage_quiz_edition'")).rows[0];
   expect(funcs).toMatchObject({prosecdef:false,anon:false,service:false});expect(funcs.proconfig).toContain('search_path=""');
+});
+
+it.each([undefined, "one-per-slot", "all-questions"] as const)("preserves selection policy %s through import, edit, publication, independent copy and correction history", async policy => {
+  const data = expandedPool(pronounQuiz(), 3);
+  data.quiz.slug = `lifecycle-${randomUUID()}`; slugs.push(data.quiz.slug);
+  data.questions = data.questions.filter(q => q.metadata?.category === "direct-unstressed");
+  data.filters[0].values = ["direct-unstressed"];
+  if (policy !== undefined) data.edition.settings.questionSelection = policy;
+  const saved = await saveImport(JSON.stringify(data), "new-edition", "paste");
+  if (!saved.success) throw new Error("Fixture import failed");
+  const imported = await getDraftPreview(saved.id);
+  expect(imported.data.edition.settings).toEqual(data.edition.settings);
+  const edited = structuredClone(imported.data); edited.questions[0].prompt = "Testo sintetico modificato.";
+  await saveDraft(saved.id, imported.version, JSON.stringify(edited));
+  const ready = await getDraftPreview(saved.id);
+  expect(ready.data.edition.settings).toEqual(data.edition.settings);
+  await publishDraft(saved.id, { version: ready.version, activeRevisionId: null });
+  const original = await snapshots(saved.id);
+  const source = await getEditionLifecycle(ready.editionId);
+  const copy = await manageEdition(source.id, input(source));
+  const copied = await getDraftPreview(copy.id);
+  expect(copied.data.edition.settings).toEqual(data.edition.settings);
+  expect(copied.data.questions).toEqual(edited.questions);
+  expect(copied.editionId).not.toBe(source.id);
+  await saveDraft(copy.id, copied.version, JSON.stringify(copied.data));
+  const copyReady = await getDraftPreview(copy.id);
+  await publishDraft(copy.id, { version: copyReady.version, activeRevisionId: null });
+  const correction = await createCorrection(copy.id, {});
+  const correctionDraft = await getDraftPreview(correction.id);
+  expect(correctionDraft.data.edition.settings).toEqual(data.edition.settings);
+  const corrected = structuredClone(correctionDraft.data); corrected.questions[0].prompt = "Correzione sintetica.";
+  await saveDraft(correction.id, correctionDraft.version, JSON.stringify(corrected));
+  const correctionReady = await getDraftPreview(correction.id);
+  await publishDraft(correction.id, { version: correctionReady.version, activeRevisionId: copy.id });
+  const history = await getRevisionHistory(copied.editionId);
+  expect(history.revisions.map(r => r.id)).toEqual([correction.id, copy.id]);
+  for (const id of [saved.id, copy.id, correction.id]) {
+    const historical = await getPublishedRevisionPreview(id);
+    expect(historical.data.edition.settings).toEqual(data.edition.settings);
+    if (policy === undefined) expect(historical.data.edition.settings).not.toHaveProperty("questionSelection");
+  }
+  const session = newAnonymousSession(); const guest = fixture.client();
+  for (const editionId of [source.id, copied.editionId]) {
+    const attempt = await startAttempt(guest, { editionId, filters: { family: ["pronouns"], category: ["direct-unstressed"] } }, session);
+    expect(attempt.questions).toHaveLength(policy === "all-questions" ? 24 : 8);
+    expect(new Set(attempt.questions.map(q => q.id)).size).toBe(attempt.questions.length);
+  }
+  expect(await snapshots(saved.id)).toEqual(original);
 });

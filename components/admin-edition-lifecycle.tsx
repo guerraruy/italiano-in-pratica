@@ -37,7 +37,7 @@ export function AdminEditionLifecycle({ id, number, visibility, version, activeR
     {activeRevisionId ? <form aria-label={t.copy} className="space-y-4 rounded-xl border border-stone-300 p-4" onSubmit={(event) => { event.preventDefault(); void submit("copy", event.currentTarget); }}>
       <h2 className="text-xl font-bold">{t.copy}</h2><p>{t.description}</p>
       <label className="block space-y-2"><span>{t.number}</span><input className="min-h-12 w-full min-w-0 rounded-lg border border-stone-500 bg-white p-3 text-base" name="number" type="number" min={1} max={2147483647} required defaultValue={Math.min(number + 1, 2147483647)} disabled={pending} /></label>
-      <label className="block space-y-2"><span>{t.name}</span><input className="min-h-12 w-full min-w-0 rounded-lg border border-stone-500 bg-white p-3 text-base" name="title" maxLength={200} required defaultValue={`Versione ${Math.min(number + 1, 2147483647)}`} disabled={pending} /></label>
+      <label className="block space-y-2"><span>{t.name}</span><input className="min-h-12 w-full min-w-0 rounded-lg border border-stone-500 bg-white p-3 text-base" name="title" maxLength={200} required defaultValue={`Gruppo ${Math.min(number + 1, 2147483647)}`} disabled={pending} /></label>
       <label className="flex min-h-11 cursor-pointer items-center gap-3"><input type="checkbox" className="h-11 w-11 shrink-0" checked={copyConfirmed} disabled={pending} onChange={(e) => setCopyConfirmed(e.target.checked)} />{t.confirmCopy}</label>
       <button className="action-primary" type="submit" disabled={pending || !copyConfirmed}>{t.copy}</button>
     </form> : <p>{t.noSource}</p>}

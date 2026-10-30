@@ -8,7 +8,7 @@ vi.mock("@/lib/supabase/server", () => ({ createClient: () => client }));
 import { POST } from "@/app/api/attempts/start/route";
 import { startAttempt } from "@/lib/attempts/start";
 import { ATTEMPT_LIFETIME_SECONDS, newAnonymousSession, SESSION_COOKIE, verifyAttempt } from "@/lib/attempts/envelope";
-import { CONJUGATION_PERSONS, PRONOUN_CATEGORIES, PRONOUN_VARIANTS } from "@/lib/quiz/metadata";
+import { CONJUGATION_PERSONS, PRONOUN_CATEGORIES, LEGACY_PRONOUN_VARIANTS } from "@/lib/quiz/metadata";
 import { expandedPool, pronounQuiz } from "@/tests/fixtures/import-schema";
 import { splitQuestionData, validateQuizJson } from "@/lib/validation/import-schema";
 
@@ -209,7 +209,7 @@ describe("attempt-start", () => {
     const result = await startAttempt(client, { editionId: extraEdition, filters: { category: categories } }, session);
     expect(result.questions).toHaveLength(8 * count);
     for (const category of categories) expect(result.questions.filter((q) => q.metadata?.category === category)
-      .map((q) => q.metadata?.pronounVariant).sort()).toEqual(Object.keys(PRONOUN_VARIANTS).sort());
+      .map((q) => q.metadata?.pronounVariant).sort()).toEqual(Object.keys(LEGACY_PRONOUN_VARIANTS).sort());
   });
   it("retains all 1,005 eligible general grammar questions across API pages", async () => {
     const result = await startAttempt(client, { editionId: generalEdition, filters: { category: ["articoli"] } }, session);

@@ -1,5 +1,6 @@
 export const CONJUGATION_PERSONS = ["io", "tu", "lui/lei", "noi", "voi", "loro"] as const;
 
+// Original v1 subjects with eight-slot minimum coverage; see PRONOUN_SUBJECTS for the full taxonomy.
 export const PRONOUN_CATEGORIES = {
   "direct-unstressed": "Pronomi diretti atoni",
   "direct-stressed": "Pronomi diretti tonici",
@@ -7,7 +8,15 @@ export const PRONOUN_CATEGORIES = {
   "indirect-stressed": "Pronomi indiretti tonici",
 } as const;
 
-export const PRONOUN_VARIANTS = {
+export const PRONOUN_SUBJECTS = {
+  ...PRONOUN_CATEGORIES,
+  "reflexive-unstressed": "Pronomi riflessivi atoni",
+  "reflexive-stressed": "Pronomi riflessivi tonici",
+  ne: "Particella ne",
+  "reflexive-ne": "Riflessivi + ne",
+} as const;
+
+export const LEGACY_PRONOUN_VARIANTS = {
   io: "io",
   tu: "tu",
   lui: "lui",
@@ -17,6 +26,8 @@ export const PRONOUN_VARIANTS = {
   "loro-masculine": "loro (maschile)",
   "loro-feminine": "loro (femminile)",
 } as const;
+
+export const PRONOUN_VARIANTS = { ...LEGACY_PRONOUN_VARIANTS, loro: "loro" } as const;
 
 export type QuestionMetadata = {
   category?: string;

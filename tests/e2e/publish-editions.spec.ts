@@ -43,13 +43,13 @@ test("publish-editions: import, preview, edit and publish independent 30/40 pool
       const previewUrl=page.url(); const id=previewUrl.split("/").pop()!;
       expect((await study.request.get(`http://127.0.0.1:3100/api/admin/drafts/${id}`)).status()).toBe(401);
       await page.getByRole("link",{name:"Modifica bozza"}).click();
-      const prompt=`Domanda revisionata per la versione ${number}`; await page.getByLabel("Testo della domanda").fill(prompt); data.questions[0].prompt=prompt;
+      const prompt=`Domanda revisionata per il gruppo ${number}`; await page.getByLabel("Testo della domanda").fill(prompt); data.questions[0].prompt=prompt;
       await page.getByRole("button",{name:"Salva bozza e apri anteprima"}).click(); await expect(page).toHaveURL(previewUrl);
       const publish=page.getByRole("button",{name:"Pubblica questa bozza"}); await expect(publish).toBeDisabled(); await bounds(page);
       await page.getByRole("checkbox",{name:"Confermo la pubblicazione di questa bozza"}).check();
       await page.keyboard.press("Tab"); await expect(publish).toBeFocused(); expect(await publish.evaluate(e=>getComputedStyle(e).outlineStyle)).toBe("solid");
       await page.screenshot({path:info.outputPath(`publication-${number}.png`),fullPage:false});
-      const publication=page.waitForResponse("**/publish"); await page.keyboard.press("Enter"); expect((await publication).status()).toBe(200); await expect(page).toHaveURL("/admin?pubblicato=1"); await expect(page.getByRole("main").getByRole("status")).toContainText("Versione pubblicata");
+      const publication=page.waitForResponse("**/publish"); await page.keyboard.press("Enter"); expect((await publication).status()).toBe(200); await expect(page).toHaveURL("/admin?pubblicato=1"); await expect(page.getByRole("main").getByRole("status")).toContainText("Gruppo pubblicato");
       const editionRow=(await fixture.db.query("select e.id,e.active_revision_id from quiz_editions e join quizzes q on q.id=e.quiz_id where q.slug=$1 and e.number=$2",[slug,number])).rows[0]; expect(editionRow.active_revision_id).toBe(id);
     }
     await study.reload(); const family=study.getByRole("heading",{name:`Test pubblicazione ${slug}`}).locator("..");
@@ -66,7 +66,7 @@ test("publish-editions: import, preview, edit and publish independent 30/40 pool
       }
       await study.getByRole("button",{name:"Rivedi le risposte"}).click(); const submitted=study.waitForResponse("**/api/attempts/submit"); await study.getByRole("button",{name:"Conferma e invia il test"}).click(); expect((await submitted).status()).toBe(200); await expect(study.getByText("6 risposte corrette su 6")).toBeVisible();
       const retry=study.waitForResponse("**/api/attempts/start"); await study.getByRole("button",{name:"Riprova"}).click(); const fresh:PublicAttempt=await(await retry).json(); expect(fresh.revisionId).toBe(attempt.revisionId); expect(fresh.envelope).not.toBe(attempt.envelope); expect(fresh.questions.map(q=>q.id)).not.toEqual(attempt.questions.map(q=>q.id));
-      study.once("dialog",d=>d.accept()); await study.getByRole("link",{name:"Torna alle versioni della categoria"}).click();
+      study.once("dialog",d=>d.accept()); await study.getByRole("link",{name:"Torna ai gruppi della categoria"}).click();
     }
   } finally { await guest.close(); }
 });

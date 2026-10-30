@@ -64,7 +64,7 @@ test("practice guest-journey: real corrections for both editions and formats, fr
     await expect(page.getByRole("progressbar")).toHaveAttribute("value", "0");
     await expect(page.getByText("Correzioni", { exact: true })).toHaveCount(0);
     page.once("dialog", (dialog) => dialog.accept());
-    await page.getByRole("link", { name: "Torna alle versioni della categoria" }).click();
+    await page.getByRole("link", { name: "Torna ai gruppi della categoria" }).click();
     await expect(page).toHaveURL(/\/catalogo\/categorie\/conjugation$/);
     await page.goto(`/catalogo/pronomi/${edition}`);
     await page.getByLabel("Tipo", { exact: true }).selectOption("direct");

@@ -1,5 +1,5 @@
 import type { QuizImportV1 } from "@/lib/validation/import-schema";
-import { CONJUGATION_PERSONS, PRONOUN_CATEGORIES, PRONOUN_VARIANTS } from "@/lib/quiz/metadata";
+import { CONJUGATION_PERSONS, PRONOUN_CATEGORIES, LEGACY_PRONOUN_VARIANTS } from "@/lib/quiz/metadata";
 
 // Synthetic validation fixtures only, never the final official educational dataset.
 export function basicQuiz(): QuizImportV1 {
@@ -39,11 +39,11 @@ export function pronounQuiz(): QuizImportV1 {
     "indirect-unstressed": ["mi", "ti", "gli", "le", "ci", "vi", "gli", "gli"],
     "indirect-stressed": ["a me", "a te", "a lui", "a lei", "a noi", "a voi", "a loro", "a loro"],
   };
-  quiz.questions = (Object.keys(PRONOUN_CATEGORIES) as Array<keyof typeof PRONOUN_CATEGORIES>).flatMap((category) => Object.entries(PRONOUN_VARIANTS).map(([variant, label], index) => ({
+  quiz.questions = (Object.keys(PRONOUN_CATEGORIES) as Array<keyof typeof PRONOUN_CATEGORIES>).flatMap((category) => Object.entries(LEGACY_PRONOUN_VARIANTS).map(([variant, label], index) => ({
     id: `${category}-${variant}`,
     type: "text-input" as const,
     prompt: `Scrivi il pronome: ${PRONOUN_CATEGORIES[category]}, ${label}.`,
-    metadata: { category, pronounVariant: variant as keyof typeof PRONOUN_VARIANTS },
+    metadata: { category, pronounVariant: variant as keyof typeof LEGACY_PRONOUN_VARIANTS },
     acceptedAnswers: [answers[category][index]],
   })));
   return quiz;
