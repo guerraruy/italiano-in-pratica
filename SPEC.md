@@ -15,7 +15,7 @@
 
 ## Terminology and post-M3 refinement (2026-10-30)
 
-**Categoria** identifies a grammar subject family; **Gruppo** is an independently selectable exercise collection; **Domanda** is one question/answer; **Revisione** is an immutable published snapshot; **Tentativo** is one learner attempt. Internal `edition` names and existing URLs remain for compatibility. English “edition” below means Gruppo, never a revision. Existing authored titles and historical snapshots are preserved. Optional selection policy is revision-pinned; missing settings retain legacy behavior without rewriting old JSON. The deferred teacher/student groups feature is unrelated to exercise groups.
+**Categoria** identifies a broad coherent grammatical subject; **Gruppo** is an independently selectable exercise collection; **Domanda** is one question/answer; **Revisione** is an immutable published snapshot; **Tentativo** is one learner attempt. Internal `edition` names and existing URLs remain for compatibility. English “edition” below means Gruppo, never a revision. Existing authored titles and historical snapshots are preserved. Optional selection policy is revision-pinned; missing settings retain legacy behavior without rewriting old JSON. The deferred teacher/student groups feature is unrelated to exercise groups.
 
 ## 1. Product principles and boundaries
 
@@ -101,7 +101,7 @@ Sample Italian labels (illustrative): `Tutti i test`, `Scegli un test`, `Gruppo 
 ### UJ-01: Practice as visitor
 
 1. Open the public catalog without signing in.
-2. Filter by topic, level or category, and choose a quiz and **edition**.
+2. Choose a category, then an independently selectable group directly; no public quiz-family or level selection step.
 3. Set quiz-specific filters when provided (e.g. verb and tense).
 4. Answer the selected questions on a phone or desktop.
 5. Submit the **completed test**; then view the score, correct answers, mistakes and concise explanations.
@@ -125,7 +125,7 @@ Sample Italian labels (illustrative): `Tutti i test`, `Scegli un test`, `Gruppo 
 
 ### UJ-04: Publish several editions
 
-- A quiz is a *family/topic*, such as `Passato prossimo`.
+- Internal quizzes remain technical content families; learners select groups directly within a category.
 - An **edition** (`Gruppo 1`, `Gruppo 2`, etc.) is a separately selectable published question set under that family.
 - Example: edition 1 has 30 questions; edition 2 has 40 new questions; an optional edition 3 may combine content from the first two.
 - Adding an edition does not hide or overwrite other published editions.
@@ -158,7 +158,7 @@ Additional types such as matching, sentence ordering and multi-blank exercises a
 - If a filter produces zero questions, show an Italian empty-state message and block starting the attempt.
 - All six persons for conjugation are: `io`, `tu`, `lui/lei`, `noi`, `voi`, `loro`. The UI can label `lui/lei` as one grammatical-person slot, not two separate questions.
 - **Conjugation acceptance criterion:** for each advertised verb–tense combination, publication requires at least one question for each of the six grammatical persons. Multiple questions per person are allowed. When one verb and one tense are selected, a standard attempt presents **exactly six questions**, one randomly sampled per person, regardless of pool size. Do not start an incomplete six-person attempt without an explicit clear warning.
-- For the original four direct/indirect pronoun subjects, `one-per-slot` presents eight questions per selected complete subject (32 across four); `all-questions` presents all eligible questions, e.g. 8, 24, 40, 80 or another imported count. Publication retains minimum coverage of `io`, `tu`, `lui`, `lei`, `noi`, `voi`, `loro (maschile)`, `loro (femminile)` for those four subjects, without equal-count requirements. Reflexive stressed/unstressed subjects, `ne`, and reflexives + `ne` use explicit `all-questions`, with no artificial eight-slot requirement. Reflexive variant metadata is optional; invariant `ne` forbids it. All belong to the primary Pronomi category; see QUIZ_SCHEMA for stable IDs. Existing six/32 datasets remain supported. Support the intended 50 verbs when imported.
+- For the original four direct/indirect pronoun subjects, `one-per-slot` presents eight questions per selected complete subject (32 across four); `all-questions` presents all eligible questions, e.g. 8, 24, 40, 80 or another imported count. Publication retains minimum coverage of `io`, `tu`, `lui`, `lei`, `noi`, `voi`, `loro (maschile)`, `loro (femminile)` for those four subjects, without equal-count requirements. Reflexive stressed/unstressed subjects, `ne`, and reflexives + `ne` use explicit `all-questions`, with no artificial eight-slot requirement. Reflexive variant metadata is optional; invariant `ne` forbids it. The original four types share the public category **Pronomi personali — forme semplici**. Existing technical pronouns ownership is retained; future reflexive/ne public placement remains undecided. See QUIZ_SCHEMA for stable IDs. Existing six/32 datasets remain supported. Support the intended 50 verbs when imported.
 
 ### 5.3 Correction and scores
 
@@ -338,7 +338,7 @@ Each criterion must have at least one specified verification method in the imple
 | AC-03 | Admin can import validated ChatGPT JSON, preview, edit and publish, without editing source code or redeploying. |
 | AC-04 | Admin can fix a published question by publishing a new revision; new attempts use the new revision and old attempts retain the original revision. |
 | AC-05 | With one verb and one tense selected, a standard conjugation attempt contains exactly six questions, one randomly sampled per person from a pool covering all six persons; multiple questions per person are allowed in the dataset. |
-| AC-06 | Pronoun subjects can be filtered individually. Original four subjects retain eight-variant minimum coverage and legacy eight/32 sampling. An explicit all-questions group includes every eligible question once, with variable per-variant counts; reflexive/ne subjects use all-questions without artificial eight-slot requirements. |
+| AC-06 | Pronoun types can be selected individually, in arbitrary combinations, or all together. Original four subjects retain eight-variant minimum coverage and legacy eight/32 sampling. An explicit all-questions group includes every eligible question once, with variable per-variant counts; reflexive/ne subjects use all-questions without artificial eight-slot requirements. |
 | AC-07 | Retry starts a fresh shuffled attempt; when possible its order differs from the previous attempt. |
 | AC-08 | Correct answers and explanations appear only once the completed test is submitted. |
 | AC-09 | Correct-answer data is absent from public HTML, client payloads, public APIs and client bundles before submission. |
@@ -390,3 +390,12 @@ After this `SPEC.md` is reviewed:
 ---
 
 **Definition of success:** A learner can open the application on a phone, choose a published Italian grammar test, practice immediately, and see reliable corrections. The administrator can create, correct and publish more content through a simple Italian-language interface. Approved accounts can save progress; the architecture remains small and affordable.
+
+
+## PM3-03 — Simplified category/group hierarchy and multi-select filters
+
+The public hierarchy is **Categoria → Gruppo → Filtri → Quiz → Risultati**. Categories show a short instruction and direct clickable group cards, without an intermediate Argomento/family heading, B1/B2 level or revision/version label. Each available group remains distinct even when family-local numbers overlap. The approved category **Pronomi personali — forme semplici** contains direct/indirect stressed/unstressed types as question filters, never four top-level categories. No Pronomi combinati category or additional content is introduced.
+
+A group's optional public display name is mutable group metadata, separate from immutable revision titles. Administrators may name it through authorized stale-checked management; publication/correction/copy/history still identify the stable group. Existing JSON titles and historical snapshots are preserved. Without an assigned name, use the authored title (omitting a trailing question-count annotation) or family title plus group number for generic Versione/Gruppo titles. Duplicate card names gain family/group context, with the stable slug as a final collision discriminator. Counts appear once per card; preparation shows the actual selected attempt count.
+
+Pronoun filters use Italian checkboxes, all available types checked by default, with Seleziona tutti and Deseleziona tutti. Empty selections disable start and show Italian guidance. Multiple values within one dimension combine with OR; active dimensions combine with AND. Filtering precedes the exact revision's selection policy and shuffling. Trusted start rejects unknown keys, forged/unavailable values and invalid/empty/incomplete selections against that published revision's metadata; signed envelopes bind the selected filters, IDs and order. Neither question pools nor protected answers are sent for preparation. Existing conjugation verb/tense controls and six-person sampling, import/publication coverage, grading, retry and RLS remain intact.

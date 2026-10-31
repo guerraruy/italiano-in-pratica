@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Practice } from "@/components/practice";
@@ -40,37 +40,35 @@ describe("category-aware practice", () => {
     expect(screen.getByRole("button", { name: "Inizia il test" })).toBeEnabled();
   });
 
-  it("shows Tipo/Forma for pronouns and maps 32/16/16/8 questions to the existing IDs", async () => {
-    const questions = expandedPool(pronounQuiz(), 3).questions;
-    const preparation = fromQuestions(questions);
-    const subject = preparation.subjects[0];
+  it("offers arbitrary pronoun types with all selected by default, accurate counts and no empty start", async () => {
+    const preparation = fromQuestions(expandedPool(pronounQuiz(), 3).questions);
+    const fetcher = vi.fn(); vi.stubGlobal("fetch", fetcher);
     render(<Practice editionId="edition" {...preparation} />);
-    expect(screen.getByLabelText("Tipo")).toHaveValue("");
-    expect(screen.getByLabelText("Forma")).toHaveValue("");
-    for (const label of ["Verbo", "Tempo verbale", "Persona", "Variante"]) expect(screen.queryByLabelText(label)).not.toBeInTheDocument();
-    for (const [type, form, categories, count] of [
-      ["", "", ["direct-unstressed", "direct-stressed", "indirect-unstressed", "indirect-stressed"], 32],
-      ["direct", "", ["direct-unstressed", "direct-stressed"], 16],
-      ["", "unstressed", ["direct-unstressed", "indirect-unstressed"], 16],
-      ["indirect", "stressed", ["indirect-stressed"], 8],
-    ] as const) {
-      const selected = configuration(subject, { type, form })!;
-      expect(selected.filters.category).toEqual(categories);
-      expect(selected.count).toBe(count);
-      expect(selectAttemptQuestions(questions, selected.filters, { shuffleQuestions: true, shuffleOptions: true })).toHaveLength(count);
-      fireEvent.change(screen.getByLabelText("Tipo"), { target: { value: type } });
-      fireEvent.change(screen.getByLabelText("Forma"), { target: { value: form } });
-      expect(screen.getAllByRole("status")[0]).toHaveTextContent(`Il test contiene ${count} domande.`);
+    const user = userEvent.setup();
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("checkbox")).toHaveLength(4);
+    for (const checkbox of screen.getAllByRole("checkbox")) expect(checkbox).toBeChecked();
+    expect(screen.getAllByRole("status")[0]).toHaveTextContent("32 domande");
+    await user.click(screen.getByRole("button", { name: "Deseleziona tutti" }));
+    expect(screen.getByRole("button", { name: "Inizia il test" })).toBeDisabled();
+    expect(screen.getByRole("alert")).toHaveTextContent("Seleziona almeno un tipo");
+    expect(fetcher).not.toHaveBeenCalled();
+    for (const [index, checkbox] of screen.getAllByRole("checkbox").entries()) {
+      await user.click(checkbox);
+      expect(screen.getAllByRole("status")[0]).toHaveTextContent(`${(index + 1) * 8} domande`);
     }
+    await user.click(screen.getByRole("button", { name: "Deseleziona tutti" }));
+    await user.click(screen.getByRole("checkbox", { name: "Pronomi diretti atoni" }));
+    await user.click(screen.getByRole("checkbox", { name: "Pronomi indiretti tonici" }));
+    expect(screen.getAllByRole("status")[0]).toHaveTextContent("16 domande");
+    await user.click(screen.getByRole("button", { name: "Seleziona tutti" }));
+    expect(screen.getAllByRole("status")[0]).toHaveTextContent("32 domande");
   });
 
-  it("keeps a single available pronoun category fixed and selects all eight variants", async () => {
+  it("allows deselecting even a single available pronoun type", () => {
     render(<Practice editionId="edition" {...fromQuestions(pronounsEdition.questions.filter((q) => q.metadata.category === "direct-unstressed") as { metadata: QuestionMetadata }[])} />);
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
-    expect(screen.getByText("Diretti")).toBeInTheDocument();
-    expect(screen.getByText("Atoni")).toBeInTheDocument();
-    expect(screen.queryByText("Indiretti", { exact: true })).not.toBeInTheDocument();
-    expect(screen.queryByText("Tonici", { exact: true })).not.toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Pronomi diretti atoni" })).toBeChecked();
     expect(screen.getAllByRole("status")[0]).toHaveTextContent("8 domande");
   });
 

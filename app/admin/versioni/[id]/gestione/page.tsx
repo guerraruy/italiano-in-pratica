@@ -1,3 +1,4 @@
+import { primaryCategoryLabel } from "@/lib/quiz/exercise-family";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AdminEditionLifecycle } from "@/components/admin-edition-lifecycle";
@@ -20,12 +21,13 @@ export default async function EditionPage({ params }: { params: Promise<{ id: st
   return <section className="space-y-6 [overflow-wrap:anywhere]">
     <h1 className="text-3xl font-bold">{t.title}</h1>
     <h2 className="text-2xl font-bold">{edition.quizTitle} · {it.catalog.version} {edition.number}</h2>
+    <p>{primaryCategoryLabel(edition.category)}{edition.display_name ? ` · ${edition.display_name}` : ""}</p>
     <p>{adminIt.visibility[edition.visibility]}</p>
     <dl><dt className="font-bold">{t.updated}</dt><dd>{new Date(edition.updated_at).toLocaleString("it-IT", { timeZone: "Europe/Rome" })}</dd>
       {edition.lifecycle_by && <><dt className="font-bold">{t.actor}</dt><dd className="break-all">{edition.lifecycle_by}</dd></>}
     </dl>
     {edition.copied_from_revision_id && <Link href={`/admin/revisioni/${edition.copied_from_revision_id}`} className="action-secondary">{t.source}</Link>}
-    <AdminEditionLifecycle id={edition.id} number={edition.number} visibility={edition.visibility} version={edition.updated_at} activeRevisionId={edition.active_revision_id} />
+    <AdminEditionLifecycle displayName={edition.display_name} id={edition.id} number={edition.number} visibility={edition.visibility} version={edition.updated_at} activeRevisionId={edition.active_revision_id} />
     <Link href={`/admin/versioni/${edition.id}/revisioni`} className="action-secondary">{revisionsIt.title}</Link>
     <Link href="/admin" className="action-secondary">{importIt.back}</Link>
   </section>;

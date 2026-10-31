@@ -2,8 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Practice } from "@/components/practice";
 import { getPracticeSetup } from "@/lib/catalog/practice";
-import { QuizDescription } from "@/components/catalog";
-import { categoryHref, editionLabel } from "@/lib/catalog/catalog";
+import { primaryCategoryLabel } from "@/lib/quiz/exercise-family";
+import { categoryHref, groupDisplayName } from "@/lib/catalog/catalog";
 import { getCatalog } from "@/lib/catalog/queries";
 import { it } from "@/lib/strings/it";
 export const metadata = { title: "Dettagli del gruppo" };
@@ -16,13 +16,8 @@ export default async function EditionPage({ params }: { params: Promise<{ slug: 
   if (!setup) notFound();
   return <>
     <Link className="action-secondary mb-8" href={categoryHref(quiz.primaryCategory)}>{it.catalog.backCategory}</Link>
-    <p className="mb-3 font-medium text-primary">{quiz.title}</p>
-    <h1 className="text-4xl font-semibold text-primary-ink">{editionLabel(edition)}</h1>
-    <QuizDescription quiz={{ ...quiz, categories: edition.categories }} />
-    <div className="mt-8 rounded-2xl border border-stone-200 bg-white p-6 sm:p-8">
-      <p className="text-xl font-semibold">{edition.questionCount} {it.catalog.questions}</p>
-      <Link className="action-secondary mt-6" href={categoryHref(quiz.primaryCategory)}>{it.catalog.editions}</Link>
-    </div>
+    <p className="mb-3 font-medium text-primary">{primaryCategoryLabel(quiz.primaryCategory)}</p>
+    <h1 className="text-4xl font-semibold text-primary-ink">{groupDisplayName(quiz, edition)}</h1>
     <Practice key={setup.editionId} {...setup} />
   </>;
 }

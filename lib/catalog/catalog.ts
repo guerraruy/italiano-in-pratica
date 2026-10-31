@@ -1,7 +1,7 @@
 import { PRONOUN_SUBJECTS } from "@/lib/quiz/metadata";
 import { primaryCategoryLabel } from "@/lib/quiz/exercise-family";
 
-export type CatalogEdition = { number: number; title: string; questionCount: number; categories: string[] };
+export type CatalogEdition = { number: number; title: string; displayName?: string | null; questionCount: number; categories: string[] };
 export type CatalogQuiz = {
   slug: string; title: string; description: string | null; level: string | null;
   primaryCategory: string; topic: string | null; categories: string[]; editions: CatalogEdition[];
@@ -24,4 +24,20 @@ export function categoryLabel(value: string) {
 export function editionLabel(edition: CatalogEdition) {
   const version = `Gruppo ${edition.number}`;
   return edition.title === version ? version : `${version} — ${edition.title}`;
+}
+
+/** Display metadata never rewrites the authored immutable revision title. */
+export function groupDisplayName(quiz: CatalogQuiz, edition: CatalogEdition) {
+  if (edition.displayName !== null && edition.displayName !== undefined) return edition.displayName;
+  const title = edition.title.replace(/\s*[—–-]\s*\d+ domande(?: disponibili)?\s*$/iu, "");
+  return /^(?:Versione|Gruppo)\s+\d+$/iu.test(title) ? `${quiz.title} · Gruppo ${edition.number}` : title;
+}
+export function categoryGroups(quizzes: CatalogQuiz[]) {
+  const groups = quizzes.flatMap((quiz) => quiz.editions.map((edition) => ({
+    href: `/catalogo/${quiz.slug}/${edition.number}`, name: groupDisplayName(quiz, edition), quiz, edition,
+  })));
+  const labelled = groups.map((group) => ({ ...group, name: groups.filter((other) => other.name === group.name).length > 1
+    ? `${group.name} · ${group.quiz.title} · Gruppo ${group.edition.number}` : group.name }));
+  return labelled.map((group) => ({ ...group, name: labelled.filter((other) => other.name === group.name).length > 1
+    ? `${group.name} · ${group.quiz.slug}` : group.name }));
 }

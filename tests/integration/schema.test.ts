@@ -104,7 +104,7 @@ describe("schema", () => {
   });
 
   it("enforces immutable primary category and category → edition → revision ownership", async () => {
-    expect((await db.query("select primary_category from public.quizzes order by id")).rows).toEqual([
+    expect((await db.query("select primary_category from public.quizzes where id in ('20000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000003') order by id")).rows).toEqual([
       { primary_category: "conjugation" }, { primary_category: "pronouns" }, { primary_category: "grammar:articoli" },
     ]);
     await rejects("update public.quizzes set primary_category='pronouns' where id=$1", "23514", [uuid(2, 1)]);

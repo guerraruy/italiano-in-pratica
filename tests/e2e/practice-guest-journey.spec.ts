@@ -67,8 +67,8 @@ test("practice guest-journey: real corrections for both editions and formats, fr
     await page.getByRole("link", { name: "Torna ai gruppi della categoria" }).click();
     await expect(page).toHaveURL(/\/catalogo\/categorie\/conjugation$/);
     await page.goto(`/catalogo/pronomi/${edition}`);
-    await page.getByLabel("Tipo", { exact: true }).selectOption("direct");
-    await page.getByLabel("Forma", { exact: true }).selectOption("unstressed");
+    await page.getByRole("button", { name: "Deseleziona tutti" }).click();
+    await page.getByRole("checkbox", { name: "Pronomi diretti atoni", exact: true }).check();
     await page.getByRole("button", { name: "Inizia il test" }).click();
     for (let index = 0; index < 8; index++) {
       await page.getByRole("radio").first().check();

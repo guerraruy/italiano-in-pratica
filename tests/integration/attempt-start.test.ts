@@ -204,7 +204,7 @@ describe("attempt-start", () => {
     expect(result.questions.every((q) => q.metadata?.verb === "andare" && q.metadata.tense === "presente")).toBe(true);
     expect((await db.query("select count(*) from public.revision_questions where revision_id=$1 and metadata->>'verb'='andare'", [revision1])).rows[0].count).toBe("30");
   });
-  it.each([1, 2, 4])("selects eight variants per category from five questions per slot (%i categories)", async (count) => {
+  it.each([1, 2, 3, 4])("selects eight variants per category from five questions per slot (%i categories)", async (count) => {
     const categories = Object.keys(PRONOUN_CATEGORIES).slice(0, count);
     const result = await startAttempt(client, { editionId: extraEdition, filters: { category: categories } }, session);
     expect(result.questions).toHaveLength(8 * count);

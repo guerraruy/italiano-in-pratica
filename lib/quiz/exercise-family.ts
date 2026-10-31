@@ -31,7 +31,7 @@ export function primaryCategory(metadata?: QuestionMetadata): string | null {
 
 export function primaryCategoryLabel(category: string): string {
   if (category === "conjugation") return "Coniugazione dei verbi";
-  if (category === "pronouns") return "Pronomi";
+  if (category === "pronouns") return "Pronomi personali — forme semplici";
   if (category === "grammar:articoli") return "Articoli";
   return category.startsWith("grammar:") ? category.slice(8) : category;
 }

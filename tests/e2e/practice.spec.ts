@@ -5,8 +5,8 @@ async function edition(page: Page) { await page.goto("/catalogo/ripasso-sintetic
 async function begin(page: Page, type: "conjugation" | "pronoun" = "conjugation") {
   if (type === "pronoun") {
     await page.goto("/catalogo/pronomi/1");
-    await page.getByLabel("Tipo", { exact: true }).selectOption("direct");
-    await page.getByLabel("Forma", { exact: true }).selectOption("unstressed");
+    await page.getByRole("button", { name: "Deseleziona tutti" }).click();
+    await page.getByRole("checkbox", { name: "Pronomi diretti atoni", exact: true }).check();
   }
   if (type === "conjugation") {
     await page.getByLabel("Verbo", { exact: true }).selectOption("andare");
@@ -48,7 +48,7 @@ test("practice: anonymous six-question typed attempt, keyboard, review and real 
   page.on("request", (request) => { if (request.url().endsWith("/submit")) submissions.push(request.postDataJSON()); });
   await page.goto("/catalogo");
   await page.getByRole("link", { name: "Coniugazione dei verbi", exact: true }).click();
-  await page.getByRole("link", { name: /Versione 1.*30 domande/ }).click();
+  await page.getByRole("link", { name: /Coniugazione dei verbi · Gruppo 1.*30 domande/ }).click();
   await expect(page.getByRole("button", { name: "Inizia il test" })).toBeVisible();
   await layout(page);
   await page.evaluate(() => scrollTo(0, 0)); await page.screenshot({ path: info.outputPath("filters.png"), fullPage: true });
@@ -128,9 +128,10 @@ test("practice: fixed category preparation and network/expiry errors retain answ
   await expect(page.getByLabel("Verbo", { exact: true })).toHaveCount(0);
   await expect(page.getByLabel("Tempo verbale")).toHaveCount(0);
   await expect(page.getByText("Il test contiene 32 domande.")).toBeVisible();
-  await page.getByLabel("Tipo", { exact: true }).selectOption("direct");
+  await page.getByRole("checkbox", { name: "Pronomi indiretti atoni", exact: true }).uncheck();
+  await page.getByRole("checkbox", { name: "Pronomi indiretti tonici", exact: true }).uncheck();
   await expect(page.getByText("Il test contiene 16 domande.")).toBeVisible();
-  await page.getByLabel("Forma", { exact: true }).selectOption("unstressed");
+  await page.getByRole("checkbox", { name: "Pronomi diretti tonici", exact: true }).uncheck();
   await expect(page.getByText("Il test contiene 8 domande.")).toBeVisible();
   await layout(page); await page.screenshot({ path: info.outputPath("pronoun-preparation.png"), fullPage: true });
   await page.goto("/catalogo/articoli/1");

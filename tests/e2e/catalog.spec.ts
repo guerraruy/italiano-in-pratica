@@ -17,13 +17,13 @@ test("catalog: anonymous category → version → preparation without repeated s
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Scegli una categoria");
   await expect(page.locator("html")).toHaveAttribute("lang", "it");
   await expect(page.locator("main select")).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Pronomi", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Pronomi personali — forme semplici", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Articoli", exact: true })).toBeVisible();
   await layout(page); await page.screenshot({ path: info.outputPath("catalog.png"), fullPage: true });
   await page.getByRole("link", { name: "Coniugazione dei verbi", exact: true }).click();
   await expect(page).toHaveURL("/catalogo/categorie/conjugation");
-  await expect(page.getByRole("link", { name: /Versione 1.*30 domande/ })).toBeVisible();
-  await expect(page.getByRole("link", { name: /Versione 2.*40 domande/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Coniugazione dei verbi · Gruppo 1.*30 domande/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Coniugazione dei verbi · Gruppo 2.*40 domande/ })).toBeVisible();
   await layout(page); await page.screenshot({ path: info.outputPath("versions.png"), fullPage: true });
   for (const [version, count] of [[1, 30], [2, 40]]) {
     await page.getByRole("link", { name: new RegExp(`Gruppo ${version}.*${count} domande`) }).click();
@@ -45,11 +45,11 @@ test("catalog: categories scope versions, preserve direct links and handle inval
   expect(redirect.headers().location).toBe("/");
   await page.goto("/catalogo");
   await expect(page).toHaveURL("/");
-  await page.getByRole("link", { name: "Pronomi", exact: true }).click();
+  await page.getByRole("link", { name: "Pronomi personali — forme semplici", exact: true }).click();
   await expect(page).toHaveURL("/catalogo/categorie/pronouns");
   for (const link of await page.locator("main a[href*='/pronomi/']").all()) expect(await link.getAttribute("href")).toMatch(/^\/catalogo\/pronomi\/[12]$/);
-  await page.getByRole("link", { name: /Versione 1.*32 domande/ }).click();
-  await expect(page.getByLabel("Tipo", { exact: true })).toBeVisible(); await expect(page.getByLabel("Forma", { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: /^Pronomi · Gruppo 1.*32 domande/ }).click();
+  await expect(page.getByRole("checkbox")).toHaveCount(4);
   await expect(page.getByLabel("Verbo", { exact: true })).toHaveCount(0);
   await page.goto("/catalogo/articoli/1");
   await expect(page.locator("main select")).toHaveCount(0);

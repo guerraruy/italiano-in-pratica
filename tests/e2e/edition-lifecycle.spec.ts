@@ -37,6 +37,17 @@ test("edition-lifecycle: independent editable copy, collisions, withdraw/archive
   const quiz=page.getByRole("heading",{name:data.quiz.title,exact:true}).locator("..");await quiz.getByRole("link",{name:"Gestisci gruppo"}).click();await expect(page).toHaveURL(`/admin/versioni/${editionId}/gestione`);
   await bounds(page);expect(await page.getByLabel("Titolo del nuovo gruppo").evaluate(e=>getComputedStyle(e).fontSize)).toBe("16px");
   await page.screenshot({path:info.outputPath("edition-lifecycle.png"),fullPage:true});
+  await page.getByLabel("Nome pubblico", { exact: true }).fill("Identificare il pronome");
+  await page.getByRole("button", { name: "Salva nome", exact: true }).click();
+  await expect(page).toHaveURL("/admin?nome=1");
+  await expect(page.getByRole("status")).toContainText("Nome del gruppo aggiornato");
+  await page.goto(`/admin/versioni/${editionId}/gestione`);
+  await expect(page.getByLabel("Nome pubblico", { exact: true })).toHaveValue("Identificare il pronome");
+  expect(await snapshot()).toEqual(original);
+  const publicGroup = await context.newPage();
+  await publicGroup.goto(`/catalogo/${data.quiz.slug}/1`);
+  await expect(publicGroup.locator("main h1")).toHaveText("Identificare il pronome");
+  await publicGroup.close();
   const copy=page.getByRole("button",{name:"Copia in un nuovo gruppo"});await expect(copy).toBeDisabled();
   await page.getByLabel("Numero del nuovo gruppo").fill("1");await page.getByRole("checkbox",{name:"Confermo la creazione di un gruppo indipendente"}).check();await copy.click();
   await expect(page.getByRole("main").getByRole("alert")).toContainText("numero è già utilizzato");await expect(page.getByRole("main").getByRole("alert")).toBeFocused();

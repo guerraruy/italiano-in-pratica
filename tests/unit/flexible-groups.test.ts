@@ -25,7 +25,7 @@ it.each([1, 3, 5, 10])("all-questions retains every eligible question once with 
   expect(retry.map(q => q.id)).not.toEqual(selected.map(q => q.id));
   expect(new Set(retry.map(q => q.id))).toEqual(new Set(selected.map(q => q.id)));
   const setup = getPracticeFilters(pool.map(q => q.metadata!), data.edition.settings).subjects[0];
-  expect(setup.selections.find(s => s.values.type === "direct" && s.values.form === "unstressed")?.count).toBe(copies * 8);
+  expect(setup.selections.find(s => s.values.category === "direct-unstressed")?.count).toBe(copies * 8);
 });
 it("filters all-questions by variant without silently filling other variants", () => {
   const data = group(5);
@@ -83,14 +83,14 @@ it.each(["reflexive-unstressed", "reflexive-stressed", "ne", "reflexive-ne"])("r
   delete data.edition.settings.questionSelection;
   expect(validateQuizJson(JSON.stringify(data), { mode: "draft" }).success).toBe(false);
 });
-it("offers consistent type/form filters for mixed future pronoun subjects, including invariant ne", () => {
+it("offers metadata type checkboxes for mixed future pronoun subjects, including invariant ne", () => {
   const categories = ["reflexive-unstressed", "reflexive-stressed", "ne", "reflexive-ne"];
   const subject = getPracticeFilters(categories.map(category => ({ category })), {
     questionSelection: "all-questions", shuffleQuestions: true, shuffleOptions: false,
   }).subjects[0];
   expect(subject.id).toBe("pronouns");
-  expect(subject.controls[0].options.map(o => o.label)).toEqual(["Tutti", "Riflessivi", "Particella ne", "Riflessivi + ne"]);
-  const ne = subject.selections.find(s => s.values.type === "ne" && s.values.form === "invariant")!;
+  expect(subject.controls[0].options.map(o => o.label)).toEqual(["Pronomi riflessivi atoni", "Pronomi riflessivi tonici", "Particella ne", "Riflessivi + ne"]);
+  const ne = subject.selections.find(s => s.values.category === "ne")!;
   expect(ne.count).toBe(1); expect(ne.filters.category).toEqual(["ne"]);
-  expect(subject.selections.some(s => s.values.type === "ne" && s.values.form === "stressed")).toBe(false);
+  expect(subject.controls[0].multiple).toBe(true);
 });

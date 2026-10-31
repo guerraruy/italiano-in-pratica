@@ -183,6 +183,6 @@ describe("import transaction, protected preview and RLS", () => {
     expect((await preview(before[0].revision.id)).status).toBe(404);
     expect((await preview("invalid")).status).toBe(404);
     const guest = fixture.client();
-    expect((await guest.from("quiz_editions").select("number")).data).toHaveLength(5);
+    expect((await guest.from("quiz_editions").select("number").in("id", ["30000000-0000-4000-8000-000000000001", "30000000-0000-4000-8000-000000000002", "30000000-0000-4000-8000-000000000003", "30000000-0000-4000-8000-000000000004", "30000000-0000-4000-8000-000000000005"])).data).toHaveLength(5);
   });
 });

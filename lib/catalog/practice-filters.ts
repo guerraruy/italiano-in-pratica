@@ -1,7 +1,7 @@
 import "server-only";
 import type { AttemptFilters, PracticeSubject, PracticeControl } from "@/lib/attempts/public-attempt";
-import { exerciseFamily, PRONOUN_DIMENSIONS } from "@/lib/quiz/exercise-family";
-import type { QuestionMetadata } from "@/lib/quiz/metadata";
+import { exerciseFamily } from "@/lib/quiz/exercise-family";
+import { PRONOUN_SUBJECTS, type QuestionMetadata } from "@/lib/quiz/metadata";
 import { categoryLabel } from "@/lib/catalog/catalog";
 import type { ShuffleSettings } from "@/lib/quiz/selection";
 import { selectAttemptQuestions } from "@/lib/attempts/selection";
@@ -24,12 +24,9 @@ export function getPracticeFilters(metadata: QuestionMetadata[], settings: Shuff
       const values = [...new Set(group.metadata.map((item) => item[key]!))];
       controls.push({ key, label: t.filters[key], options: [{ value: "", label: t.all }, ...values.map((value) => ({ value, label: value }))] });
     }
-    const categories = Object.keys(PRONOUN_DIMENSIONS).filter((category) => group.metadata.some((item) => item.category === category));
-    if (group.family === "pronouns") for (const key of ["type", "form"] as const) {
-      const values = [...new Set(categories.map((category) => PRONOUN_DIMENSIONS[category as keyof typeof PRONOUN_DIMENSIONS][key]))];
-      const options = values.map((value) => ({ value, label: t.pronouns[value] }));
-      controls.push({ key, label: t.pronouns[key], options: values.length > 1 ? [{ value: "", label: key === "type" ? "Tutti" : "Tutte" }, ...options] : options });
-    }
+    const categories = Object.keys(PRONOUN_SUBJECTS).filter((category) => group.metadata.some((item) => item.category === category));
+    if (group.family === "pronouns") controls.push({ key: "category", label: t.pronounTypes, multiple: true,
+      options: categories.map((value) => ({ value, label: categoryLabel(value) })) });
     let combinations: Record<string, string>[] = [{}];
     if (group.family === "conjugation") {
       // Only observed pairs and their unrestricted forms can be nonempty.
@@ -47,10 +44,7 @@ export function getPracticeFilters(metadata: QuestionMetadata[], settings: Shuff
         if (values.verb) filters.verb = [values.verb];
         if (values.tense) filters.tense = [values.tense];
       } else if (group.family === "pronouns") {
-        filters.category = categories.filter((category) => {
-          const dimensions = PRONOUN_DIMENSIONS[category as keyof typeof PRONOUN_DIMENSIONS];
-          return (!values.type || values.type === dimensions.type) && (!values.form || values.form === dimensions.form);
-        });
+        filters.category = [values.category];
       } else if (group.category) filters.category = [group.category];
       try {
         const selected = selectAttemptQuestions(questions, filters, { ...settings, shuffleQuestions: false, shuffleOptions: false }, { random: () => 0 });

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { practiceConfiguration, practiceDefaults, type PracticeSelection } from "@/lib/catalog/practice-configuration";
 import { Results } from "@/components/results";
 import { QuestionControls } from "@/components/question-controls";
 import type { PracticeSubject, PublicAttempt } from "@/lib/attempts/public-attempt";
@@ -8,9 +9,8 @@ import type { AttemptResult } from "@/lib/attempts/result";
 import { practiceIt as t } from "@/lib/strings/practice-it";
 
 export function Practice({ editionId, subject }: { editionId: string; subject: PracticeSubject | null }) {
-  const defaults = (item?: PracticeSubject | null) => Object.fromEntries(item?.controls.map(({ key, options }) => [key, options[0]?.value ?? ""]) ?? []);
-  const [selection, setSelection] = useState<Record<string, string>>(() => defaults(subject));
-  const configuration = subject?.selections.find(({ values }) => subject.controls.every(({ key }) => values[key] === selection[key]));
+  const [selection, setSelection] = useState<PracticeSelection>(() => practiceDefaults(subject));
+  const configuration = practiceConfiguration(subject, selection);
   const [attempt, setAttempt] = useState<PublicAttempt | null>(null);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [index, setIndex] = useState(0);
@@ -23,7 +23,7 @@ export function Practice({ editionId, subject }: { editionId: string; subject: P
   const locked = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const unfinished = attempt !== null && result === null;
-  const selectionError = !subject ? t.subjectUnavailable : !configuration ? t.selection : "";
+  const selectionError = !subject ? t.subjectUnavailable : !configuration ? (subject.controls.some((control) => control.multiple && (selection[control.key] as string[]).length === 0) ? t.noTypes : t.selection) : "";
 
   useEffect(() => {
     if (!unfinished) return;
@@ -99,10 +99,22 @@ export function Practice({ editionId, subject }: { editionId: string; subject: P
     <form className="mt-5" onSubmit={(event) => { event.preventDefault(); void start(); }}>
       <fieldset disabled={busy} className="grid min-w-0 gap-4 sm:grid-cols-2">
         <legend className="sr-only">{t.configure}</legend>
-        {subject?.controls.map((control) => <div key={control.key} className="min-w-0">
-          {control.options.length === 1 ? <p><span className="font-semibold">{control.label}: </span>{control.options[0].label}</p> : <>
+        {subject?.controls.map((control) => <div key={control.key} className={control.multiple ? "min-w-0 sm:col-span-2" : "min-w-0"}>
+          {control.multiple ? <fieldset>
+            <legend className="font-semibold">{control.label}</legend>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <button type="button" className="action-secondary" onClick={() => { setSelection({ ...selection, [control.key]: control.options.map(({ value }) => value) }); setError(""); }}>{t.selectAll}</button>
+              <button type="button" className="action-secondary" onClick={() => { setSelection({ ...selection, [control.key]: [] }); setError(""); }}>{t.deselectAll}</button>
+            </div>
+            {control.options.map(({ value, label }) => <label key={value} className="mt-2 flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border border-stone-500 p-3 has-checked:border-primary has-checked:bg-primary-soft">
+              <input type="checkbox" className="h-5 w-5 shrink-0 accent-primary" checked={(selection[control.key] as string[]).includes(value)} onChange={(event) => {
+                const values = selection[control.key] as string[];
+                setSelection({ ...selection, [control.key]: event.target.checked ? [...values, value] : values.filter((item) => item !== value) }); setError("");
+              }} />{label}
+            </label>)}
+          </fieldset> : control.options.length === 1 ? <p><span className="font-semibold">{control.label}: </span>{control.options[0].label}</p> : <>
             <label htmlFor={`filter-${control.key}`} className="block font-semibold">{control.label}</label>
-            <select id={`filter-${control.key}`} value={selection[control.key] ?? ""} className="mt-2 min-h-12 w-full rounded-lg border border-stone-500 px-3 py-2"
+            <select id={`filter-${control.key}`} value={selection[control.key] as string ?? ""} className="mt-2 min-h-12 w-full rounded-lg border border-stone-500 px-3 py-2"
               onChange={(event) => { setSelection({ ...selection, [control.key]: event.target.value }); setError(""); }}>
               {control.options.map(({ value, label }) => <option key={value} value={value}
                 disabled={!subject.selections.some(({ values }) => subject.controls.every(({ key }) => values[key] === (key === control.key ? value : selection[key])))}>{label}</option>)}

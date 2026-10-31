@@ -22,7 +22,7 @@ describe("category-first catalog", () => {
     const seededCatalog = catalog.filter((quiz) => ["ripasso-sintetico", "pronomi", "articoli"].includes(quiz.slug));
     expect(seededCatalog).toHaveLength(3);
     const categories = catalogCategories(seededCatalog);
-    expect(categories.map((category) => category.label)).toEqual(["Articoli", "Coniugazione dei verbi", "Pronomi"]);
+    expect(categories.map((category) => category.label)).toEqual(["Articoli", "Coniugazione dei verbi", "Pronomi personali — forme semplici"]);
     expect(categories.find((c) => c.id === "conjugation")!.quizzes[0].editions.map((e) => [e.number, e.questionCount])).toEqual([[1, 30], [2, 40]]);
     expect(categories.find((c) => c.id === "pronouns")!.quizzes[0].editions.map((e) => [e.number, e.questionCount])).toEqual([[1, 32], [2, 40]]);
     expect(categories.find((c) => c.id === "grammar:articoli")!.quizzes[0].editions.map((e) => e.number)).toEqual([1]);

@@ -14,7 +14,7 @@ export async function readCatalog(client: Awaited<ReturnType<typeof createClient
     if (error || !data) throw new Error(it.error.description);
     for (const quiz of data) {
       const { data: rows, error: editionError } = await client.from("quiz_editions")
-        .select("id,number,active_revision_id").eq("quiz_id", quiz.id).eq("visibility", "published").order("number");
+        .select("id,number,active_revision_id,display_name").eq("quiz_id", quiz.id).eq("visibility", "published").order("number");
       if (editionError || !rows) throw new Error(it.error.description);
       const editions: CatalogEdition[] = [];
       for (const edition of rows) {
@@ -36,7 +36,7 @@ export async function readCatalog(client: Awaited<ReturnType<typeof createClient
           if (questions.length < 1000) break;
         }
         if (!questionCount) continue;
-        editions.push({ number: edition.number, title: revision.title, questionCount, categories: [...categories] });
+        editions.push({ number: edition.number, title: revision.title, displayName: edition.display_name, questionCount, categories: [...categories] });
       }
       if (editions.length) quizzes.push({
         primaryCategory: quiz.primary_category, slug: quiz.slug, title: quiz.title, description: quiz.description, level: quiz.level,

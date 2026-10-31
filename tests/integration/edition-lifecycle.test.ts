@@ -51,6 +51,8 @@ it("denies every lifecycle mutation/read and direct RPC for guests, every learne
   const p=await published();const original=client;
   const denied=async(status:number)=>{
     await expect(getEditionLifecycle(p.editionId)).rejects.toMatchObject({status});
+    expect((await client.rpc("rename_quiz_group", { group_id: p.editionId, expected_version: p.state.updated_at, expected_active_revision: p.id, group_name: "Nome negato" })).error).not.toBeNull();
+    expect((await request(p.editionId, { operation: "rename", version: p.state.updated_at, activeRevisionId: p.id, title: "Nome negato" })).status).toBe(status);
     for(const operation of ["copy","unpublish","archive"]){
       expect((await request(p.editionId,input(p.state,operation))).status).toBe(status);
       await expect(manageEdition(p.editionId,input(p.state,operation))).rejects.toMatchObject({status});
@@ -212,4 +214,35 @@ it.each([undefined, "one-per-slot", "all-questions"] as const)("preserves select
     expect(new Set(attempt.questions.map(q => q.id)).size).toBe(attempt.questions.length);
   }
   expect(await snapshots(saved.id)).toEqual(original);
+});
+
+it("renames group metadata with authorization, stale protection and audit without touching snapshots, drafts, signed grading or ownership", async () => {
+  const p = await published();
+  const correction = await createCorrection(p.id, {});
+  const draftBefore = await snapshots(correction.id), publishedBefore = await snapshots(p.id);
+  const guest = fixture.client(), session = newAnonymousSession();
+  const attempt = await startAttempt(guest, { editionId: p.editionId, filters: {} }, session);
+  const rename = { operation: "rename", version: p.state.updated_at, activeRevisionId: p.id, title: "Identificare il pronome" };
+  expect((await request(p.editionId, { ...rename, title: " " })).status).toBe(400);
+  expect((await request(p.editionId, { ...rename, title: "x".repeat(201) })).status).toBe(400);
+  expect((await request(p.editionId, rename, "https://foreign.invalid")).status).toBe(403);
+  for (const group_name of ["", " ", "\t\n", "x".repeat(201)]) {
+    expect((await client.rpc("rename_quiz_group", { group_id: p.editionId, expected_version: p.state.updated_at, expected_active_revision: p.id, group_name })).error).not.toBeNull();
+  }
+  expect(await getEditionLifecycle(p.editionId)).toEqual(p.state);
+  expect((await request(p.editionId, rename)).status).toBe(200);
+  const renamed = await getEditionLifecycle(p.editionId);
+  expect(renamed).toMatchObject({ display_name: rename.title, lifecycle_by: admin.id, active_revision_id: p.id, quiz_id: p.state.quiz_id });
+  expect(renamed.updated_at).not.toBe(p.state.updated_at);
+  expect((await request(p.editionId, rename)).status).toBe(409);
+  expect((await guest.from("quiz_editions").select("display_name").eq("id", p.editionId)).data).toEqual([{ display_name: rename.title }]);
+  expect(await snapshots(p.id)).toEqual(publishedBefore); expect(await snapshots(correction.id)).toEqual(draftBefore);
+  const env = { ...process.env };
+  try {
+    process.env.SUPABASE_SERVICE_ROLE_KEY = process.env.TEST_SUPABASE_SERVICE_ROLE_KEY; process.env.NEXT_PUBLIC_SUPABASE_URL = process.env.TEST_SUPABASE_URL;
+    const answers = attempt.questions.map(q => { const source = p.data.questions.find(s => s.id === q.id)!; return { questionId: q.id, answer: source.type === "text-input" ? source.acceptedAnswers[0] : source.correctOptionId }; });
+    expect((await submitAttempt({ envelope: attempt.envelope, answers }, session)).percentage).toBe(100);
+  } finally { process.env = env; }
+  const funcs = (await fixture.db.query("select p.prosecdef,p.proconfig,has_function_privilege('anon',p.oid,'EXECUTE') anon,has_function_privilege('service_role',p.oid,'EXECUTE') service from pg_proc p where p.proname='rename_quiz_group'")).rows[0];
+  expect(funcs).toMatchObject({ prosecdef: false, anon: false, service: false }); expect(funcs.proconfig).toContain('search_path=""');
 });

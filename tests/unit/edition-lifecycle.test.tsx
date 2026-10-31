@@ -36,6 +36,16 @@ it("keeps archived snapshots copyable while omitting invalid visibility actions;
   vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("private internals")));
   const user = userEvent.setup(); render(<AdminEditionLifecycle {...props} visibility="archived" />);
   expect(screen.queryByRole("button", { name: "Archivia gruppo" })).not.toBeInTheDocument();
-  await user.click(screen.getByRole("checkbox")); await user.click(screen.getByRole("button"));
+  await user.click(screen.getByRole("checkbox")); await user.click(screen.getByRole("button", { name: "Copia in un nuovo gruppo" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("Controlla i gruppi"); expect(screen.getByRole("alert")).not.toHaveTextContent("private internals");
+});
+
+it("saves the public group name independently of snapshots and reports a specific naming success", async () => {
+  const fetcher = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ success: true, id: props.id }) }); vi.stubGlobal("fetch", fetcher);
+  const user = userEvent.setup(); render(<AdminEditionLifecycle {...props} displayName="Identificare il pronome" />);
+  expect(screen.getByLabelText("Nome pubblico")).toHaveValue("Identificare il pronome");
+  await user.clear(screen.getByLabelText("Nome pubblico")); await user.type(screen.getByLabelText("Nome pubblico"), "Completare la frase");
+  await user.click(screen.getByRole("button", { name: "Salva nome" }));
+  expect(JSON.parse(fetcher.mock.calls[0][1].body)).toEqual({ operation: "rename", version: props.version, activeRevisionId: props.activeRevisionId, title: "Completare la frase" });
+  await waitFor(() => expect(push).toHaveBeenCalledWith("/admin?nome=1")); expect(refresh).toHaveBeenCalled();
 });

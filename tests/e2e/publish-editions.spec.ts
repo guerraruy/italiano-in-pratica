@@ -52,8 +52,9 @@ test("publish-editions: import, preview, edit and publish independent 30/40 pool
       const publication=page.waitForResponse("**/publish"); await page.keyboard.press("Enter"); expect((await publication).status()).toBe(200); await expect(page).toHaveURL("/admin?pubblicato=1"); await expect(page.getByRole("main").getByRole("status")).toContainText("Gruppo pubblicato");
       const editionRow=(await fixture.db.query("select e.id,e.active_revision_id from quiz_editions e join quizzes q on q.id=e.quiz_id where q.slug=$1 and e.number=$2",[slug,number])).rows[0]; expect(editionRow.active_revision_id).toBe(id);
     }
-    await study.reload(); const family=study.getByRole("heading",{name:`Test pubblicazione ${slug}`}).locator("..");
-    await expect(family).toContainText("30 domande"); await expect(family).toContainText("40 domande");
+    await study.reload();
+    await expect(study.locator(`a[href="/catalogo/${slug}/1"]`)).toContainText("30 domande");
+    await expect(study.locator(`a[href="/catalogo/${slug}/2"]`)).toContainText("40 domande");
     for (const data of datasets) {
       const number=data.edition.number;
       await study.goto(`http://127.0.0.1:3100/catalogo/${slug}/${number}`);

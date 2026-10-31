@@ -51,7 +51,7 @@ describe("category-first catalog", () => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Scegli una categoria");
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Coniugazione dei verbi" })).toHaveAttribute("href", "/catalogo/categorie/conjugation");
-    expect(screen.getByRole("link", { name: "Pronomi" })).toHaveAttribute("href", "/catalogo/categorie/pronouns");
+    expect(screen.getByRole("link", { name: "Pronomi personali — forme semplici" })).toHaveAttribute("href", "/catalogo/categorie/pronouns");
     expect(screen.queryByText("Tutti", { exact: true })).not.toBeInTheDocument();
   });
   it("renders conservative descriptions by stable ID and omits unknown-category copy", () => {
@@ -65,15 +65,15 @@ describe("category-first catalog", () => {
     expect(unknown.querySelector("p")).toBeNull();
     expect(screen.getByRole("link", { name: "constructor" }).querySelector("p")).toBeNull();
     expect(screen.getAllByRole("link")).toHaveLength(5);
-    expect(screen.getByRole("link", { name: "Pronomi" })).toHaveAccessibleDescription("Esercizi sull’uso dei pronomi italiani.");
+    expect(screen.getByRole("link", { name: "Pronomi personali — forme semplici" })).toHaveAccessibleDescription("Esercizi sull’uso dei pronomi italiani.");
   });
   it("groups only nonempty categories, keeping independently numbered editions scoped", () => {
     const groups = catalogCategories([quiz, { ...quiz, slug: "altro" }, { ...quiz, primaryCategory: "pronouns", editions: [] }]);
     expect(groups).toHaveLength(1);
     expect(groups[0].quizzes).toHaveLength(2);
     render(<CategoryVersions quizzes={[quiz]} />);
-    expect(screen.getByRole("link", { name: /Gruppo 1.*Versione 1.*30 domande/ })).toHaveAttribute("href", "/catalogo/ripasso/1");
-    expect(screen.getByRole("link", { name: /Gruppo 2.*Versione 2.*40 domande/ })).toHaveAttribute("href", "/catalogo/ripasso/2");
+    expect(screen.getByRole("link", { name: /Coniugazione dei verbi · Gruppo 1.*30 domande/ })).toHaveAttribute("href", "/catalogo/ripasso/1");
+    expect(screen.getByRole("link", { name: /Coniugazione dei verbi · Gruppo 2.*40 domande/ })).toHaveAttribute("href", "/catalogo/ripasso/2");
   });
   it("announces an empty catalog without inventing destinations", () => {
     render(<Catalog quizzes={[]} />);

@@ -17,7 +17,7 @@ export const it = {
     apply: "Applica filtri", clear: "Rimuovi filtri", filters: "Filtra i test",
     empty: "Nessun test disponibile", emptyDescription: "Non ci sono ancora test pubblicati. Torna a trovarci presto.",
     noResults: "Nessun test corrisponde ai filtri scelti.",
-    choose: "Scegli un gruppo per consultarne i dettagli.",
+    choose: "Scegli un gruppo per iniziare a esercitarti.",
     unavailable: "La pratica sarà disponibile prossimamente.",
     questions: "domande disponibili", version: "Gruppo",
   },

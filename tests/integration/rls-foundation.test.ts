@@ -192,7 +192,7 @@ describe("rls-foundation", () => {
       where n.nspname in ('public','private') order by p.proname`);
     expect(functions.filter((f) => f.anon).map((f) => f.proname)).toEqual([]);
     expect(functions.filter((f) => f.authenticated).map((f) => f.proname))
-      .toEqual(["create_quiz_correction", "get_my_account_status", "import_quiz_draft", "is_admin", "is_approved_learner", "manage_quiz_edition", "my_account_status", "publish_quiz_draft", "question_primary_category", "save_quiz_draft"]);
+      .toEqual(["create_quiz_correction", "get_my_account_status", "import_quiz_draft", "is_admin", "is_approved_learner", "manage_quiz_edition", "my_account_status", "publish_quiz_draft", "question_primary_category", "rename_quiz_group", "save_quiz_draft"]);
     expect(functions.filter((f) => f.prosecdef).every((f) => f.proconfig.includes('search_path=""'))).toBe(true);
     await db.query("create table public.future_private_probe(secret text)");
     await db.query("create function public.future_private_rpc() returns text language sql as $$ select 'secret'::text $$");

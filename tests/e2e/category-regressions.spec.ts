@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { PublicAttempt } from "@/lib/attempts/public-attempt";
-import { LEGACY_PRONOUN_VARIANTS } from "@/lib/quiz/metadata";
+import { PRONOUN_SUBJECTS, LEGACY_PRONOUN_VARIANTS } from "@/lib/quiz/metadata";
 import conjugations from "@/tests/fixtures/database/edition-1.json";
 import pronouns1 from "@/tests/fixtures/database/pronouns-1.json";
 import pronouns2 from "@/tests/fixtures/database/pronouns-2.json";
@@ -13,7 +13,9 @@ async function chooseVersion(page: Page, category: string, version: number, stor
   await page.goto("/catalogo");
   await page.getByRole("link", { name: category, exact: true }).click();
   await expect(page.locator("main h1")).toHaveText(category);
-  await page.getByRole("link", { name: new RegExp(`^Gruppo ${version} — Versione ${version} ${stored} domande disponibili$`) }).click();
+  const link = page.locator(`main a[href="/catalogo/${category === "Articoli" ? "articoli" : category === "Coniugazione dei verbi" ? "ripasso-sintetico" : "pronomi"}/${version}"]`);
+  await expect(link).toContainText(`${stored} domande disponibili`);
+  await link.click();
   await expect(page.getByRole("button", { name: "Inizia il test" })).toBeEnabled();
   await expect(page.getByLabel("Argomento", { exact: true })).toHaveCount(0);
 }
@@ -66,7 +68,7 @@ async function retry(page: Page, attempt: PublicAttempt) {
 test("category regression: clicking every available card resolves the actual category and versions", async ({ page }) => {
   for (const [label, categoryPath, editionPath, versions] of [
     ["Coniugazione dei verbi", "conjugation", "ripasso-sintetico", 2],
-    ["Pronomi", "pronouns", "pronomi", 2],
+    ["Pronomi personali — forme semplici", "pronouns", "pronomi", 2],
     ["Articoli", "grammar%3Aarticoli", "articoli", 1],
   ] as const) {
     await page.goto("/catalogo");
@@ -118,31 +120,22 @@ test("category regression: conjugation has stable idle focus/navigation and comp
   await retry(page, attempt);
 });
 
-const combinations = [
-  ["", "", ["direct-unstressed", "direct-stressed", "indirect-unstressed", "indirect-stressed"]],
-  ["direct", "", ["direct-unstressed", "direct-stressed"]],
-  ["indirect", "", ["indirect-unstressed", "indirect-stressed"]],
-  ["", "unstressed", ["direct-unstressed", "indirect-unstressed"]],
-  ["", "stressed", ["direct-stressed", "indirect-stressed"]],
-  ["direct", "unstressed", ["direct-unstressed"]],
-  ["direct", "stressed", ["direct-stressed"]],
-  ["indirect", "unstressed", ["indirect-unstressed"]],
-  ["indirect", "stressed", ["indirect-stressed"]],
-] as const;
+const types = ["direct-unstressed", "direct-stressed", "indirect-unstressed", "indirect-stressed"] as const;
+const combinations = Array.from({ length: 15 }, (_, index) => types.filter((_, bit) => (index + 1) & (1 << bit)));
 for (const [version, fixture] of [[1, pronouns1], [2, pronouns2]] as const) {
-  test(`category regression: pronoun version ${version} exposes all categories and samples all nine Tipo/Forma combinations`, async ({ page }) => {
+  test(`category regression: pronoun version ${version} exposes all categories and samples all fifteen checkbox combinations`, async ({ page }) => {
     test.setTimeout(120000);
     page.on("dialog", (dialog) => void dialog.accept()); // Deliberately leave the active count-only attempts.
-    for (const [index, [type, form, categories]] of combinations.entries()) {
-      await chooseVersion(page, "Pronomi", version, fixture.questions.length);
+    for (const [index, categories] of combinations.entries()) {
+      await chooseVersion(page, "Pronomi personali — forme semplici", version, fixture.questions.length);
       await expect(page.getByLabel("Verbo", { exact: true })).toHaveCount(0);
       await expect(page.getByLabel("Tempo verbale", { exact: true })).toHaveCount(0);
-      await expect(page.getByLabel("Tipo", { exact: true })).toHaveValue("");
-      await expect(page.getByLabel("Forma", { exact: true })).toHaveValue("");
-      expect(await page.getByLabel("Tipo", { exact: true }).locator("option").allTextContents()).toEqual(["Tutti", "Diretti", "Indiretti"]);
-      expect(await page.getByLabel("Forma", { exact: true }).locator("option").allTextContents()).toEqual(["Tutte", "Atoni", "Tonici"]);
-      await page.getByLabel("Tipo", { exact: true }).selectOption(type);
-      await page.getByLabel("Forma", { exact: true }).selectOption(form);
+      await expect(page.getByRole("checkbox")).toHaveCount(4);
+      for (const checkbox of await page.getByRole("checkbox").all()) await expect(checkbox).toBeChecked();
+      await page.getByRole("button", { name: "Deseleziona tutti" }).click();
+      await expect(page.getByRole("button", { name: "Inizia il test" })).toBeDisabled();
+      await expect(page.locator("main").getByRole("alert")).toContainText("Seleziona almeno un tipo");
+      for (const category of categories) await page.getByRole("checkbox", { name: PRONOUN_SUBJECTS[category], exact: true }).check();
       const count = categories.length * 8;
       await expect(page.getByText(`Il test contiene ${count} domande.`, { exact: true })).toBeVisible();
       const attempt = await start(page);

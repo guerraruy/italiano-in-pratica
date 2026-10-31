@@ -1,3 +1,4 @@
+import { primaryCategoryLabel } from "@/lib/quiz/exercise-family";
 import { editionLifecycleIt } from "@/lib/strings/edition-lifecycle-it";
 import { revisionsIt } from "@/lib/strings/revisions-it";
 import { publicationIt } from "@/lib/strings/publication-it";
@@ -13,7 +14,7 @@ import { it } from "@/lib/strings/it";
 export const dynamic = "force-dynamic";
 export const metadata = { title: adminIt.title, robots: { index: false, follow: false } };
 
-export default async function AdminPage({ searchParams }: { searchParams: Promise<{ pubblicato?: string; gestione?: string }> }) {
+export default async function AdminPage({ searchParams }: { searchParams: Promise<{ pubblicato?: string; gestione?: string; nome?: string }> }) {
   let quizzes;
   try { quizzes = await getAdminCatalog(); }
   catch (error) {
@@ -29,6 +30,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     <h1 className="text-3xl font-bold text-primary-ink">{adminIt.title}</h1>
     {(await searchParams).pubblicato === "1" && <p role="status">{publicationIt.success}</p>}
     {(await searchParams).gestione === "1" && <p role="status">{editionLifecycleIt.success}</p>}
+    {(await searchParams).nome === "1" && <p role="status">{editionLifecycleIt.nameSuccess}</p>}
     <nav aria-label={adminIt.title} className="flex flex-wrap items-start gap-4">
       <a href="#test" className="action-secondary">{adminIt.list}</a>
       <Link href="/admin/importa" className="action-primary">{importIt.title}</Link>
@@ -40,9 +42,10 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       {!quizzes.length && <p>{adminIt.empty}</p>}
       {quizzes.map((quiz) => <article key={quiz.id} className="space-y-4 rounded-xl border border-stone-300 bg-white p-5">
         <h3 className="text-xl font-bold">{quiz.title}</h3>
+        {quiz.category && <p>{primaryCategoryLabel(quiz.category)}</p>}
         {!quiz.editions.length && <p>{adminIt.noEditions}</p>}
         <ul className="space-y-5">{quiz.editions.map((edition) => <li key={edition.number} className="space-y-2">
-          <h4 className="font-bold">{it.catalog.version} {edition.number} · {adminIt.visibility[edition.visibility]}</h4>
+          <h4 className="font-bold">{it.catalog.version} {edition.number}{edition.displayName ? ` — ${edition.displayName}` : ""} · {adminIt.visibility[edition.visibility]}</h4>
           <Link href={`/admin/versioni/${edition.id}/gestione`} className="action-secondary">{editionLifecycleIt.title}</Link>
           <p>{edition.hasDraft ? adminIt.hasDraft : adminIt.noDraft}</p>
           <Link href={`/admin/versioni/${edition.id}/revisioni`} className="action-secondary">{revisionsIt.title}</Link>
