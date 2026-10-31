@@ -11,6 +11,7 @@ export const practiceIt = {
   selection: "Nessuna selezione completa disponibile. Cambia verbo o tempo, oppure i tipi di pronomi. Se non ci sono altre opzioni, torna al catalogo.",
   invalid: "Scegli un valore disponibile per ogni filtro.",
   startError: "Non è stato possibile iniziare il test. Controlla la connessione e riprova.",
+  removed: "Il gruppo non è più disponibile. Torna al catalogo e scegli un altro gruppo.",
   submitError: "Invio non riuscito. Le risposte sono ancora qui: controlla la connessione e riprova.",
   expired: "Il tentativo non è valido o è scaduto. Dura due ore dall'inizio. Le risposte restano visibili, ma per inviarle occorre iniziare un nuovo test dal catalogo.",
   invalidAnswers: "Controlla le risposte: ogni domanda richiede una risposta valida prima dell'invio.",

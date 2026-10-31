@@ -1,0 +1,53 @@
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, expect, it, vi } from "vitest";
+import { AdminGroupDeletion } from "@/components/admin-group-deletion";
+const push = vi.fn(), refresh = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh }) }));
+const preview = { id: "30000000-0000-4000-8000-000000000099", number: 2, displayName: "Articoli", title: "Gruppo 2", quizTitle: "Grammatica", slug: "test", category: "grammar:articoli", published: true, revisionCount: 3, questionRecords: 60, currentQuestions: 20, attemptCount: 5, answerCount: 100, copyCount: 1, fingerprint: "a".repeat(64) };
+beforeEach(() => {
+  vi.clearAllMocks();
+  HTMLDialogElement.prototype.showModal = function () { this.setAttribute("open", ""); };
+  HTMLDialogElement.prototype.close = function () { this.removeAttribute("open"); this.dispatchEvent(new Event("close")); };
+});
+it("loads actual impact, requires exact phrase and posts only the stable target and fingerprint before redirect", async () => {
+  const fetcher = vi.fn().mockResolvedValueOnce({ ok: true, json: async () => preview }).mockResolvedValueOnce({ ok: true, json: async () => ({ success: true }) });
+  vi.stubGlobal("fetch", fetcher); const user = userEvent.setup();
+  render(<AdminGroupDeletion id={preview.id} />);
+  const opener = screen.getByRole("button", { name: "Elimina definitivamente" }); await user.click(opener);
+  const dialog = screen.getByRole("dialog");
+  await waitFor(() => expect(within(dialog).getByText("60")).toBeInTheDocument());
+  expect(within(dialog).getByText("20")).toBeInTheDocument(); expect(within(dialog).getAllByText("Articoli")).toHaveLength(2);
+  const remove = within(dialog).getByRole("button", { name: "Elimina definitivamente" });
+  expect(remove).toBeDisabled(); const input = within(dialog).getByLabelText("Per confermare, scrivi ELIMINA");
+  await user.type(input, "elimina"); expect(remove).toBeDisabled();
+  fireEvent.submit(input.closest("form")!); expect(fetcher).toHaveBeenCalledTimes(1);
+  await user.clear(input); await user.type(input, "ELIMINA"); expect(remove).toBeEnabled();
+  await user.tab(); expect(within(dialog).getByRole("button", { name: "Annulla" })).toHaveFocus();
+  await user.tab(); expect(remove).toHaveFocus();
+  await user.tab(); expect(input).toHaveFocus();
+  await user.tab({ shift: true }); expect(remove).toHaveFocus();
+  await user.click(remove);
+  expect(fetcher.mock.calls[1][0]).toBe(`/api/admin/editions/${preview.id}/deletion`);
+  expect(JSON.parse(fetcher.mock.calls[1][1].body)).toEqual({ fingerprint: preview.fingerprint, confirmation: "ELIMINA" });
+  await waitFor(() => expect(push).toHaveBeenCalledWith("/admin?eliminato=1"));
+});
+it("announces conflicts with focus, blocks reuse and restores focus on cancel", async () => {
+  const fetcher = vi.fn().mockResolvedValueOnce({ ok: true, json: async () => preview }).mockResolvedValueOnce({ ok: false, json: async () => ({ errors: [{ message: "Il gruppo è cambiato." }] }) });
+  vi.stubGlobal("fetch", fetcher); const user = userEvent.setup(); render(<AdminGroupDeletion id={preview.id} />);
+  const opener = screen.getByRole("button", { name: "Elimina definitivamente" }); await user.click(opener);
+  const dialog = screen.getByRole("dialog"), remove = within(dialog).getByRole("button", { name: "Elimina definitivamente" });
+  await user.type(await within(dialog).findByLabelText("Per confermare, scrivi ELIMINA"), "ELIMINA"); await user.click(remove);
+  await waitFor(() => expect(screen.getByRole("alert")).toHaveFocus()); expect(remove).toBeDisabled(); expect(push).not.toHaveBeenCalled();
+  await user.click(within(dialog).getByRole("button", { name: "Annulla" })); expect(opener).toHaveFocus();
+});
+it("never claims deletion on network failure and prevents repeated submissions", async () => {
+  let reject!: (error: Error) => void;
+  const fetcher = vi.fn().mockResolvedValueOnce({ ok: true, json: async () => preview }).mockImplementationOnce(() => new Promise((_, fail) => { reject = fail; }));
+  vi.stubGlobal("fetch", fetcher); const user = userEvent.setup(); render(<AdminGroupDeletion id={preview.id} />);
+  await user.click(screen.getByRole("button", { name: "Elimina definitivamente" })); const dialog = screen.getByRole("dialog");
+  const input = await within(dialog).findByLabelText("Per confermare, scrivi ELIMINA"); await user.type(input, "ELIMINA");
+  const remove = within(dialog).getByRole("button", { name: "Elimina definitivamente" }); await user.dblClick(remove);
+  expect(fetcher).toHaveBeenCalledTimes(2); expect(remove).toBeDisabled();
+  reject(new Error("private provider details")); await screen.findByRole("alert"); expect(dialog).not.toHaveTextContent("private provider details"); expect(push).not.toHaveBeenCalled();
+});

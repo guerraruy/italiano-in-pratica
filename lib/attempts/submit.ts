@@ -42,6 +42,7 @@ export async function submitAttempt(input: unknown, session: string | undefined,
     selected_questions: context.items.map((item) => item.questionId),
   });
   if (error) throw serviceError();
+  if (Array.isArray(data) && data.length === 0) throw new AttemptError(attemptMessages.unavailable, 410);
   const stored = z.array(storedItemSchema).safeParse(data);
   if (!stored.success || stored.data.length !== context.items.length) throw serviceError();
   const keys: ProtectedAnswer[] = stored.data.map((row, index) => {

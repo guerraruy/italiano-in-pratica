@@ -82,7 +82,7 @@ export function Practice({ editionId, subject }: { editionId: string; subject: P
       if (!response.ok) {
         const data = await response.json();
         if (response.status === 400 && data.error === "Il tentativo non è valido o è scaduto. Inizia un nuovo test.") setExpired(true);
-        else setError(response.status === 400 ? t.invalidAnswers : t.submitError);
+        else setError(response.status === 410 ? t.removed : response.status === 400 ? t.invalidAnswers : t.submitError);
         return;
       }
       setResult((await response.json() ?? {}) as AttemptResult);

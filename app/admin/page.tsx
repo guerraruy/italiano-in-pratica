@@ -1,3 +1,4 @@
+import { groupDeletionIt } from "@/lib/strings/group-deletion-it";
 import { primaryCategoryLabel } from "@/lib/quiz/exercise-family";
 import { editionLifecycleIt } from "@/lib/strings/edition-lifecycle-it";
 import { revisionsIt } from "@/lib/strings/revisions-it";
@@ -14,7 +15,7 @@ import { it } from "@/lib/strings/it";
 export const dynamic = "force-dynamic";
 export const metadata = { title: adminIt.title, robots: { index: false, follow: false } };
 
-export default async function AdminPage({ searchParams }: { searchParams: Promise<{ pubblicato?: string; gestione?: string; nome?: string }> }) {
+export default async function AdminPage({ searchParams }: { searchParams: Promise<{ pubblicato?: string; gestione?: string; nome?: string; eliminato?: string }> }) {
   let quizzes;
   try { quizzes = await getAdminCatalog(); }
   catch (error) {
@@ -31,6 +32,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     {(await searchParams).pubblicato === "1" && <p role="status">{publicationIt.success}</p>}
     {(await searchParams).gestione === "1" && <p role="status">{editionLifecycleIt.success}</p>}
     {(await searchParams).nome === "1" && <p role="status">{editionLifecycleIt.nameSuccess}</p>}
+    {(await searchParams).eliminato === "1" && <p role="status">{groupDeletionIt.success}</p>}
     <nav aria-label={adminIt.title} className="flex flex-wrap items-start gap-4">
       <a href="#test" className="action-secondary">{adminIt.list}</a>
       <Link href="/admin/importa" className="action-primary">{importIt.title}</Link>

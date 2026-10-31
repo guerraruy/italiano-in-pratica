@@ -175,14 +175,14 @@ describe("grading", () => {
     expect((await trusted.rpc("get_attempt_grading_items", { ...rpc, pinned_edition: replacement })).data).toEqual([]);
   });
   it("fails closed for unavailable revisions or inconsistent signed selections", async () => {
-    for (const [editionId, revisionId, selected] of [
-      [replacement, revision, questions],
-      [edition, "40000000-0000-4000-8000-000000000003", questions],
-      [edition, revision, [{ id: "foreign", type: "text-input", prompt: "Domanda." }]],
-      [edition, revision, [{ id: "choice", type: "text-input", prompt: "Domanda." }]],
-    ] as Array<[string, string, PublicQuestion[]]>) {
+    for (const [editionId, revisionId, selected, status] of [
+      [replacement, revision, questions, 410],
+      [edition, "40000000-0000-4000-8000-000000000003", questions, 410],
+      [edition, revision, [{ id: "foreign", type: "text-input", prompt: "Domanda." }], 410],
+      [edition, revision, [{ id: "choice", type: "text-input", prompt: "Domanda." }], 503],
+    ] as Array<[string, string, PublicQuestion[], number]>) {
       const envelope = issueAttempt(editionId, revisionId, {}, selected, session).envelope;
-      await denied({ envelope, answers: selected.map((q) => ({ questionId: q.id, answer: q.type === "multiple-choice" ? "a" : "risposta" })) }, session, 503);
+      await denied({ envelope, answers: selected.map((q) => ({ questionId: q.id, answer: q.type === "multiple-choice" ? "a" : "risposta" })) }, session, status);
     }
   });
   it("contains no protected data before submission", () => {
