@@ -1,0 +1,58 @@
+import "server-only";
+import { createHash } from "node:crypto";
+import { z } from "zod";
+import { requireAdmin } from "@/lib/auth/authorization";
+import { getDraftPreview, getPublishedRevisionPreview, ImportError, importSource } from "@/lib/admin/import";
+import { getEditionMetadata } from "@/lib/admin/edition-lifecycle";
+import { mergeIncremental } from "@/lib/admin/incremental-merge";
+import { incrementalIt as t } from "@/lib/strings/incremental-it";
+
+/** Shared source choice for append previews and structural coverage downloads. */
+export async function getGroupWorkingSource(id: string) {
+  const { client } = await requireAdmin();
+  if (!z.uuid().safeParse(id).success) throw new ImportError(t.invalid);
+  const group = await getEditionMetadata(id);
+  const { data: drafts, error } = await client.from("edition_revisions").select("id").eq("edition_id", id).eq("status", "draft").limit(2);
+  if (error || !drafts) throw new ImportError(t.unavailable, 503);
+  if (drafts.length > 1) throw new ImportError(t.ambiguous, 409);
+  const revisionId = drafts[0]?.id ?? group.active_revision_id;
+  if (!revisionId) throw new ImportError(t.unavailable, 409);
+  return { group, drafts, draftId: drafts[0]?.id as string | undefined, revisionId: revisionId as string };
+}
+
+export async function previewIncremental(id: string, raw: string, source: unknown) {
+  await requireAdmin();
+  if (!importSource.safeParse(source).success) throw new ImportError(t.invalid);
+  const { group, drafts, revisionId } = await getGroupWorkingSource(id);
+  if (group.visibility === "archived" || (!drafts.length && group.visibility !== "published")) throw new ImportError(t.unavailable, 409);
+  const target = drafts.length ? await getDraftPreview(revisionId) : await getPublishedRevisionPreview(revisionId);
+  if (target.editionId !== id || target.activeRevisionId !== group.active_revision_id) throw new ImportError(t.conflict, 409);
+  const proposal = mergeIncremental(target.data, raw);
+  if (!proposal.success) return proposal;
+  // Bound the confirmation to exact bytes, target document, versions and draft choice.
+  const fingerprint = createHash("sha256").update(raw, "utf8").digest("hex");
+  const token = createHash("sha256").update(JSON.stringify([id, group.updated_at, group.active_revision_id, drafts, target.version, target.data, fingerprint, source])).digest("hex");
+  return { ...proposal, token, fingerprint, group, target, draftId: drafts[0]?.id ?? null };
+}
+
+export async function applyIncremental(id: string, raw: string, source: unknown, token: unknown) {
+  const { client } = await requireAdmin();
+  if (typeof token !== "string" || !/^[a-f0-9]{64}$/.test(token)) throw new ImportError(t.invalid);
+  const preview = await previewIncremental(id, raw, source);
+  if (!preview.success) return preview;
+  if (token !== preview.token) throw new ImportError(t.conflict, 409);
+  const { data, error } = await client.rpc("append_quiz_questions", {
+    group_id: id, expected_group_version: preview.group.updated_at,
+    expected_active_revision: preview.group.active_revision_id, target_id: preview.draftId ?? preview.group.active_revision_id,
+    expected_target_version: preview.target.version, use_draft: preview.draftId !== null,
+    base_document: preview.target.data, merged_document: preview.data,
+    origin: source, fingerprint: preview.fingerprint,
+  });
+  if (error) {
+    if (["P0002", "23505", "40P01", "55P03"].includes(error.code)) throw new ImportError(t.conflict, 409);
+    throw new ImportError(t.unavailable, 503);
+  }
+  const result = z.uuid().safeParse(data);
+  if (!result.success) throw new ImportError(t.unavailable, 503);
+  return { success: true as const, id: result.data };
+}

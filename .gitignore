@@ -8,6 +8,9 @@ out/
 build/
 dist/
 coverage/
+# Coverage export is application source, not generated test coverage.
+!/app/api/admin/editions/*/coverage/
+!/app/api/admin/editions/*/coverage/route.ts
 playwright-report/
 test-results/
 *.tsbuildinfo

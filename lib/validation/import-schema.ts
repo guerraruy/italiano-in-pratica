@@ -10,6 +10,7 @@ import {
   LEGACY_PRONOUN_VARIANTS,
   PRONOUN_VARIANTS,
 } from "@/lib/quiz/metadata";
+import { getConjugationCoverage } from "@/lib/quiz/conjugation-coverage";
 import { primaryCategory } from "@/lib/quiz/exercise-family";
 import type { PublicQuestion } from "@/lib/quiz/public-question";
 
@@ -23,7 +24,7 @@ const text = z.string().refine((value) => value.trim().length > 0, "Inserisci un
 const identifier = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/, "Usa un identificatore con lettere ASCII, numeri, trattini o trattini bassi.");
 const slug = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Usa uno slug con lettere minuscole, numeri e trattini.");
 const filterText = text.refine((value) => value === value.trim(), "Rimuovi gli spazi iniziali e finali dal valore del filtro.");
-const metadataSchema = z.strictObject({
+export const metadataSchemaV1 = z.strictObject({
   category: filterText.optional(),
   verb: filterText.optional(),
   tense: filterText.optional(),
@@ -58,7 +59,7 @@ const metadataSchema = z.strictObject({
 const questionBase = {
   id: identifier,
   prompt: text,
-  metadata: metadataSchema.optional(),
+  metadata: metadataSchemaV1.optional(),
   explanation: text.optional(),
 };
 export const questionSchemaV1 = z.discriminatedUnion("type", [
@@ -119,7 +120,7 @@ export function createQuizSchemaV1(maxQuestions: number = DEFAULT_IMPORT_LIMITS.
     }
     const ids = new Set<string>();
     quiz.questions.forEach((question, index) => {
-      if (ids.has(question.id)) add(["questions", index, "id"], "Identificatore della domanda duplicato.");
+      if (ids.has(question.id)) add(["questions", index, "id"], `Identificatore della domanda duplicato: «${question.id}».`);
       ids.add(question.id);
     });
     const keys = new Set<string>();
@@ -157,24 +158,9 @@ function formatPath(path: readonly PropertyKey[]): string {
 function completenessIssues(quiz: QuizImportV1): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
   const add = (path: Path, message: string) => issues.push({ path: formatPath(path), message });
-  const groups = new Map<string, { verb: string; tense: string; path: Path }>();
-  const groupKey = (verb: string, tense: string) => JSON.stringify([verb, tense]);
-  quiz.questions.forEach((question, index) => {
-    const metadata = question.metadata;
-    if (metadata?.verb && metadata.tense) groups.set(groupKey(metadata.verb, metadata.tense), { verb: metadata.verb, tense: metadata.tense, path: ["questions", index, "metadata", "person"] });
-  });
-  const verbs = quiz.filters.find((filter) => filter.key === "verb");
-  const tenses = quiz.filters.find((filter) => filter.key === "tense");
-  // Every advertised verb/tense pair is selectable; catch even wholly missing pairs.
-  verbs?.values.forEach((verb) => tenses?.values.forEach((tense) => {
-    groups.set(groupKey(verb, tense), { verb, tense, path: ["filters", quiz.filters.indexOf(verbs), "values", verbs.values.indexOf(verb)] });
-  }));
-  for (const { verb, tense, path } of groups.values()) {
-    const questions = quiz.questions.filter((question) => question.metadata?.verb === verb && question.metadata?.tense === tense);
-    for (const person of CONJUGATION_PERSONS) {
-      if (!questions.some((question) => question.metadata?.person === person)) {
-        add(path, `La combinazione «${verb} / ${tense}» richiede almeno una domanda per «${person}»; nessuna presente.`);
-      }
+  for (const { verb, tense, path, missingPersons } of getConjugationCoverage(quiz).combinations) {
+    for (const person of missingPersons) {
+      add(path, `La combinazione «${verb} / ${tense}» richiede almeno una domanda per «${person}»; nessuna presente.`);
     }
   }
   for (const [category, label] of Object.entries(PRONOUN_CATEGORIES)) {

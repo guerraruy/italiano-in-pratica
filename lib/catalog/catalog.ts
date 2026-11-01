@@ -27,7 +27,7 @@ export function editionLabel(edition: CatalogEdition) {
 }
 
 /** Display metadata never rewrites the authored immutable revision title. */
-export function groupDisplayName(quiz: CatalogQuiz, edition: CatalogEdition) {
+export function groupDisplayName(quiz: Pick<CatalogQuiz, "title"> & Partial<CatalogQuiz>, edition: Pick<CatalogEdition, "number" | "title" | "displayName"> & Partial<CatalogEdition>) {
   if (edition.displayName !== null && edition.displayName !== undefined) return edition.displayName;
   const title = edition.title.replace(/\s*[—–-]\s*\d+ domande(?: disponibili)?\s*$/iu, "");
   return /^(?:Versione|Gruppo)\s+\d+$/iu.test(title) ? `${quiz.title} · Gruppo ${edition.number}` : title;

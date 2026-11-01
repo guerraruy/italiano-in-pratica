@@ -236,3 +236,59 @@ JSON v1 is unchanged. `metadata.category` contains the existing grammatical type
 Optional database `quiz_editions.display_name` is group presentation metadata outside JSON and outside immutable snapshots. Naming a group does not alter `edition.title` in imports, drafts or historical revisions. New imports continue using their authored title as a fallback; administration can subsequently assign a public name. Copies retain their explicitly entered new title as fallback and can be named independently; correction/publication do not change an existing display name.
 
 Practice requests use arrays of exact metadata values: e.g. `filters.category: ["direct-unstressed", "indirect-stressed"]`. OR applies inside the array; AND applies between metadata keys. Omission means unrestricted for backward-compatible API callers; an explicit empty array selects nothing and cannot start. Every key/value is server-validated against the chosen current published revision, then filtered before all-questions/one-per-slot policy. Arbitrary combinations have no count-specific code; legacy eight-per-type and conjugation six-person sampling remain. Selected filters/IDs/order are signed and immutable for grading; retry verifies the previous envelope and equivalent filter sets.
+
+## PM3-08 — Append-only incremental import
+
+**Aggiungi domande da JSON** targets an existing group by its management URL, separately from independent new-group import, full draft import/replacement, copying or manual correction. Supply an ordinary, strict JSON v1 document containing only the new questions. All required envelope fields remain required and structurally validated, including settings restrictions; unknown fields, malformed keys/answers/metadata, duplicate incoming IDs and duplicate filter keys/values still fail. There is no version 2 or weaker question schema.
+
+Field handling after validation:
+
+| Fields | Incremental behavior |
+|---|---|
+| `schemaVersion` | Must be 1. |
+| `questions` | Append verbatim in incoming order. All metadata must match the target's immutable primary category. Duplicate IDs within incoming content or already in the chosen draft block the entire merge, with Italian IDs/paths. No renaming, updating, deletion or fuzzy deduplication. |
+| `quiz` (including slug/title/description/level), `edition.number/title/settings` | Validated but ignored as destination/metadata instructions. The management target fixes family/group identity; title, shuffle/correction/selection settings and publication state are retained. Incoming family names do not select or merge persisted families. Settings in the incoming envelope must be valid for its own question content; target settings must also validate the combined content. |
+| `filters` | Existing dimension order, labels and values stay intact. Same-key incoming labels must match exactly; values form an ordered union. New dimensions are permitted only when every existing and incoming question has compatible metadata. Every declared dimension also gains observed metadata values from the combined questions, even if incoming filters were omitted. Unknown/incompatible dimensions, missing metadata and duplicate declared values are errors. No existing value is removed. |
+
+Incoming coverage warnings do not prevent an addition. The server then validates the **combined** document under normal draft rules (including 2 MiB serialized merged content and 5,000 total questions). This is separate from independent incoming coverage. Publication readiness is computed again from the combined draft with publish mode. Every advertised conjugation verb × tense needs all six persons; adding only andare/imperfetto to a group advertising andare/essere plus presente therefore leaves essere/imperfetto missing. Draft saving may succeed; publication cannot. No conjugations are fabricated. Original pronoun eight-variant minimums, unequal counts, all-question availability, legacy sampling and six-person conjugations are unchanged.
+
+Preview shows target draft/revision, existing/new/total counts, new verbs/tenses, resulting filters, coincident-text warnings, merged completeness paths and explicit publication readiness. Confirmation is bound to exact incoming bytes/source and the loaded target/group state. The transactional RPC rechecks the exact stored base (including protected keys), versions, active pointer and sole-draft choice, then inserts only new rows and updates filters/audit together. With no draft, the established correction-copy mechanism runs inside that same transaction. Concurrent/stale/publication conflicts require a new preview; retries cannot append the same IDs twice. Multiple drafts are refused rather than guessed. Published snapshots are never mutated.
+
+Private `edition_revisions.incremental_imports` records each operation's incoming SHA-256/source/count/actor/time without replacing original import provenance. Entries belong to that revision and remain inspectable there after publication; later copies/corrections keep their existing source lineage rather than copying this operation log. Raw payloads/filenames are not retained. Existing server authorization/RLS, plain-text rendering, bounded UTF-8 transport and private/no-store preview boundaries apply.
+
+### PM3-08 coverage export — separate structural manifest
+
+**Esporta copertura del gruppo** downloads `copertura-<group UUID>-r<number>-bozza|pubblicata.json` from the independently admin-authorized `GET /api/admin/editions/[id]/coverage`. It is a **coverage manifest, not an importable JSON v1 quiz**. It deliberately has `format`/`formatVersion`, not `schemaVersion`, and no `quiz`, `edition`, question payloads or answers. Importing this report as a quiz is a structural error.
+
+Manifest fields:
+
+| Field | Meaning |
+|---|---|
+| `format`, `formatVersion` | Exactly `italiano-in-pratica/conjugation-coverage`, `1`. |
+| `group` | Stable UUID `id`, descriptive public `name` using existing naming/fallback rules, immutable `category: "conjugation"`. |
+| `sourceRevision` | Exact `id`, revision `number`, `status` (`draft` or `published`) and `updatedAt` version. A point-in-time source, not a live subscription. |
+| `paradigm`, `requiredPersons` | `personal-six-person` and the existing ordered six persons (`io`, `tu`, `lui/lei`, `noi`, `voi`, `loro`). No claim about non-finite or imperative forms. |
+| `coverageScope` | `observed-and-advertised-combinations`: exactly the existing validator's observed verb/tense pairs plus the Cartesian product when **both** verb and tense filters are advertised. |
+| `advertisedFilters` | `verbs` and `tenses` arrays from stored filter declarations (empty if omitted), distinct from observed coverage. |
+| `verbs`, `tenses` | Unique union of declared values and actual metadata values. No hardcoded vocabulary. |
+| `combinations` | Each has `verb`, `tense`, six-key `personCounts`, `coveredPersons`, `missingPersons`, actual `questionCount`, and grammatical `complete`. Advertised absent combinations have zero counts and all six missing persons. |
+| `questionCount`, `coverageComplete` | Actual pool size and completeness of all observed/advertised required combinations. Alternatives increase counts, never create missing slots. This is **not** a full publication-eligibility claim. |
+
+For example, a combination is structurally reported as:
+
+```json
+{
+  "verb": "andare", "tense": "presente",
+  "personCounts": { "io": 1, "tu": 1, "lui/lei": 1, "noi": 1, "voi": 1, "loro": 1 },
+  "coveredPersons": ["io", "tu", "lui/lei", "noi", "voi", "loro"],
+  "missingPersons": [], "questionCount": 6, "complete": true
+}
+```
+
+A pair omitted from `combinations` has zero questions and is neither observed nor advertised by both stored filters. Do not silently turn such implicit Cartesian gaps into new publication requirements: existing no-filter/one-filter behavior remains unchanged. A generator can still calculate any desired expansion by taking the desired verb × tense product and looking up each person's existing count (zero for absent pairs). With andare/presente covered and desired verbs andare/essere/avere plus presente/imperfetto, five further six-person combinations require **30 new questions**, giving **36 total** at one candidate per slot. Existing alternatives require no replacement; additional alternatives must be explicitly requested with unique IDs.
+
+Source selection shares the incremental workflow's sole-draft preference and ambiguity refusal. With no draft, export reads the retained active published revision, including withdrawn/archived groups; read-only export does not restore visibility. The selected revision ID remains pinned across metadata pagination. Group version/active pointer, source choice, revision status and revision version are checked again before download; normal app edits/publication/source changes fail with an Italian conflict. Re-export after changes or a long generation session. No two revision pools are combined.
+
+The endpoint queries only necessary group/revision fields and question metadata through the authorized caller's RLS client. It does not query question text/options, answer keys, lifecycle/import audit or learner rows. The response is an explicit structural allowlist with private/no-store headers and a safe UUID/revision-based attachment filename. Pronoun/article groups omit the action and direct requests fail safely in Italian. No new RPC, migration, grants or policy changes are required.
+
+The merged preview shows the same authoritative coverage as responsive cards with six-person count cells **before → after**. Existing combinations, newly supplied combinations and declared combinations still lacking questions are labelled separately, with actual totals and missing persons. Incoming structure, append merge validity, grammatical completeness and full publication eligibility remain separate stages. Full publish-mode validation still checks settings, filters and all mandatory coverage; structurally valid incomplete drafts remain saveable and publication remains blocked.

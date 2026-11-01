@@ -19,7 +19,7 @@ const inputSchema = z.discriminatedUnion("operation", [
   z.object({ ...common, operation: z.literal("rename"), title: groupNameSchema }).strict(),
   z.object({ ...common, operation: z.enum(["unpublish", "archive"]) }).strict(),
 ]);
-export async function getEditionLifecycle(id: string) {
+export async function getEditionMetadata(id: string) {
   const { client } = await requireAdmin();
   if (!z.uuid().safeParse(id).success) throw new ImportError(t.invalid, 404);
   try {
@@ -29,10 +29,19 @@ export async function getEditionLifecycle(id: string) {
     const edition = editionSchema.parse(data);
     const { data: quiz, error: quizError } = await client.from("quizzes").select("title,primary_category").eq("id", edition.quiz_id).single();
     if (quizError || !quiz) throw new ImportError(t.unavailable, 503);
-    const { data: audit, error: auditError } = await client.from("edition_lifecycle_metadata").select("copied_from_revision_id,lifecycle_by").eq("edition_id", id).maybeSingle();
-    if (auditError) throw new ImportError(t.unavailable, 503);
-    return { ...edition, quizTitle: quiz.title as string, category: quiz.primary_category as string,
-      copied_from_revision_id: z.uuid().nullable().parse(audit?.copied_from_revision_id ?? null),
+    return { ...edition, quizTitle: quiz.title as string, category: quiz.primary_category as string };
+  } catch (error) {
+    if (error instanceof ImportError) throw error;
+    throw new ImportError(t.unavailable, 503);
+  }
+}
+export async function getEditionLifecycle(id: string) {
+  const { client } = await requireAdmin();
+  const edition = await getEditionMetadata(id);
+  try {
+    const { data: audit, error } = await client.from("edition_lifecycle_metadata").select("copied_from_revision_id,lifecycle_by").eq("edition_id", id).maybeSingle();
+    if (error) throw new ImportError(t.unavailable, 503);
+    return { ...edition, copied_from_revision_id: z.uuid().nullable().parse(audit?.copied_from_revision_id ?? null),
       lifecycle_by: z.uuid().nullable().parse(audit?.lifecycle_by ?? null) };
   } catch (error) {
     if (error instanceof ImportError) throw error;

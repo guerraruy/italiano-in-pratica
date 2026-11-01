@@ -1,3 +1,4 @@
+import { AdminIncrementalAudit } from "@/components/admin-incremental-audit";
 import { editorIt } from "@/lib/strings/editor-it";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -39,6 +40,7 @@ export default async function RevisionPage({ params }: { params: Promise<{ id: s
     {audit.sourceRevisionId && <Link href={`/admin/revisioni/${audit.sourceRevisionId}`} className="action-secondary">{t.source}</Link>}
     {data.filters.length > 0 && <section><h3 className="font-bold">{importIt.filters}</h3><ul>{data.filters.map(filter => <li key={filter.key}>{filter.label}: {filter.values.map(value => filter.key === "category" ? categoryLabel(value) : filter.key === "pronounVariant" && Object.hasOwn(PRONOUN_VARIANTS, value) ? PRONOUN_VARIANTS[value as keyof typeof PRONOUN_VARIANTS] : value).join(", ")}</li>)}</ul></section>}
     <p>{importIt.questions}: {data.questions.length}</p>
+    <AdminIncrementalAudit imports={preview.audit.incrementalImports} />
     <ol className="space-y-6">{data.questions.map((question, index) => <li key={question.id} className="rounded-xl border border-stone-300 bg-white p-5">
       <h3 className="text-xl font-bold">{index + 1}. {question.prompt}</h3>
       <AdminPreviewQuestion question={splitQuestionData(question).publicQuestion} />

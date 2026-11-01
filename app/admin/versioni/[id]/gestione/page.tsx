@@ -1,3 +1,5 @@
+import { AdminCoverageExport } from "@/components/admin-coverage-export";
+import { incrementalIt } from "@/lib/strings/incremental-it";
 import { AdminGroupDeletion } from "@/components/admin-group-deletion";
 import { primaryCategoryLabel } from "@/lib/quiz/exercise-family";
 import Link from "next/link";
@@ -29,6 +31,8 @@ export default async function EditionPage({ params }: { params: Promise<{ id: st
     </dl>
     {edition.copied_from_revision_id && <Link href={`/admin/revisioni/${edition.copied_from_revision_id}`} className="action-secondary">{t.source}</Link>}
     <AdminEditionLifecycle displayName={edition.display_name} id={edition.id} number={edition.number} visibility={edition.visibility} version={edition.updated_at} activeRevisionId={edition.active_revision_id} />
+    <Link href={`/admin/versioni/${edition.id}/aggiungi`} className="action-secondary">{incrementalIt.action}</Link>
+    <AdminCoverageExport id={edition.id} category={edition.category} />
     <AdminGroupDeletion id={edition.id} />
     <Link href={`/admin/versioni/${edition.id}/revisioni`} className="action-secondary">{revisionsIt.title}</Link>
     <Link href="/admin" className="action-secondary">{importIt.back}</Link>

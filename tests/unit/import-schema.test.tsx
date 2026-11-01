@@ -40,9 +40,17 @@ describe("import-schema v1", () => {
 
   it("keeps the documented complete payload examples publishable", () => {
     const guide = readFileSync("QUIZ_SCHEMA.md", "utf8");
-    const examples = [...guide.matchAll(/```json\n([\s\S]*?)\n```/g)];
+    const sections = guide.split("### PM3-08 coverage export — separate structural manifest");
+    expect(sections).toHaveLength(2);
+    const examples = [...sections[0].matchAll(/```json\n([\s\S]*?)\n```/g)];
     expect(examples).toHaveLength(2);
     for (const [, json] of examples) expect(validateQuizJson(json, { mode: "publish" })).toMatchObject({ success: true, warnings: [] });
+    const coverageExamples = [...sections[1].matchAll(/```json\n([\s\S]*?)\n```/g)];
+    expect(coverageExamples).toHaveLength(1);
+    for (const [, json] of coverageExamples) {
+      expect(() => JSON.parse(json)).not.toThrow();
+      expect(validateQuizJson(json, { mode: "draft" }).success).toBe(false);
+    }
   });
 
   it("accepts both supported types and multiple explicit answers without modifying content", () => {
@@ -289,7 +297,7 @@ describe("import-schema v1", () => {
     const quiz = expandedPool(fixture(), 2);
     quiz.questions[1].id = quiz.questions[0].id;
     for (const mode of ["draft", "publish"] as const) {
-      expect(errors(quiz, mode)).toEqual([{ path: "questions[1].id", message: "Identificatore della domanda duplicato." }]);
+      expect(errors(quiz, mode)).toEqual([{ path: "questions[1].id", message: `Identificatore della domanda duplicato: «${quiz.questions[1].id}».` }]);
     }
   });
 
