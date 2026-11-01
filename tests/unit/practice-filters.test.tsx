@@ -135,3 +135,5 @@ describe("category-aware practice", () => {
     expect(JSON.parse(fetcher.mock.calls[2][1].body)).toEqual({ editionId: original.edition.id, filters: original.filters, previousEnvelope: original.envelope });
   });
 });
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));

@@ -1,0 +1,108 @@
+// Full local acceptance against a fresh, separately owned synthetic Supabase stack.
+// Never reads .env.local, invokes db reset, or stops the everyday project.
+import { spawn, spawnSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { cpSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { createServer } from "node:net";
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const mode = process.argv[2] ?? "all";
+if (!["all", "integration", "e2e"].includes(mode) || process.argv.length > 3) throw new Error("Use test:local [all|integration|e2e].");
+const project = `iip-tests-${randomBytes(6).toString("hex")}`;
+const network = "italiano-in-pratica-local";
+const dockerPath = spawnSync("which", ["docker"], { encoding: "utf8" }).stdout?.trim();
+if (!dockerPath || dockerPath === resolve(root, "scripts/local-docker/docker")) throw new Error("Real Docker CLI required.");
+function docker(args) {
+  const result = spawnSync(dockerPath, args, { encoding: "utf8" });
+  if (result.status !== 0) throw new Error(`Docker ${args[0]} failed.`);
+  return result.stdout;
+}
+const [bridge] = JSON.parse(docker(["network", "inspect", network]));
+if (bridge.Driver !== "bridge" || bridge.EnableIPv6 || bridge.Options?.["com.docker.network.bridge.host_binding_ipv4"] !== "127.0.0.1") throw new Error("Expected the documented IPv4 loopback bridge.");
+for (const port of [3100, 55420, 55421, 55422, 55424]) {
+  await new Promise((accept, reject) => {
+    const server = createServer();
+    server.once("error", () => reject(new Error(`Port ${port} is occupied; no service was stopped.`)));
+    server.listen(port, "127.0.0.1", () => server.close(accept));
+  });
+}
+// A test run owns only newly created resources; never adopt an older stack.
+if (docker(["ps", "-aq", "--filter", `label=com.supabase.cli.project=${project}`]).trim() ||
+    docker(["volume", "ls", "-q"]).split(/\s+/).some(name => name.endsWith(`_${project}`))) throw new Error("Test project already exists; refusing reuse.");
+const workdir = mkdtempSync(resolve(tmpdir(), "iip-tests-"));
+mkdirSync(resolve(workdir, "supabase"));
+let config = readFileSync(resolve(root, "supabase/config.toml"), "utf8");
+if (!/^project_id = "italiano-in-pratica"$/m.test(config)) throw new Error("Unexpected source configuration.");
+config = config.replace('project_id = "italiano-in-pratica"', `project_id = "${project}"`).replaceAll("5532", "5542").replace('site_url = "http://127.0.0.1:3000"', 'site_url = "http://127.0.0.1:3100"');
+writeFileSync(resolve(workdir, "supabase/config.toml"), config);
+cpSync(resolve(root, "supabase/migrations"), resolve(workdir, "supabase/migrations"), { recursive: true });
+cpSync(resolve(root, "supabase/seed.sql"), resolve(workdir, "supabase/seed.sql"));
+const cliEnv = { ...process.env, IIP_REAL_DOCKER: dockerPath, PATH: `${resolve(root, "scripts/local-docker")}:${process.env.PATH}` };
+let child;
+let interrupted = false;
+for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => { interrupted = true; child?.kill(signal); });
+async function command(executable, args, env, capture = false) {
+  if (interrupted) throw new Error("Test run interrupted.");
+  return await new Promise((accept, reject) => {
+    child = spawn(executable, args, { cwd: root, env, stdio: capture ? ["ignore", "pipe", "pipe"] : "inherit" });
+    let output = "", errors = "";
+    if (capture) { child.stdout.on("data", data => { output += data; }); child.stderr.on("data", data => { errors += data; }); }
+    child.once("error", reject);
+    child.once("exit", (code) => {
+      child = undefined;
+      if (code === 0) accept(output);
+      else {
+        if (capture) writeFileSync(resolve(workdir, "private-cli.log"), `${output}\n${errors}`, { mode: 0o600 });
+        reject(new Error(`${executable === "npm" ? `npm ${args.join(" ")}` : "Isolated Supabase command"} failed (${code});${capture ? ` private diagnostics: ${workdir}/private-cli.log` : " see output above"}`));
+      }
+    });
+  });
+}
+const cli = (args) => command(resolve(root, "node_modules/.bin/supabase"), [...args, "--workdir", workdir], cliEnv, true);
+function checkBindings() {
+  const ids = docker(["ps", "-aq", "--filter", `label=com.supabase.cli.project=${project}`]).trim().split(/\s+/).filter(Boolean);
+  if (!ids.length) throw new Error("Isolated containers missing.");
+  for (const container of JSON.parse(docker(["inspect", ...ids]))) {
+    if (container.HostConfig.NetworkMode === "host" || container.HostConfig.PublishAllPorts) throw new Error("Unsafe isolated network mode.");
+    for (const ports of [container.HostConfig.PortBindings, container.NetworkSettings.Ports]) {
+      for (const bindings of Object.values(ports ?? {})) if (bindings?.some(binding => binding.HostIp !== "127.0.0.1")) throw new Error("Unsafe isolated publication.");
+    }
+  }
+  console.log(`Verified ${ids.length} isolated containers: IPv4 loopback only.`);
+}
+let started = false, cleaned = false;
+try {
+  console.log(`Starting fresh synthetic test project ${project} (55421/55422); everyday data is excluded.`);
+  started = true;
+  await cli(["start", "--network-id", network]);
+  checkBindings();
+  const status = JSON.parse(await cli(["status", "-o", "json"]));
+  if (status.API_URL !== "http://127.0.0.1:55421" || new URL(status.DB_URL).port !== "55422" || !status.ANON_KEY || !status.SERVICE_ROLE_KEY) throw new Error("Unexpected isolated endpoints/keys.");
+  const env = { ...process.env, TEST_SUPABASE_URL: status.API_URL, TEST_DATABASE_URL: status.DB_URL,
+    TEST_SUPABASE_PUBLISHABLE_KEY: status.ANON_KEY, TEST_SUPABASE_SERVICE_ROLE_KEY: status.SERVICE_ROLE_KEY,
+    NEXT_PUBLIC_SUPABASE_URL: status.API_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: status.ANON_KEY,
+    SUPABASE_SERVICE_ROLE_KEY: status.SERVICE_ROLE_KEY, ATTEMPT_SIGNING_SECRET: randomBytes(32).toString("hex") };
+  const npm = (script) => command("npm", ["run", script], env);
+  if (mode === "all") { await npm("lint"); await npm("typecheck"); await npm("test:unit"); }
+  // Build under the isolated public URL/key; never serve a main-dataset build.
+  if (mode !== "integration") await npm("build");
+  if (mode !== "e2e") await npm("test:integration");
+  if (mode !== "integration") await npm("test:e2e");
+} catch (error) { console.error(error.message); process.exitCode = 1; }
+finally {
+  if (started) {
+    // Ignore the interrupted flag for cleanup, scoped to this exact fresh project.
+    interrupted = false;
+    try {
+      await cli(["stop", "--no-backup"]);
+      const containers = docker(["ps", "-aq", "--filter", `label=com.supabase.cli.project=${project}`]).trim();
+      if (containers || docker(["volume", "ls", "-q"]).split(/\s+/).some(name => name.endsWith(`_${project}`))) throw new Error("Isolated resources remain.");
+      cleaned = true;
+      console.log("Removed only this run's isolated containers and data volumes.");
+    } catch (error) { console.error(`Cleanup failed for ${project}: ${error.message}`); process.exitCode = 1; }
+  }
+  if (cleaned && !process.exitCode) rmSync(workdir, { recursive: true });
+}

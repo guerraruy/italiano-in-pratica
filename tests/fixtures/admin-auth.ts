@@ -6,8 +6,8 @@ import { Client } from "pg";
 export async function openAdminAuthFixture() {
   const endpoint = new URL(process.env.TEST_SUPABASE_URL ?? "http://invalid");
   const database = new URL(process.env.TEST_DATABASE_URL ?? "http://invalid");
-  if (endpoint.origin !== "http://127.0.0.1:55321" || endpoint.pathname !== "/" || endpoint.search || endpoint.hash || endpoint.username || endpoint.password ||
-      database.protocol !== "postgresql:" || database.hostname !== "127.0.0.1" || database.port !== "55322" || database.pathname !== "/postgres" || database.username !== "postgres" || database.search || database.hash) throw new Error("Use only the disposable local Auth/database.");
+  if (endpoint.origin !== "http://127.0.0.1:55421" || endpoint.pathname !== "/" || endpoint.search || endpoint.hash || endpoint.username || endpoint.password ||
+      database.protocol !== "postgresql:" || database.hostname !== "127.0.0.1" || database.port !== "55422" || database.pathname !== "/postgres" || database.username !== "postgres" || database.search || database.hash) throw new Error("Use only the disposable local Auth/database.");
   const key = process.env.TEST_SUPABASE_PUBLISHABLE_KEY;
   const serviceKey = process.env.TEST_SUPABASE_SERVICE_ROLE_KEY;
   if (!key || !serviceKey) throw new Error("Explicit local test keys required.");

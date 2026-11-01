@@ -1,4 +1,7 @@
 import { defineConfig } from "@playwright/test";
+import { requireTestEnvironment } from "./tests/fixtures/test-environment";
+
+requireTestEnvironment(true);
 
 export default defineConfig({
   testDir: "./tests/e2e",

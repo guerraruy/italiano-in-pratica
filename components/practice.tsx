@@ -1,6 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import Link from "next/link";
+import { AbandonAttempt } from "@/components/abandon-attempt";
+import { it } from "@/lib/strings/it";
 import { practiceConfiguration, practiceDefaults, type PracticeSelection } from "@/lib/catalog/practice-configuration";
 import { Results } from "@/components/results";
 import { QuestionControls } from "@/components/question-controls";
@@ -8,7 +11,7 @@ import type { PracticeSubject, PublicAttempt } from "@/lib/attempts/public-attem
 import type { AttemptResult } from "@/lib/attempts/result";
 import { practiceIt as t } from "@/lib/strings/practice-it";
 
-export function Practice({ editionId, subject }: { editionId: string; subject: PracticeSubject | null }) {
+export function Practice({ editionId, subject, categoryHref = "/", children }: { editionId: string; subject: PracticeSubject | null; categoryHref?: string; children?: ReactNode }) {
   const [selection, setSelection] = useState<PracticeSelection>(() => practiceDefaults(subject));
   const configuration = practiceConfiguration(subject, selection);
   const [attempt, setAttempt] = useState<PublicAttempt | null>(null);
@@ -90,9 +93,15 @@ export function Practice({ editionId, subject }: { editionId: string; subject: P
     finally { locked.current = false; setBusy(false); }
   }
 
+  const navigation = <>
+    {unfinished ? <AbandonAttempt href={categoryHref} disabled={busy} onAbandon={() => {
+      setAnswers({}); setAttempt(null); setIndex(0); setReview(false); setError(""); setExpired(false);
+    }} /> : <Link className="action-secondary mb-8" href={categoryHref}>{it.catalog.backCategory}</Link>}
+    {children}
+  </>;
   const panel = "mt-8 rounded-2xl border border-stone-200 bg-white p-5 sm:p-8";
-  if (result) return <Results attempt={attempt} result={result} busy={busy} error={error} onRetry={() => void start(true)} />;
-  if (!attempt) return <section className={panel} aria-labelledby="practice-title">
+  if (result) return <>{navigation}<Results attempt={attempt} result={result} busy={busy} error={error} onRetry={() => void start(true)} /></>;
+  if (!attempt) return <>{navigation}<section className={panel} aria-labelledby="practice-title">
     <h2 id="practice-title" className="text-2xl font-semibold text-primary-ink">{t.configure}</h2>
     <p className="mt-3 text-stone-600">{t.instructions}</p>
     <p className="mt-3 text-sm text-stone-600">{t.limits}</p>
@@ -127,10 +136,10 @@ export function Practice({ editionId, subject }: { editionId: string; subject: P
       <button className="action-primary mt-5 w-full sm:w-auto" type="submit" disabled={busy || !!selectionError} aria-describedby={selectionError ? "selection-error" : undefined}>{busy ? t.starting : t.start}</button>
       <span className="sr-only" role="status">{busy ? t.starting : ""}</span>
     </form>
-  </section>;
+  </section></>;
 
   const question = attempt.questions[index];
-  return <section className={panel} aria-labelledby="practice-title" aria-busy={busy}>
+  return <>{navigation}<section className={panel} aria-labelledby="practice-title" aria-busy={busy}>
     <p className="font-medium text-primary-ink" role="status">{t.progress(count, attempt.questions.length)}</p>
     <progress className="mt-3 h-3 w-full accent-primary" value={count} max={attempt.questions.length} aria-label="Risposte inserite" />
     <p className="mt-3 text-sm text-stone-600">{t.limits}</p>
@@ -158,5 +167,5 @@ export function Practice({ editionId, subject }: { editionId: string; subject: P
       <button type="button" className="action-secondary mt-4 w-full" onClick={() => { setReview(true); setError(""); }}>{t.review}</button>
     </>}
     <span className="sr-only" role="status">{busy ? t.submitting : ""}</span>
-  </section>;
+  </section></>;
 }

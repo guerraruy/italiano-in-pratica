@@ -13,8 +13,8 @@ const connectionString = process.env.TEST_DATABASE_URL;
 if (!connectionString) throw new Error("Set TEST_DATABASE_URL to the disposable local database.");
 const url = new URL(connectionString);
 if (url.protocol !== "postgresql:" || !["127.0.0.1", "localhost", "[::1]"].includes(url.hostname) ||
-    url.port !== "55322" || url.pathname !== "/postgres" || url.username !== "postgres" || url.search || url.hash) {
-  throw new Error("Schema tests only allow the disposable loopback PostgreSQL database on port 55322; URL options are refused.");
+    url.port !== "55422" || url.pathname !== "/postgres" || url.username !== "postgres" || url.search || url.hash) {
+  throw new Error("Schema tests only allow the disposable loopback PostgreSQL database on port 55422; URL options are refused.");
 }
 const db = new Client({ connectionString, ssl: false, connectionTimeoutMillis: 5000 });
 

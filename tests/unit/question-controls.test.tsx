@@ -139,3 +139,5 @@ describe("question-controls", () => {
     await user.click(screen.getByRole("link", { name: "Catalogo" })); expect(confirm).toHaveBeenCalled();
   });
 });
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));

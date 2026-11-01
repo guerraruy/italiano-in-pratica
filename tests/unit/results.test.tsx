@@ -103,3 +103,5 @@ describe("results", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("torna al catalogo");
   });
 });
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));

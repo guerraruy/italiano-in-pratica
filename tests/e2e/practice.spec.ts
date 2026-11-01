@@ -20,7 +20,7 @@ async function begin(page: Page, type: "conjugation" | "pronoun" = "conjugation"
 }
 async function layout(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  for (const control of await page.locator("main button, main select, main input[type=text], main label:has(input[type=radio])").all()) {
+  for (const control of await page.locator("main button:visible, main select:visible, main input[type=text]:visible, main label:has(input[type=radio]):visible").all()) {
     const box = (await control.boundingBox())!;
     expect(box.width).toBeGreaterThanOrEqual(44); expect(box.height).toBeGreaterThanOrEqual(44);
     expect(box.x).toBeGreaterThanOrEqual(0); expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
@@ -109,9 +109,9 @@ test("practice: eight pronouns, ordered single choices, answer preservation and 
   await page.getByRole("button", { name: "Precedente" }).click();
   await expect(page.getByRole("radio").nth(1)).toBeChecked();
   await layout(page); await page.evaluate(() => scrollTo(0, 0)); await page.screenshot({ path: info.outputPath("choice-question.png"), fullPage: true });
-  const dialog = page.waitForEvent("dialog");
-  const click = page.getByRole("link", { name: "Torna ai gruppi della categoria" }).click();
-  const warning = await dialog; expect(warning.message()).toContain("perderai le risposte"); await warning.dismiss(); await click;
+  await page.getByRole("button", { name: "Abbandona il test", exact: true }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.getByRole("button", { name: "Continua il test" }).click();
   await expect(page.getByRole("heading", { name: "Domanda 1 di 8" })).toBeVisible();
   for (let index = 0; index < 8; index++) {
     await expect(page.getByRole("heading", { name: `Domanda ${index + 1} di 8` })).toBeVisible();

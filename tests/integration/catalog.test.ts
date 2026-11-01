@@ -8,7 +8,7 @@ const endpoint = process.env.TEST_SUPABASE_URL!;
 const key = process.env.TEST_SUPABASE_PUBLISHABLE_KEY;
 if (!key) throw new Error("Set TEST_SUPABASE_PUBLISHABLE_KEY to the local anonymous key.");
 const url = new URL(process.env.TEST_DATABASE_URL ?? "http://invalid");
-if (url.protocol !== "postgresql:" || url.hostname !== "127.0.0.1" || url.port !== "55322" || url.pathname !== "/postgres" || url.username !== "postgres" || url.search || url.hash) throw new Error("Use only the disposable local database.");
+if (url.protocol !== "postgresql:" || url.hostname !== "127.0.0.1" || url.port !== "55422" || url.pathname !== "/postgres" || url.username !== "postgres" || url.search || url.hash) throw new Error("Use only the disposable local database.");
 const db = new Client({ connectionString: url.href, ssl: false });
 const client = createClient(endpoint, key, { auth: { persistSession: false, autoRefreshToken: false } });
 const edition1 = "30000000-0000-4000-8000-000000000001";

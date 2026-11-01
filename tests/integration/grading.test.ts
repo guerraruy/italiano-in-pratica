@@ -16,7 +16,7 @@ const publicKey = process.env.TEST_SUPABASE_PUBLISHABLE_KEY;
 const serviceKey = process.env.TEST_SUPABASE_SERVICE_ROLE_KEY;
 if (!publicKey || !serviceKey) throw new Error("Supply disposable local public and service keys explicitly.");
 const url = new URL(process.env.TEST_DATABASE_URL ?? "http://invalid");
-if (url.protocol !== "postgresql:" || url.hostname !== "127.0.0.1" || url.port !== "55322" || url.pathname !== "/postgres" || url.username !== "postgres" || url.search || url.hash) throw new Error("Use only the disposable local database.");
+if (url.protocol !== "postgresql:" || url.hostname !== "127.0.0.1" || url.port !== "55422" || url.pathname !== "/postgres" || url.username !== "postgres" || url.search || url.hash) throw new Error("Use only the disposable local database.");
 const db = new Client({ connectionString: url.href, ssl: false });
 const client = createClient(endpoint, publicKey, { auth: { persistSession: false } });
 const edition = "30000000-0000-4000-8000-000000000042";

@@ -218,4 +218,4 @@ it("publishes variable-size all-question groups and pins grading across a select
       if (savedEnv[name] === undefined) delete process.env[name]; else process.env[name] = savedEnv[name];
     }
   }
-});
+}, 30000); // Eight publish/revision/grading scenarios must finish before fixture teardown.

@@ -67,7 +67,7 @@ test("publish-editions: import, preview, edit and publish independent 30/40 pool
       }
       await study.getByRole("button",{name:"Rivedi le risposte"}).click(); const submitted=study.waitForResponse("**/api/attempts/submit"); await study.getByRole("button",{name:"Conferma e invia il test"}).click(); expect((await submitted).status()).toBe(200); await expect(study.getByText("6 risposte corrette su 6")).toBeVisible();
       const retry=study.waitForResponse("**/api/attempts/start"); await study.getByRole("button",{name:"Riprova"}).click(); const fresh:PublicAttempt=await(await retry).json(); expect(fresh.revisionId).toBe(attempt.revisionId); expect(fresh.envelope).not.toBe(attempt.envelope); expect(fresh.questions.map(q=>q.id)).not.toEqual(attempt.questions.map(q=>q.id));
-      study.once("dialog",d=>d.accept()); await study.getByRole("link",{name:"Torna ai gruppi della categoria"}).click();
+      await study.getByRole("button",{name:"Abbandona il test",exact:true}).click(); await study.getByRole("button",{name:"Abbandona e torna ai gruppi"}).click();
     }
   } finally { await guest.close(); }
 });
