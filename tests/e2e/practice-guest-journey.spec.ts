@@ -16,8 +16,8 @@ test("practice guest-journey: real corrections for both editions and formats, fr
   test.setTimeout(60000);
   for (const edition of [1, 2]) {
     await page.goto(`/catalogo/ripasso-sintetico/${edition}`);
-    await page.getByLabel("Verbo", { exact: true }).selectOption("andare");
-    await page.getByLabel("Tempo verbale").selectOption("presente");
+    await page.getByLabel("Verbo", { exact: true }).click(); await page.getByRole("checkbox", { name: "andare", exact: true }).check();
+    await page.getByLabel("Tempo verbale", { exact: true }).click(); await page.getByRole("checkbox", { name: "presente", exact: true }).check();
     const startResponse = page.waitForResponse("**/api/attempts/start");
     await page.getByRole("button", { name: "Inizia il test" }).click();
     const attempt: PublicAttempt = await (await startResponse).json();

@@ -10,14 +10,16 @@ export function practiceDefaults(subject?: PracticeSubject | null): PracticeSele
 export function practiceConfiguration(subject: PracticeSubject | null, selection: PracticeSelection) {
   if (!subject || subject.controls.some(({ key, options }) => {
     const values = Array.isArray(selection[key]) ? selection[key] : [selection[key]];
-    return !values.length || values.some((value) => !options.some((option) => option.value === value));
+    return !values.length || new Set(values).size !== values.length || values.some((value) => !options.some((option) => option.value === value));
   })) return undefined;
   const matches = subject.selections.filter(({ values }) => subject.controls.every(({ key }) => {
     const selected = selection[key];
     return Array.isArray(selected) ? selected.includes(values[key]) : selected === values[key];
   }));
-  // Every requested partition must be available; never silently drop a type.
-  if (subject.controls.some(({ key, multiple }) => multiple && (selection[key] as string[]).some((value) => !matches.some(({ values }) => values[key] === value)))) return undefined;
+  // Require the entire Cartesian product, not merely one match per dimension.
+  const partitions = subject.controls.reduce((count, { key }) =>
+    count * (Array.isArray(selection[key]) ? selection[key].length : 1), 1);
+  if (matches.length !== partitions) return undefined;
   if (!matches.length) return undefined;
   const filters: AttemptFilters = {};
   for (const match of matches) for (const [key, values] of Object.entries(match.filters)) {

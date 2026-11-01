@@ -22,18 +22,16 @@ export function getPracticeFilters(metadata: QuestionMetadata[], settings: Shuff
     const controls: PracticeControl[] = [];
     if (group.family === "conjugation") for (const key of ["verb", "tense"] as const) {
       const values = [...new Set(group.metadata.map((item) => item[key]!))];
-      controls.push({ key, label: t.filters[key], options: [{ value: "", label: t.all }, ...values.map((value) => ({ value, label: value }))] });
+      controls.push({ key, label: t.filters[key], multiple: true, options: values.map((value) => ({ value, label: value })) });
     }
     const categories = Object.keys(PRONOUN_SUBJECTS).filter((category) => group.metadata.some((item) => item.category === category));
     if (group.family === "pronouns") controls.push({ key: "category", label: t.pronounTypes, multiple: true,
       options: categories.map((value) => ({ value, label: categoryLabel(value) })) });
     let combinations: Record<string, string>[] = [{}];
     if (group.family === "conjugation") {
-      // Only observed pairs and their unrestricted forms can be nonempty.
-      // Avoid multiplying unrelated verbs and tenses in a large sparse edition.
-      combinations = [...new Set(group.metadata.flatMap(({ verb, tense }) => [
-        { verb: "", tense: "" }, { verb: verb!, tense: "" }, { verb: "", tense: tense! }, { verb: verb!, tense: tense! },
-      ].map((values) => JSON.stringify(values))))].map((values) => JSON.parse(values) as Record<string, string>);
+      // Disjoint complete pairs: the browser adds counts, never candidate questions.
+      combinations = [...new Set(group.metadata.map(({ verb, tense }) =>
+        JSON.stringify({ verb, tense })))].map((values) => JSON.parse(values) as Record<string, string>);
     } else {
       for (const control of controls) combinations = combinations.flatMap((combination) => control.options.map(({ value }) => ({ ...combination, [control.key]: value })));
     }

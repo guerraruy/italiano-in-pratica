@@ -110,6 +110,12 @@ Immediately before publication, call the same validator with `{ mode: "publish" 
 
 The draft editor exposes **Selezione delle domande**. A policy change to published material requires a correction draft and explicit publication. Copies preserve source policy; existing groups are never silently converted. Original direct/indirect completeness still means at least one per variant, **never exactly one or equal counts**. Filter-specific all-question selections may narrow to matching variants; missing/zero selections cannot start. No curriculum content is supplied by this change.
 
+### PM3-07 practice selections and supported paradigms
+
+Public preparation allows multiple actual verbs and tenses. OR within each dimension and AND between dimensions select their Cartesian product. Every requested pair must be complete; empty, forged, absent or partial combinations cannot start. For each complete pair the trusted selector samples exactly one question per existing six-person slot before shuffling all selected questions. Counts come from complete metadata partitions and the same server selector, not a hardcoded multiplier or question-pool size. Signed attempts retain exact revision, filters and IDs; retry samples and shuffles anew.
+
+These rules describe the existing supported **personal conjugation** model only. PM3-07 does not implement non-finite forms (infinito/gerundio/participio) or imperativo. Future support requires configurable person-slot and completeness rules; do not generalize the current six-person rule to those forms. No JSON v1 or publication-contract change is introduced here.
+
 ## Limits, errors and untrusted content
 
 `lib/validation/import-schema.ts` is guarded by `server-only`. The authoritative entry point accepts raw JSON text and parses it using `JSON.parse`, then Zod. Defaults:

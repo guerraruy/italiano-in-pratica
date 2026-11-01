@@ -58,8 +58,8 @@ export function QuestionPrompt({ question }: { question: PublicQuestion }) {
         <strong className="font-semibold text-primary-ink">{type}</strong>
         <strong className="rounded-md bg-primary-soft px-2 py-1 font-semibold text-primary-ink">{variant}</strong>
       </p> : conjugation ? <>
-        <dl className="flex flex-wrap gap-x-6 gap-y-3">
-          {[[t.conjugationFields.verb, verb], [t.conjugationFields.tense, tense], [t.conjugationFields.person, person]].map(([label, value]) => <div key={label} className="min-w-0 max-w-full">
+        <dl className="flex flex-wrap gap-3">
+          {[[t.conjugationFields.verb, verb], [t.conjugationFields.tense, tense], [t.conjugationFields.person, person]].map(([label, value]) => <div key={label} className="min-w-0 max-w-full rounded-lg bg-primary-soft px-4 py-3">
             <dt className="text-xs font-semibold tracking-wide text-stone-600 uppercase">{label}</dt>
             <dd className="mt-1 text-xl font-semibold break-words text-primary-ink">{value}</dd>
           </div>)}

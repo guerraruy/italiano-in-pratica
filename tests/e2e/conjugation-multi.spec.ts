@@ -1,0 +1,62 @@
+import { expect, test } from "@playwright/test";
+import { openConjugationFixture } from "../fixtures/conjugation-database";
+import type { PublicAttempt } from "@/lib/attempts/public-attempt";
+let fixture: Awaited<ReturnType<typeof openConjugationFixture>>;
+test.beforeAll(async () => { fixture = await openConjugationFixture(); });
+test.afterAll(async () => { if (fixture) await fixture.close(); });
+test("PM3-07: compact accessible filters, Cartesian counts, soft boxes, grading and fresh retry", async ({ page }, info) => {
+  test.setTimeout(90000);
+  await page.goto(`/catalogo/${fixture.data.quiz.slug}/1`);
+  await expect(page.locator("main h1")).toHaveText("Coniugazioni — Risposta scritta");
+  await expect(page.locator("main h1")).not.toContainText("Gruppo 1");
+  await expect(page.getByText("Il test contiene 90 domande.", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Hai due ore|Non serve un account/)).toHaveCount(0);
+  const verb = page.getByLabel("Verbo", { exact: true });
+  const tense = page.getByLabel("Tempo verbale", { exact: true });
+  await expect(verb).toContainText("5 verbi selezionati");
+  await expect(verb).toHaveAccessibleDescription("5 verbi selezionati su 5");
+  expect(await page.locator("details[open]").count()).toBe(0);
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.screenshot({ path: info.outputPath("preparation-compact.png"), fullPage: true });
+  await verb.focus(); await page.keyboard.press("Enter");
+  await expect(verb).toHaveCSS("outline-width", "3px");
+  const verbs = page.locator("fieldset").filter({ has: page.locator("legend", { hasText: /^Verbo$/ }) }).last();
+  await verbs.getByRole("button", { name: "Deseleziona tutti", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Inizia il test" })).toBeDisabled();
+  await expect(page.locator("main").getByRole("alert")).toContainText("Seleziona almeno un verbo");
+  await page.getByRole("checkbox", { name: "andare", exact: true }).focus(); await page.keyboard.press("Space");
+  await page.getByRole("checkbox", { name: "essere", exact: true }).check();
+  await expect(verb).toContainText("2 verbi selezionati");
+  await tense.click();
+  const tenses = page.locator("fieldset").filter({ has: page.locator("legend", { hasText: /^Tempo verbale$/ }) }).last();
+  await tenses.getByRole("button", { name: "Deseleziona tutti", exact: true }).click();
+  await page.getByRole("checkbox", { name: "presente", exact: true }).check();
+  await expect(page.getByText("Il test contiene 12 domande.", { exact: true })).toBeVisible();
+  await page.getByRole("checkbox", { name: "imperfetto", exact: true }).check();
+  await expect(page.getByText("Il test contiene 24 domande.", { exact: true })).toBeVisible();
+  for (const target of await page.locator("main summary:visible, main button:visible, main label:visible").all()) {
+    const box = (await target.boundingBox())!; expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.x).toBeGreaterThanOrEqual(0); expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.screenshot({ path: info.outputPath("preparation-expanded.png"), fullPage: true });
+  const started = page.waitForResponse("**/api/attempts/start"); await page.getByRole("button", { name: "Inizia il test" }).click();
+  const response = await started; expect(response.status()).toBe(201);
+  const attempt: PublicAttempt = await response.json(); expect(attempt.questions).toHaveLength(24);
+  expect(attempt.filters).toEqual({ family: ["conjugation"], verb: ["andare", "essere"], tense: ["presente", "imperfetto"] });
+  expect(JSON.stringify(attempt)).not.toMatch(/acceptedAnswers|correctOptionId|explanation|Spiegazione sintetica/);
+  for (const v of attempt.filters.verb!) for (const t of attempt.filters.tense!) expect(new Set(attempt.questions.filter(q => q.metadata!.verb === v && q.metadata!.tense === t).map(q => q.metadata!.person)).size).toBe(6);
+  for (const box of await page.locator("dl > div").all()) { await expect(box).toHaveCSS("background-color", "rgb(239, 246, 255)"); await expect(box).toHaveCSS("border-radius", "8px"); }
+  await expect(page.getByRole("textbox")).toBeFocused();
+  await expect(page.getByRole("textbox")).toHaveCSS("font-size", "16px");
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.screenshot({ path: info.outputPath("metadata-boxes.png"), fullPage: true });
+  for (let i = 0; i < 24; i++) { await page.getByRole("textbox").fill("risposta sintetica"); await page.getByRole("textbox").press("Enter"); }
+  await page.getByRole("button", { name: "Conferma e invia il test" }).click();
+  await expect(page.getByText("24 risposte corrette su 24", { exact: true })).toBeVisible();
+  const next = page.waitForResponse("**/api/attempts/start"); await page.getByRole("button", { name: "Riprova" }).click();
+  const retry: PublicAttempt = await (await next).json();
+  expect(retry.filters).toEqual(attempt.filters); expect(retry.attemptId).not.toBe(attempt.attemptId); expect(retry.questions.map(q => q.id)).not.toEqual(attempt.questions.map(q => q.id));
+  await expect(page.getByRole("textbox")).toBeFocused(); await expect(page.getByRole("textbox")).toHaveValue("");
+});

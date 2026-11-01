@@ -9,8 +9,8 @@ async function begin(page: Page, type: "conjugation" | "pronoun" = "conjugation"
     await page.getByRole("checkbox", { name: "Pronomi diretti atoni", exact: true }).check();
   }
   if (type === "conjugation") {
-    await page.getByLabel("Verbo", { exact: true }).selectOption("andare");
-    await page.getByLabel("Tempo verbale").selectOption("presente");
+    await page.getByLabel("Verbo", { exact: true }).click(); await page.getByRole("checkbox", { name: "andare", exact: true }).check();
+    await page.getByLabel("Tempo verbale", { exact: true }).click(); await page.getByRole("checkbox", { name: "presente", exact: true }).check();
   }
   const response = page.waitForResponse("**/api/attempts/start");
   await page.getByRole("button", { name: "Inizia il test" }).click();
@@ -140,8 +140,8 @@ test("practice: fixed category preparation and network/expiry errors retain answ
   await layout(page); await page.screenshot({ path: info.outputPath("article-preparation.png"), fullPage: true });
   await edition(page);
   await expect(page.getByLabel("Argomento", { exact: true })).toHaveCount(0);
-  await expect(page.getByLabel("Verbo", { exact: true })).toHaveValue("");
-  await expect(page.getByLabel("Tempo verbale")).toHaveValue("");
+  await expect(page.getByLabel("Verbo", { exact: true })).toContainText("1 verbo selezionato");
+  await expect(page.getByLabel("Tempo verbale")).toContainText("1 tempo selezionato");
   await expect(page.getByText("Il test contiene 6 domande.")).toBeVisible();
   await layout(page); await page.screenshot({ path: info.outputPath("conjugation-preparation.png"), fullPage: true });
   await page.route("**/api/attempts/start", (route) => route.abort());

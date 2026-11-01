@@ -1,5 +1,11 @@
 export const practiceIt = {
   pronounTypes: "Tipi di pronomi", selectAll: "Seleziona tutti", deselectAll: "Deseleziona tutti",
+  incompleteConjugation: "Una o più combinazioni di verbo e tempo non sono complete. Cambia verbo o tempo, oppure scegli un altro gruppo.",
+  noConjugation: "Seleziona almeno un verbo e un tempo verbale per iniziare il test.",
+  selected: (key: string, count: number, total: number) => key === "verb"
+    ? `${count} ${count === 1 ? "verbo selezionato" : "verbi selezionati"} su ${total}`
+    : `${count} ${count === 1 ? "tempo selezionato" : "tempi selezionati"} su ${total}`,
+  instructionsConjugation: "Scegli i verbi e i tempi che vuoi esercitare.",
   noTypes: "Seleziona almeno un tipo di pronome per iniziare il test.",
   subjectUnavailable: "Questo gruppo non contiene esercizi disponibili. Torna al catalogo e scegli un altro gruppo.",
   families: { conjugation: "Coniugazione dei verbi", pronouns: "Pronomi personali — forme semplici", unclassified: "Altri esercizi" },
@@ -7,7 +13,7 @@ export const practiceIt = {
   expected: (count: number) => `Il test contiene ${count} ${count === 1 ? "domanda" : "domande"}.`,
   filters: { category: "Categoria", verb: "Verbo", tense: "Tempo verbale", person: "Persona", pronounVariant: "Variante" },
   configure: "Prepara il test", all: "Tutte le opzioni", start: "Inizia il test", starting: "Preparazione in corso…",
-  instructions: "Prepara il test con i filtri disponibili, poi inizia. Non serve un account.",
+  instructions: "Scegli gli esercizi, poi inizia il test.",
   selection: "Nessuna selezione completa disponibile. Cambia verbo o tempo, oppure i tipi di pronomi. Se non ci sono altre opzioni, torna al catalogo.",
   invalid: "Scegli un valore disponibile per ogni filtro.",
   startError: "Non è stato possibile iniziare il test. Controlla la connessione e riprova.",

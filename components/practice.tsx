@@ -6,6 +6,7 @@ import { AbandonAttempt } from "@/components/abandon-attempt";
 import { it } from "@/lib/strings/it";
 import { practiceConfiguration, practiceDefaults, type PracticeSelection } from "@/lib/catalog/practice-configuration";
 import { Results } from "@/components/results";
+import { MultiSelectFilter } from "@/components/multi-select-filter";
 import { QuestionPrompt } from "@/components/question-prompt";
 import { QuestionControls } from "@/components/question-controls";
 import type { PracticeSubject, PublicAttempt } from "@/lib/attempts/public-attempt";
@@ -28,7 +29,10 @@ export function Practice({ editionId, subject, categoryHref = "/", children }: {
   const heading = useRef<HTMLHeadingElement>(null);
   const answerInput = useRef<HTMLInputElement>(null);
   const unfinished = attempt !== null && result === null;
-  const selectionError = !subject ? t.subjectUnavailable : !configuration ? (subject.controls.some((control) => control.multiple && (selection[control.key] as string[]).length === 0) ? t.noTypes : t.selection) : "";
+  const emptySelection = subject?.controls.some((control) => control.multiple && (selection[control.key] as string[]).length === 0);
+  const invalidSelection = subject?.id === "conjugation" ? t.incompleteConjugation : t.selection;
+  const selectionError = !subject ? t.subjectUnavailable : configuration ? ""
+    : emptySelection ? (subject.id === "conjugation" ? t.noConjugation : t.noTypes) : invalidSelection;
 
   useEffect(() => {
     if (!unfinished) return;
@@ -66,7 +70,7 @@ export function Practice({ editionId, subject, categoryHref = "/", children }: {
       const response = await fetch("/api/attempts/start", { method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify(retry && attempt ? { editionId: attempt.edition.id, filters: attempt.filters, previousEnvelope: attempt.envelope }
           : { editionId, filters: configuration!.filters }) });
-      if (!response.ok) { setError(retry ? t.retryError : response.status === 400 ? t.selection : t.startError); return; }
+      if (!response.ok) { setError(retry ? t.retryError : response.status === 400 ? invalidSelection : t.startError); return; }
       const data: PublicAttempt = await response.json();
       setAnswers({}); setIndex(0); setReview(false); setExpired(false); setResult(null);
       setAttempt(data);
@@ -105,36 +109,22 @@ export function Practice({ editionId, subject, categoryHref = "/", children }: {
     }} /> : <Link className="action-secondary mb-8" href={categoryHref}>{it.catalog.backCategory}</Link>}
     {children}
   </>;
-  const panel = "mt-8 rounded-2xl border border-stone-200 bg-white p-5 sm:p-8";
   if (result) return <>{navigation}<Results attempt={attempt} result={result} busy={busy} error={error} onRetry={() => void start(true)} /></>;
-  if (!attempt) return <>{navigation}<section className={panel} aria-labelledby="practice-title">
+  if (!attempt) return <>{navigation}<section className="mt-5 rounded-2xl border border-stone-200 bg-white p-5 sm:p-6" aria-labelledby="practice-title">
     <h2 id="practice-title" className="text-2xl font-semibold text-primary-ink">{t.configure}</h2>
-    <p className="mt-3 text-stone-600">{t.instructions}</p>
-    <p className="mt-3 text-sm text-stone-600">{t.limits}</p>
+    <p className="mt-2 text-stone-600">{subject?.id === "conjugation" ? t.instructionsConjugation : t.instructions}</p>
     <form className="mt-5" onSubmit={(event) => { event.preventDefault(); void start(); }}>
       <fieldset disabled={busy} className="grid min-w-0 gap-4 sm:grid-cols-2">
         <legend className="sr-only">{t.configure}</legend>
-        {subject?.controls.map((control) => <div key={control.key} className={control.multiple ? "min-w-0 sm:col-span-2" : "min-w-0"}>
-          {control.multiple ? <fieldset>
-            <legend className="font-semibold">{control.label}</legend>
-            <div className="mt-2 flex flex-wrap gap-2">
-              <button type="button" className="action-secondary" onClick={() => { setSelection({ ...selection, [control.key]: control.options.map(({ value }) => value) }); setError(""); }}>{t.selectAll}</button>
-              <button type="button" className="action-secondary" onClick={() => { setSelection({ ...selection, [control.key]: [] }); setError(""); }}>{t.deselectAll}</button>
-            </div>
-            {control.options.map(({ value, label }) => <label key={value} className="mt-2 flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border border-stone-500 p-3 has-checked:border-primary has-checked:bg-primary-soft">
-              <input type="checkbox" className="h-5 w-5 shrink-0 accent-primary" checked={(selection[control.key] as string[]).includes(value)} onChange={(event) => {
-                const values = selection[control.key] as string[];
-                setSelection({ ...selection, [control.key]: event.target.checked ? [...values, value] : values.filter((item) => item !== value) }); setError("");
-              }} />{label}
-            </label>)}
-          </fieldset> : control.options.length === 1 ? <p><span className="font-semibold">{control.label}: </span>{control.options[0].label}</p> : <>
-            <label htmlFor={`filter-${control.key}`} className="block font-semibold">{control.label}</label>
-            <select id={`filter-${control.key}`} value={selection[control.key] as string ?? ""} className="mt-2 min-h-12 w-full rounded-lg border border-stone-500 px-3 py-2"
-              onChange={(event) => { setSelection({ ...selection, [control.key]: event.target.value }); setError(""); }}>
-              {control.options.map(({ value, label }) => <option key={value} value={value}
-                disabled={!subject.selections.some(({ values }) => subject.controls.every(({ key }) => values[key] === (key === control.key ? value : selection[key])))}>{label}</option>)}
-            </select>
-          </>}
+        {subject?.controls.map((control) => <div key={control.key} className={subject.id === "conjugation" ? "min-w-0" : "min-w-0 sm:col-span-2"}>
+          {control.multiple ? <MultiSelectFilter control={control} values={selection[control.key] as string[]}
+            compact={subject.id === "conjugation"} onChange={(values) => { setSelection({ ...selection, [control.key]: values }); setError(""); }} />
+            : control.options.length === 1 ? <p><span className="font-semibold">{control.label}: </span>{control.options[0].label}</p> : <><label htmlFor={`filter-${control.key}`} className="block font-semibold">{control.label}</label>
+              <select id={`filter-${control.key}`} value={selection[control.key] as string ?? ""} className="mt-2 min-h-12 w-full rounded-lg border border-stone-500 px-3 py-2"
+                onChange={(event) => { setSelection({ ...selection, [control.key]: event.target.value }); setError(""); }}>
+                {control.options.map(({ value, label }) => <option key={value} value={value}
+                  disabled={!subject.selections.some(({ values }) => subject.controls.every(({ key }) => values[key] === (key === control.key ? value : selection[key])))}>{label}</option>)}
+              </select></>}
         </div>)}
       </fieldset>
       {configuration && <p role="status" className="mt-4 font-medium">{t.expected(configuration.count)}</p>}

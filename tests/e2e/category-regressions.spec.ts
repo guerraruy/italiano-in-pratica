@@ -100,8 +100,8 @@ test("category regression: conjugation has stable idle focus/navigation and comp
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await chooseVersion(page, "Coniugazione dei verbi", 1, 30);
-  await expect(page.getByLabel("Verbo", { exact: true })).toHaveValue("");
-  await expect(page.getByLabel("Tempo verbale", { exact: true })).toHaveValue("");
+  await expect(page.getByLabel("Verbo", { exact: true })).toContainText("1 verbo selezionato");
+  await expect(page.getByLabel("Tempo verbale", { exact: true })).toContainText("1 tempo selezionato");
   let navigations = 0; let apiRequests = 0;
   page.on("framenavigated", (frame) => { if (frame === page.mainFrame()) navigations++; });
   page.on("request", (request) => { if (new URL(request.url()).pathname.startsWith("/api/attempts/")) apiRequests++; });

@@ -26,15 +26,15 @@ describe("category-aware practice", () => {
     render(<Practice editionId="edition" {...setup} />);
     expect(screen.queryByLabelText("Argomento")).not.toBeInTheDocument();
     expect(screen.queryByText("Scegli un argomento")).not.toBeInTheDocument();
-    expect(screen.getAllByRole("combobox")).toHaveLength(2);
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Inizia il test" })).toBeEnabled();
   });
 
-  it("shows only conjugation controls, unrestricted defaults and six questions", async () => {
+  it("shows only conjugation controls, all-value defaults and six questions", async () => {
     render(<Practice editionId="edition" {...fromQuestions(expandedPool(conjugationQuiz(), 3).questions)} />);
     expect(screen.queryByLabelText("Argomento")).not.toBeInTheDocument();
-    expect(screen.getByLabelText("Verbo")).toHaveValue("");
-    expect(screen.getByLabelText("Tempo verbale")).toHaveValue("");
+    expect(screen.getByLabelText("Verbo")).toHaveTextContent("1 verbo selezionato");
+    expect(screen.getByLabelText("Tempo verbale")).toHaveTextContent("1 tempo selezionato");
     for (const label of ["Persona", "Variante", "Tipo", "Forma"]) expect(screen.queryByLabelText(label)).not.toBeInTheDocument();
     expect(screen.getAllByRole("status")[0]).toHaveTextContent("Il test contiene 6 domande.");
     expect(screen.getByRole("button", { name: "Inizia il test" })).toBeEnabled();
@@ -75,13 +75,15 @@ describe("category-aware practice", () => {
   it("article preparation has a direct start; navigating to another edition resets incompatible controls", async () => {
     const { rerender } = render(<Practice key="verbs" editionId="edition" {...setup} />);
     const user = userEvent.setup();
-    await user.selectOptions(screen.getByLabelText("Verbo"), "andare");
+    await user.click(screen.getByLabelText("Verbo"));
+    await user.click(screen.getByRole("checkbox", { name: "andare" }));
+    await user.click(screen.getByRole("checkbox", { name: "andare" }));
     rerender(<Practice key="articles" editionId="articles" {...fromQuestions(articlesEdition.questions)} />);
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
     expect(screen.getAllByRole("status")[0]).toHaveTextContent("2 domande");
     expect(screen.getByRole("button", { name: "Inizia il test" })).toBeEnabled();
     rerender(<Practice key="verbs" editionId="edition" {...setup} />);
-    expect(screen.getByLabelText("Verbo")).toHaveValue("");
+    expect(screen.getByLabelText("Verbo")).toHaveTextContent("1 verbo selezionato");
   });
 
   it("uses actual generic categories, without guessing from titles or inventing metadata", () => {
@@ -122,8 +124,11 @@ describe("category-aware practice", () => {
     vi.stubGlobal("fetch", fetcher);
     render(<Practice editionId="edition" {...setup} />);
     const user = userEvent.setup();
-    await user.selectOptions(screen.getByLabelText("Verbo"), "andare");
-    await user.selectOptions(screen.getByLabelText("Tempo verbale"), "presente");
+    await user.click(screen.getByLabelText("Verbo"));
+    await user.click(screen.getByRole("checkbox", { name: "andare" }));
+    await user.click(screen.getByRole("checkbox", { name: "andare" }));
+    await user.click(screen.getByLabelText("Tempo verbale"));
+    expect(screen.getByRole("checkbox", { name: "presente" })).toBeChecked();
     await user.click(screen.getByRole("button", { name: "Inizia il test" }));
     await user.click(screen.getByRole("radio", { name: "gli" }));
     await user.click(screen.getByRole("button", { name: "Successiva" }));

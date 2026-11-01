@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 async function layout(page: Page) {
   await page.keyboard.press("Tab");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  for (const control of await page.locator("main a, main button, main select").all()) {
+  for (const control of await page.locator("main a:visible, main button:visible, main select:visible, main summary:visible").all()) {
     const box = await control.boundingBox(); expect(box).not.toBeNull();
     expect(box!.width).toBeGreaterThanOrEqual(44); expect(box!.height).toBeGreaterThanOrEqual(44);
     expect(box!.x).toBeGreaterThanOrEqual(0); expect(box!.x + box!.width).toBeLessThanOrEqual(page.viewportSize()!.width);

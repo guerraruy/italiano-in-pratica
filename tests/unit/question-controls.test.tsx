@@ -66,7 +66,7 @@ describe("question-controls", () => {
     const user = userEvent.setup(); await user.selectOptions(screen.getByLabelText("Verbo"), "andare");
     rerender(<Practice editionId="edition" subject={{ ...verbSubjects[0], selections: [] }} />);
     await user.click(screen.getByRole("button", { name: "Inizia il test" }));
-    expect(screen.getByRole("alert")).toHaveTextContent("Nessuna selezione completa");
+    expect(screen.getByRole("alert")).toHaveTextContent("combinazioni di verbo e tempo non sono complete");
     expect(fetcher).not.toHaveBeenCalled();
   });
   it("navigates, preserves responses, announces progress, reviews and hands off only after explicit submission", async () => {

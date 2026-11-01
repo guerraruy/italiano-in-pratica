@@ -13,7 +13,7 @@ export default async function EditionPage({ params }: { params: Promise<{ slug: 
   const setup = await getPracticeSetup(slug, edition.number);
   if (!setup) notFound();
   return <Practice key={setup.editionId} {...setup} categoryHref={categoryHref(quiz.primaryCategory)}>
-    <p className="mb-3 font-medium text-primary">{primaryCategoryLabel(quiz.primaryCategory)}</p>
-    <h1 className="text-4xl font-semibold text-primary-ink">{groupDisplayName(quiz, edition)}</h1>
+    <p className="mb-2 text-sm font-medium text-primary">{primaryCategoryLabel(quiz.primaryCategory)}</p>
+    <h1 className="text-3xl font-semibold break-words text-primary-ink">{groupDisplayName(quiz, edition)}</h1>
   </Practice>;
 }
