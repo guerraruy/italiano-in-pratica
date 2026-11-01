@@ -6,6 +6,7 @@ import { AbandonAttempt } from "@/components/abandon-attempt";
 import { it } from "@/lib/strings/it";
 import { practiceConfiguration, practiceDefaults, type PracticeSelection } from "@/lib/catalog/practice-configuration";
 import { Results } from "@/components/results";
+import { QuestionPrompt } from "@/components/question-prompt";
 import { QuestionControls } from "@/components/question-controls";
 import type { PracticeSubject, PublicAttempt } from "@/lib/attempts/public-attempt";
 import type { AttemptResult } from "@/lib/attempts/result";
@@ -25,6 +26,7 @@ export function Practice({ editionId, subject, categoryHref = "/", children }: {
   const [result, setResult] = useState<AttemptResult | null>(null);
   const locked = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
+  const answerInput = useRef<HTMLInputElement>(null);
   const unfinished = attempt !== null && result === null;
   const selectionError = !subject ? t.subjectUnavailable : !configuration ? (subject.controls.some((control) => control.multiple && (selection[control.key] as string[]).length === 0) ? t.noTypes : t.selection) : "";
 
@@ -50,7 +52,11 @@ export function Practice({ editionId, subject, categoryHref = "/", children }: {
     return () => window.clearInterval(timer);
   }, [attempt, result]);
 
-  useEffect(() => { if (attempt) heading.current?.focus(); }, [index, review, attempt, result]);
+  useEffect(() => {
+    if (!attempt || document.querySelector("dialog[open]")) return;
+    if (!review && !result && attempt.questions[index].type === "text-input") answerInput.current?.focus();
+    else heading.current?.focus();
+  }, [index, review, attempt, result]);
 
   async function start(retry = false) {
     if (locked.current || (attempt && !retry)) return;
@@ -139,15 +145,22 @@ export function Practice({ editionId, subject, categoryHref = "/", children }: {
   </section></>;
 
   const question = attempt.questions[index];
-  return <>{navigation}<section className={panel} aria-labelledby="practice-title" aria-busy={busy}>
-    <p className="font-medium text-primary-ink" role="status">{t.progress(count, attempt.questions.length)}</p>
-    <progress className="mt-3 h-3 w-full accent-primary" value={count} max={attempt.questions.length} aria-label="Risposte inserite" />
-    <p className="mt-3 text-sm text-stone-600">{t.limits}</p>
+  const openReview = () => { setReview(true); setError(""); };
+  const advance = () => {
+    if (busy || locked.current || document.querySelector("dialog[open]")) return;
+    if (index < attempt.questions.length - 1) setIndex(index + 1);
+    else openReview();
+  };
+  return <>{navigation}<section className="mt-6 rounded-2xl border border-stone-200 bg-white p-5 sm:p-6" aria-labelledby="practice-title" aria-busy={busy}>
+    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+      <h2 id="practice-title" ref={heading} tabIndex={-1} className={`${review ? "text-2xl " : ""}font-semibold text-primary-ink`}>
+        {review ? t.reviewTitle : t.question(index + 1, attempt.questions.length)}
+      </h2>
+      <p className="text-sm text-stone-600" role="status">{t.progress(count, attempt.questions.length)}</p>
+    </div>
+    <progress className="mt-2 block h-2 w-full accent-primary" value={count} max={attempt.questions.length} aria-label="Risposte inserite" />
     {expired && <p role="alert" className="mt-4 font-medium text-red-800">{t.expired}</p>}
     {error && <p role="alert" className="mt-4 font-medium text-red-800">{error}</p>}
-    <h2 id="practice-title" ref={heading} tabIndex={-1} className="mt-6 text-2xl font-semibold text-primary-ink">
-      {review ? t.reviewTitle : t.question(index + 1, attempt.questions.length)}
-    </h2>
     {review ? <>
       <ol className="mt-5 grid gap-4">{attempt.questions.map((item, position) => <li key={item.id} className="rounded-xl border border-stone-300 p-4">
         <p className="font-semibold">{t.question(position + 1, attempt.questions.length)}</p><p className="mt-2 break-words">{item.prompt}</p>
@@ -157,14 +170,14 @@ export function Practice({ editionId, subject, categoryHref = "/", children }: {
       {count < attempt.questions.length && <p className="mt-5 font-medium">{t.incomplete}</p>}
       <button type="button" className="action-primary mt-5 w-full" disabled={busy || expired || count !== attempt.questions.length} onClick={() => void submit()}>{busy ? t.submitting : t.submit}</button>
     </> : <>
-      <p className="mt-4 text-xl leading-relaxed break-words">{question.prompt}</p>
-      <p className="mt-3 text-sm font-semibold">{valid(question) ? t.answered : t.unanswered}</p>
-      <QuestionControls key={question.id} question={question} answer={answerFor(question.id)} onChange={(value) => setAnswers({ ...answers, [question.id]: value })} />
-      <div className="mt-6 flex flex-wrap gap-3">
+      <QuestionPrompt question={question} />
+      <QuestionControls key={question.id} question={question} position={index + 1} promptId="question-prompt" inputRef={answerInput}
+        answer={answerFor(question.id)} onChange={(value) => setAnswers({ ...answers, [question.id]: value })} onAdvance={advance} />
+      <div className="mt-5 flex flex-wrap gap-3">
         <button type="button" className="action-secondary flex-1" disabled={index === 0} onClick={() => setIndex(index - 1)}>{t.previous}</button>
-        {index < attempt.questions.length - 1 && <button type="button" className="action-primary flex-1" onClick={() => setIndex(index + 1)}>{t.next}</button>}
+        <button type="button" className="action-primary flex-1" onClick={advance}>{index < attempt.questions.length - 1 ? t.next : t.review}</button>
       </div>
-      <button type="button" className="action-secondary mt-4 w-full" onClick={() => { setReview(true); setError(""); }}>{t.review}</button>
+      {index < attempt.questions.length - 1 && <button type="button" className="mt-2 inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-medium text-primary-ink underline underline-offset-4 hover:bg-primary-soft" onClick={openReview}>{t.review}</button>}
     </>}
     <span className="sr-only" role="status">{busy ? t.submitting : ""}</span>
   </section></>;

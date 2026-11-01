@@ -82,10 +82,10 @@ test("flexible groups: edit policy, publish 24 questions, grade every question a
     for (let i = 0; i < attempt.questions.length; i++) {
       const q = data.questions.find(q => q.id === attempt.questions[i].id)!;
       if (q.type !== "text-input") throw new Error("Expected text fixture");
-      await study.getByLabel("La tua risposta", { exact: true }).fill(q.acceptedAnswers[0]);
+      await study.getByLabel(/^La tua risposta alla domanda \d+$/).fill(q.acceptedAnswers[0]);
       if (i < 23) await study.getByRole("button", { name: "Successiva" }).click();
     }
-    await study.getByRole("button", { name: "Rivedi le risposte" }).click();
+    await study.getByRole("button", { name: "Vai al riepilogo" }).click();
     await study.getByRole("button", { name: "Conferma e invia il test" }).click();
     await expect(study.getByText("24 risposte corrette su 24", { exact: true })).toBeVisible();
     const retry = study.waitForResponse("**/api/attempts/start"); await study.getByRole("button", { name: "Riprova" }).click();

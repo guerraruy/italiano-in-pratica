@@ -18,8 +18,8 @@ async function completed() {
   expect(screen.queryByText("Il complemento oggetto richiede «lo»." )).not.toBeInTheDocument();
   await user.click(screen.getByRole("radio", { name: "gli" }));
   await user.click(screen.getByRole("button", { name: "Successiva" }));
-  await user.type(screen.getByLabelText("La tua risposta"), "Sono andata");
-  await user.click(screen.getByRole("button", { name: "Rivedi le risposte" }));
+  await user.type(screen.getByLabelText(/^La tua risposta(?: alla domanda \d+)?$/), "Sono andata");
+  await user.click(screen.getByRole("button", { name: "Vai al riepilogo" }));
   await user.click(screen.getByRole("button", { name: "Conferma e invia il test" }));
   await screen.findByRole("heading", { name: "Test completato" });
   return user;
@@ -84,7 +84,7 @@ describe("results", () => {
     expect(screen.queryByText("50%")).not.toBeInTheDocument();
     expect(screen.queryByText("Correzioni")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Successiva" }));
-    expect(screen.getByLabelText("La tua risposta")).toHaveValue("");
+    expect(screen.getByLabelText(/^La tua risposta(?: alla domanda \d+)?$/)).toHaveValue("");
   });
   it("locks duplicate retries and preserves results on network failure with Italian feedback", async () => {
     let reject!: (error: Error) => void;

@@ -26,8 +26,8 @@ async function start() {
 async function fillAndReview(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole("radio", { name: "lo" }));
   await user.click(screen.getByRole("button", { name: "Successiva" }));
-  await user.type(screen.getByLabelText("La tua risposta"), "È l'amica");
-  await user.click(screen.getByRole("button", { name: "Rivedi le risposte" }));
+  await user.type(screen.getByLabelText(/^La tua risposta(?: alla domanda \d+)?$/), "È l'amica");
+  await user.click(screen.getByRole("button", { name: "Vai al riepilogo" }));
 }
 describe("question-controls", () => {
   it("preserves server option order, one selection, and plain imported text", () => {
@@ -44,7 +44,7 @@ describe("question-controls", () => {
   it("keeps typed accents/apostrophes without browser correction and suppresses Enter", () => {
     const change = vi.fn();
     render(<QuestionControls question={attempt.questions[1]} answer="" onChange={change} />);
-    const input = screen.getByLabelText("La tua risposta");
+    const input = screen.getByLabelText(/^La tua risposta(?: alla domanda \d+)?$/);
     fireEvent.change(input, { target: { value: "  È l'amica  " } });
     expect(change).toHaveBeenCalledWith("  È l'amica  ");
     expect(input).toHaveAttribute("autocorrect", "off");
@@ -73,19 +73,21 @@ describe("question-controls", () => {
     const fetcher = vi.fn().mockResolvedValueOnce(json(attempt, 201)).mockResolvedValueOnce(json({ total: 2, items: [] })); vi.stubGlobal("fetch", fetcher);
     render(<Practice editionId="edition" subject={genericSubjects[0]} />);
     const user = await start();
-    await user.click(screen.getByRole("button", { name: "Rivedi le risposte" }));
+    await user.click(screen.getByRole("button", { name: "Vai al riepilogo" }));
     expect(screen.getByRole("button", { name: "Conferma e invia il test" })).toBeDisabled();
     expect(screen.getAllByText("Da rispondere")).toHaveLength(2);
     await user.click(screen.getByRole("button", { name: "Modifica: domanda 1" }));
     await fillAndReview(user);
     expect(screen.getByRole("progressbar")).toHaveAttribute("value", "2");
     await user.click(screen.getByRole("button", { name: "Modifica: domanda 2" }));
-    expect(screen.getByLabelText("La tua risposta")).toHaveValue("È l'amica");
+    expect(screen.getByLabelText(/^La tua risposta(?: alla domanda \d+)?$/)).toHaveValue("È l'amica");
     await user.keyboard("{Enter}"); expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("heading", { name: "Controlla prima di inviare" })).toHaveFocus();
+    await user.click(screen.getByRole("button", { name: "Modifica: domanda 2" }));
     await user.click(screen.getByRole("button", { name: "Precedente" }));
     expect(screen.getByRole("radio", { name: "lo" })).toBeChecked();
     expect(screen.getByRole("heading", { name: "Domanda 1 di 2" })).toHaveFocus();
-    await user.click(screen.getByRole("button", { name: "Rivedi le risposte" }));
+    await user.click(screen.getByRole("button", { name: "Vai al riepilogo" }));
     await user.click(screen.getByRole("button", { name: "Conferma e invia il test" }));
     await screen.findByText("Test completato");
     expect(JSON.parse(fetcher.mock.calls[1][1].body)).toEqual({ envelope: attempt.envelope, answers: [{ questionId: "q1", answer: "a" }, { questionId: "q2", answer: "È l'amica" }] });
@@ -123,10 +125,10 @@ describe("question-controls", () => {
     render(<Practice editionId="edition" subject={genericSubjects[0]} />);
     const user = userEvent.setup(); await user.click(screen.getByRole("button", { name: "Inizia il test" }));
     await screen.findByText("Domanda 1 di 1");
-    expect(screen.getByLabelText("La tua risposta")).toHaveValue("");
+    expect(screen.getByLabelText(/^La tua risposta(?: alla domanda \d+)?$/)).toHaveValue("");
     expect(screen.getByRole("alert")).toHaveTextContent("Dura due ore");
-    await user.type(screen.getByLabelText("La tua risposta"), "risposta");
-    await user.click(screen.getByRole("button", { name: "Rivedi le risposte" }));
+    await user.type(screen.getByLabelText(/^La tua risposta(?: alla domanda \d+)?$/), "risposta");
+    await user.click(screen.getByRole("button", { name: "Vai al riepilogo" }));
     expect(screen.getByText("La tua risposta: risposta")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Conferma e invia il test" })).toBeDisabled();
   });

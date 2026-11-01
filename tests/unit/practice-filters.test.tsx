@@ -127,8 +127,8 @@ describe("category-aware practice", () => {
     await user.click(screen.getByRole("button", { name: "Inizia il test" }));
     await user.click(screen.getByRole("radio", { name: "gli" }));
     await user.click(screen.getByRole("button", { name: "Successiva" }));
-    await user.type(screen.getByLabelText("La tua risposta"), "sono andata");
-    await user.click(screen.getByRole("button", { name: "Rivedi le risposte" }));
+    await user.type(screen.getByLabelText(/^La tua risposta(?: alla domanda \d+)?$/), "sono andata");
+    await user.click(screen.getByRole("button", { name: "Vai al riepilogo" }));
     await user.click(screen.getByRole("button", { name: "Conferma e invia il test" }));
     await user.click(await screen.findByRole("button", { name: "Riprova" }));
     expect(JSON.parse(fetcher.mock.calls[0][1].body).filters).toEqual(original.filters);

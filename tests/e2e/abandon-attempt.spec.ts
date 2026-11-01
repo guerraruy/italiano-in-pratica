@@ -59,7 +59,7 @@ for (const { slug, category, data } of groups) {
     await expect(page.getByRole("link", { name: "Torna ai gruppi della categoria" })).toHaveCount(0);
     const answer = async () => {
       if (await page.getByRole("radio").count()) await page.getByRole("radio").first().check();
-      else await page.getByLabel("La tua risposta", { exact: true }).fill("la mia risposta");
+      else await page.getByLabel(/^La tua risposta alla domanda \d+$/).fill("la mia risposta");
     };
     await answer();
     await page.getByRole("button", { name: "Successiva" }).click();
@@ -88,12 +88,12 @@ for (const { slug, category, data } of groups) {
     await expect(page.getByRole("heading", { name: `Domanda 2 di ${original.questions.length}` })).toBeVisible();
     const checkAnswer = async () => {
       if (await page.getByRole("radio").count()) await expect(page.getByRole("radio").first()).toBeChecked();
-      else await expect(page.getByLabel("La tua risposta", { exact: true })).toHaveValue("la mia risposta");
+      else await expect(page.getByLabel(/^La tua risposta alla domanda \d+$/)).toHaveValue("la mia risposta");
     };
     await checkAnswer();
     await trigger.click(); await cancel.click(); await expect(trigger).toBeFocused(); await checkAnswer();
     await page.getByRole("button", { name: "Precedente" }).click(); await checkAnswer();
-    await page.getByRole("button", { name: "Rivedi le risposte" }).click();
+    await page.getByRole("button", { name: "Vai al riepilogo" }).click();
     await trigger.click(); await cancel.click();
     await expect(page.getByRole("heading", { name: "Controlla prima di inviare" })).toBeVisible();
     await expect(page.getByRole("progressbar")).toHaveAttribute("value", "2");
@@ -113,16 +113,16 @@ for (const { slug, category, data } of groups) {
     expect(fresh.attemptId).not.toBe(original.attemptId);
     await expect(page.getByRole("progressbar")).toHaveAttribute("value", "0");
     if (await page.getByRole("radio").count()) await expect(page.locator("input:checked")).toHaveCount(0);
-    else await expect(page.getByLabel("La tua risposta", { exact: true })).toHaveValue("");
+    else await expect(page.getByLabel(/^La tua risposta alla domanda \d+$/)).toHaveValue("");
     expect(submissions).toEqual([]);
     // Real grading and retry still work after returning and creating a fresh attempt.
     for (const [index, question] of fresh.questions.entries()) {
       const key = data.questions.find((item) => item.id === question.id)! as { correctOptionId?: string; acceptedAnswers?: string[] };
       if (question.type === "multiple-choice") await page.locator(`input[type=radio][value="${key.correctOptionId}"]`).check();
-      else await page.getByLabel("La tua risposta", { exact: true }).fill(key.acceptedAnswers![0]);
+      else await page.getByLabel(/^La tua risposta alla domanda \d+$/).fill(key.acceptedAnswers![0]);
       if (index < fresh.questions.length - 1) await page.getByRole("button", { name: "Successiva" }).click();
     }
-    await page.getByRole("button", { name: "Rivedi le risposte" }).click();
+    await page.getByRole("button", { name: "Vai al riepilogo" }).click();
     const graded = page.waitForResponse("**/api/attempts/submit");
     await page.getByRole("button", { name: "Conferma e invia il test" }).click();
     expect((await graded).status()).toBe(200);

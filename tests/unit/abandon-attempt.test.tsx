@@ -22,9 +22,9 @@ it("opens without losing answers, traps focus, cancels at the same question and 
   render(<Practice editionId="edition" subject={genericSubjects[0]} categoryHref="/catalogo/categorie/grammar%3Aarticoli" />);
   expect(screen.queryByRole("button", { name: "Abbandona il test" })).not.toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Inizia il test" }));
-  await user.type(await screen.findByLabelText("La tua risposta"), "prima risposta");
+  await user.type(await screen.findByLabelText(/^La tua risposta(?: alla domanda \d+)?$/), "prima risposta");
   await user.click(screen.getByRole("button", { name: "Successiva" }));
-  await user.type(screen.getByLabelText("La tua risposta"), "seconda risposta");
+  await user.type(screen.getByLabelText(/^La tua risposta(?: alla domanda \d+)?$/), "seconda risposta");
   const trigger = screen.getByRole("button", { name: "Abbandona il test" });
   await user.click(trigger);
   const dialog = screen.getByRole("dialog", { name: "Vuoi abbandonare il test?" });
@@ -32,17 +32,17 @@ it("opens without losing answers, traps focus, cancels at the same question and 
   const confirm = within(dialog).getByRole("button", { name: "Abbandona e torna ai gruppi" });
   expect(cancel).toHaveFocus();
   expect(dialog).toHaveAccessibleDescription("Le risposte inserite andranno perse. Il test non verrà valutato.");
-  expect(screen.getByLabelText("La tua risposta")).toHaveValue("seconda risposta");
+  expect(screen.getByLabelText(/^La tua risposta(?: alla domanda \d+)?$/)).toHaveValue("seconda risposta");
   await user.tab({ shift: true }); expect(confirm).toHaveFocus();
   await user.tab(); expect(cancel).toHaveFocus();
   await user.click(cancel); expect(trigger).toHaveFocus();
   expect(screen.getByRole("heading", { name: "Domanda 2 di 2" })).toBeInTheDocument();
-  expect(screen.getByLabelText("La tua risposta")).toHaveValue("seconda risposta");
+  expect(screen.getByLabelText(/^La tua risposta(?: alla domanda \d+)?$/)).toHaveValue("seconda risposta");
   await user.click(trigger);
   // Native Escape closes the dialog in browsers; jsdom requires dispatching close.
   fireEvent(dialog, new Event("cancel", { cancelable: true })); (dialog as HTMLDialogElement).close(); expect(trigger).toHaveFocus();
   await user.click(screen.getByRole("button", { name: "Precedente" }));
-  expect(screen.getByLabelText("La tua risposta")).toHaveValue("prima risposta");
+  expect(screen.getByLabelText(/^La tua risposta(?: alla domanda \d+)?$/)).toHaveValue("prima risposta");
   await user.click(trigger); await user.click(confirm);
   expect(push).toHaveBeenCalledExactlyOnceWith("/catalogo/categorie/grammar%3Aarticoli");
   expect(fetcher).toHaveBeenCalledTimes(1);

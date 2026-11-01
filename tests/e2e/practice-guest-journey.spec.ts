@@ -26,10 +26,10 @@ test("practice guest-journey: real corrections for both editions and formats, fr
     for (let index = 0; index < 6; index++) {
       const question = attempt.questions[index];
       const answers: Record<string, string> = { io: "vado", tu: "vai", "lui/lei": "va", noi: "andiamo", voi: "andate", loro: "vanno" };
-      await page.getByLabel("La tua risposta", { exact: true }).fill(answers[question.metadata!.person!]!);
+      await page.getByLabel(/^La tua risposta alla domanda \d+$/).fill(answers[question.metadata!.person!]!);
       if (index < 5) await page.getByRole("button", { name: "Successiva" }).click();
     }
-    await page.getByRole("button", { name: "Rivedi le risposte" }).click();
+    await page.getByRole("button", { name: "Vai al riepilogo" }).click();
     const response = page.waitForResponse("**/api/attempts/submit");
     await page.getByRole("button", { name: "Conferma e invia il test" }).click();
     const result: AttemptResult = await (await response).json();
@@ -59,8 +59,8 @@ test("practice guest-journey: real corrections for both editions and formats, fr
     expect(freshResponse.request().postDataJSON()).toEqual({ editionId: attempt.edition.id, filters: attempt.filters, previousEnvelope: attempt.envelope });
     expect(fresh.envelope).not.toBe(attempt.envelope); expect(fresh.attemptId).not.toBe(attempt.attemptId);
     expect(fresh.questions.map((q) => q.id)).not.toEqual(attempt.questions.map((q) => q.id));
-    await expect(page.getByRole("heading", { name: "Domanda 1 di 6" })).toBeFocused();
-    await expect(page.getByLabel("La tua risposta", { exact: true })).toHaveValue("");
+    await expect(page.getByRole("textbox", { name: "La tua risposta alla domanda 1", exact: true })).toBeFocused();
+    await expect(page.getByLabel(/^La tua risposta alla domanda \d+$/)).toHaveValue("");
     await expect(page.getByRole("progressbar")).toHaveAttribute("value", "0");
     await expect(page.getByText("Correzioni", { exact: true })).toHaveCount(0);
     await page.getByRole("button", { name: "Abbandona il test", exact: true }).click();
@@ -74,7 +74,7 @@ test("practice guest-journey: real corrections for both editions and formats, fr
       await page.getByRole("radio").first().check();
       if (index < 7) await page.getByRole("button", { name: "Successiva" }).click();
     }
-    await page.getByRole("button", { name: "Rivedi le risposte" }).click();
+    await page.getByRole("button", { name: "Vai al riepilogo" }).click();
     const choicesResponse = page.waitForResponse("**/api/attempts/submit");
     await page.getByRole("button", { name: "Conferma e invia il test" }).click();
     expect((await choicesResponse).status()).toBe(200);
@@ -100,10 +100,10 @@ test("practice guest-journey: 32 long corrections, alternatives, missing explana
   await page.goto("/catalogo/ripasso-sintetico/1");
   await page.getByRole("button", { name: "Inizia il test" }).click();
   for (let i = 0; i < 32; i++) {
-    await page.getByLabel("La tua risposta", { exact: true }).fill("risposta");
+    await page.getByLabel(/^La tua risposta alla domanda \d+$/).fill("risposta");
     if (i < 31) await page.getByRole("button", { name: "Successiva" }).click();
   }
-  await page.getByRole("button", { name: "Rivedi le risposte" }).click();
+  await page.getByRole("button", { name: "Vai al riepilogo" }).click();
   await page.getByRole("button", { name: "Conferma e invia il test" }).click();
   const heading = page.getByRole("heading", { name: "Test completato" });
   await expect(heading).toBeFocused();

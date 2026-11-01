@@ -37,10 +37,10 @@ async function complete(page: Page, attempt: PublicAttempt, fixture: Fixture) {
       // Match the actual public projection, including the intentionally two-option fixture.
       expect(await page.getByRole("radio").evaluateAll((radios) => radios.map((radio) => (radio as HTMLInputElement).value))).toEqual(question.options.map((option) => option.id));
       await page.locator(`input[type=radio][value="${key.correctOptionId}"]`).check();
-    } else await page.getByLabel("La tua risposta", { exact: true }).fill(key.acceptedAnswers![0]);
+    } else await page.getByLabel(/^La tua risposta alla domanda \d+$/).fill(key.acceptedAnswers![0]);
     if (index < attempt.questions.length - 1) await page.getByRole("button", { name: "Successiva", exact: true }).click();
   }
-  await page.getByRole("button", { name: "Rivedi le risposte" }).click();
+  await page.getByRole("button", { name: "Vai al riepilogo" }).click();
   const pending = page.waitForResponse("**/api/attempts/submit");
   await page.getByRole("button", { name: "Conferma e invia il test" }).click();
   const response = await pending;
@@ -93,7 +93,7 @@ test("category regression: conjugation has stable idle focus/navigation and comp
     window.iipPracticeFocusCalls = 0;
     const focus = HTMLElement.prototype.focus;
     HTMLElement.prototype.focus = function (...args) {
-      if (this.id === "practice-title") window.iipPracticeFocusCalls++;
+      if (this.id === "practice-title" || this.id.startsWith("answer-")) window.iipPracticeFocusCalls++;
       return focus.apply(this, args);
     };
   });
@@ -111,7 +111,7 @@ test("category regression: conjugation has stable idle focus/navigation and comp
   const attempt = await start(page);
   expect(attempt.questions).toHaveLength(6);
   expect(new Set(attempt.questions.map((q) => q.metadata?.person)).size).toBe(6);
-  await expect(page.getByRole("heading", { name: "Domanda 1 di 6", exact: true })).toBeFocused();
+  await expect(page.getByRole("textbox", { name: "La tua risposta alla domanda 1", exact: true })).toBeFocused();
   const focusCalls = await page.evaluate(() => window.iipPracticeFocusCalls);
   await page.waitForTimeout(2000);
   expect(await page.evaluate(() => window.iipPracticeFocusCalls)).toBe(focusCalls);

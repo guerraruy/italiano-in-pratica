@@ -31,10 +31,10 @@ async function layout(page: Page) {
 }
 async function fillText(page: Page, total: number) {
   for (let index = 0; index < total; index++) {
-    await page.getByLabel("La tua risposta", { exact: true }).fill("È l'amica");
+    await page.getByLabel(/^La tua risposta alla domanda \d+$/).fill("È l'amica");
     if (index < total - 1) await page.getByRole("button", { name: "Successiva" }).click();
   }
-  await page.getByRole("button", { name: "Rivedi le risposte" }).click();
+  await page.getByRole("button", { name: "Vai al riepilogo" }).click();
 }
 
 test("practice: anonymous six-question typed attempt, keyboard, review and real grading handoff", async ({ page }, info) => {
@@ -60,17 +60,17 @@ test("practice: anonymous six-question typed attempt, keyboard, review and real 
   const started = await begin(page);
   expect(started.questions).toHaveLength(6);
   expect(new Set(started.questions.map((q) => q.metadata?.person)).size).toBe(6);
-  await expect(page.getByRole("heading", { name: "Domanda 1 di 6" })).toBeFocused();
+  await expect(page.getByRole("textbox", { name: "La tua risposta alla domanda 1", exact: true })).toBeFocused();
   await expect(page.getByRole("progressbar")).toHaveAttribute("value", "0");
-  await page.getByRole("button", { name: "Rivedi le risposte" }).click();
+  await page.getByRole("button", { name: "Vai al riepilogo" }).click();
   await expect(page.getByRole("button", { name: "Conferma e invia il test" })).toBeDisabled();
   await expect(page.getByText("Da rispondere", { exact: true })).toHaveCount(6);
   await page.getByRole("button", { name: "Modifica: domanda 1", exact: true }).click();
-  const input = page.getByLabel("La tua risposta", { exact: true });
+  const input = page.getByLabel(/^La tua risposta alla domanda \d+$/);
   await input.fill("È l'amica"); await input.press("Enter");
   expect(submissions).toHaveLength(0);
-  await expect(page.getByRole("heading", { name: "Domanda 1 di 6" })).toBeVisible();
-  await page.getByRole("button", { name: "Successiva" }).click();
+  await expect(page.getByRole("heading", { name: "Domanda 2 di 6" })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "La tua risposta alla domanda 2", exact: true })).toBeFocused();
   await page.getByRole("button", { name: "Precedente" }).click();
   await expect(input).toHaveValue("È l'amica");
   await input.focus(); await page.keyboard.press("Tab");
@@ -118,7 +118,7 @@ test("practice: eight pronouns, ordered single choices, answer preservation and 
     await page.getByRole("radio").first().check();
     if (index < 7) await page.getByRole("button", { name: "Successiva" }).click();
   }
-  await page.getByRole("button", { name: "Rivedi le risposte" }).click();
+  await page.getByRole("button", { name: "Vai al riepilogo" }).click();
   await expect(page.getByRole("button", { name: "Conferma e invia il test" })).toBeEnabled();
 });
 
