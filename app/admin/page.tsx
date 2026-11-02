@@ -1,3 +1,4 @@
+import { AdminContentExport } from "@/components/admin-content-export";
 import { groupDeletionIt } from "@/lib/strings/group-deletion-it";
 import { primaryCategoryLabel } from "@/lib/quiz/exercise-family";
 import { editionLifecycleIt } from "@/lib/strings/edition-lifecycle-it";
@@ -38,6 +39,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       <Link href="/admin/importa" className="action-primary">{importIt.title}</Link>
       <AdminSession logout />
     </nav>
+    <AdminContentExport />
     <section id="test" className="space-y-5">
       <h2 className="text-2xl font-bold">{adminIt.list}</h2>
       <p>{adminIt.description}</p>
