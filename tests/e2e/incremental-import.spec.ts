@@ -28,9 +28,19 @@ test("incremental import: upload/paste, explicit preview/cancel/confirm, correct
   const group = (await fixture.db.query("select edition_id from edition_revisions where id=$1", [id])).rows[0].edition_id;
   async function downloadCoverage() {
     const ready = page.waitForEvent("download");
-    await page.getByRole("link", { name: "Esporta copertura del gruppo", exact: true }).click();
-    const download = await ready; const path = await download.path(); expect(path).not.toBeNull();
-    const report = JSON.parse(await readFile(path!, "utf8"));
+    const received = page.waitForResponse(r => r.url().endsWith(`/api/admin/editions/${group}/coverage`));
+    await page.getByRole("button", { name: "Esporta copertura del gruppo", exact: true }).click();
+    const response = await received;
+    expect(response.status()).toBe(200); expect(response.request().method()).toBe("GET");
+    expect(response.headers()["content-type"]).toBe("application/json; charset=utf-8");
+    expect(response.headers()["cache-control"]).toContain("no-store");
+    const download = await ready;
+    expect(response.headers()["content-disposition"]).toBe(`attachment; filename="${download.suggestedFilename()}"`);
+    expect(await download.failure()).toBeNull();
+    const path = await download.path(); expect(path).not.toBeNull();
+    const contents = await readFile(path!, "utf8");
+    expect(contents).toBe(await response.text());
+    const report = JSON.parse(contents);
     expect(JSON.stringify(report)).not.toMatch(/acceptedAnswers|correctOptionId|explanation|prompt|fingerprint|actor|email|token/);
     expect(report.format).toBe("italiano-in-pratica/conjugation-coverage");
     return { report, filename: download.suggestedFilename() };
@@ -38,6 +48,16 @@ test("incremental import: upload/paste, explicit preview/cancel/confirm, correct
   await page.goto(`/admin/versioni/${group}/gestione`);
   const published = await downloadCoverage(); expect(published.report.sourceRevision).toMatchObject({ id, status: "published" });
   expect(published.report.questionCount).toBe(6); expect(published.filename).toBe(`copertura-${group}-r1-pubblicata.json`);
+  const failures: string[] = [];
+  const noteDownload = () => failures.push("unexpected download");
+  page.on("download", noteDownload);
+  const coverageURL = `**/api/admin/editions/${group}/coverage`;
+  await page.route(coverageURL, route => route.fulfill({ status: 503, contentType: "application/json", body: '{"error":"Impossibile esportare la copertura."}' }));
+  await page.getByRole("button", { name: "Esporta copertura del gruppo", exact: true }).click();
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("Impossibile esportare la copertura");
+  await expect(page.getByRole("main").getByRole("alert")).toBeFocused();
+  expect(failures).toEqual([]); expect(page.url()).toContain(`/admin/versioni/${group}/gestione`);
+  await page.unroute(coverageURL); page.off("download", noteDownload);
   await page.getByRole("link", { name: "Aggiungi domande da JSON" }).click();
   const incoming = conjugationQuiz(["essere", "avere"]); incoming.questions.forEach(q => { q.id += "-new"; });
   await expect(page.locator("button").filter({ hasText: /^Carica file JSON$/ })).toBeVisible();
@@ -92,4 +112,18 @@ test("incremental import: upload/paste, explicit preview/cancel/confirm, correct
   expect((await guest.request.post(`http://127.0.0.1:3100/api/admin/editions/${group}/incremental`, { data: incoming })).status()).toBe(401);
   expect((await guest.request.get(`http://127.0.0.1:3100/api/admin/editions/${group}/coverage`)).status()).toBe(401);
   const denied = await guest.newPage(); await denied.goto(`http://127.0.0.1:3100/admin/versioni/${group}/aggiungi`); await expect(denied).toHaveURL(/\/accedi$/); await guest.close();
+  // A tab can remain open after its session expires: handle the actual 401 JSON
+  // before creating a browser download, rather than a failed coverage.json item.
+  const unexpectedDownloads: string[] = [];
+  page.on("download", () => unexpectedDownloads.push("download"));
+  await page.context().clearCookies();
+  const rejected = page.waitForResponse(r => r.url().endsWith(`/api/admin/editions/${group}/coverage`));
+  await page.getByRole("button", { name: "Esporta copertura del gruppo", exact: true }).click();
+  const rejectedResponse = await rejected;
+  expect(rejectedResponse.status()).toBe(401);
+  expect(rejectedResponse.headers()["content-type"]).toContain("application/json");
+  expect(rejectedResponse.headers()["content-disposition"]).toBeUndefined();
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("La sessione non è valida o è scaduta");
+  expect(unexpectedDownloads).toEqual([]);
+
 });

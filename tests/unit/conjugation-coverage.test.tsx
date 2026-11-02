@@ -63,9 +63,8 @@ it("renders Italian responsive slot counts, missing persons and explicit existin
 });
 it("offers a same-origin download for conjugations and omits it for pronouns/articles", () => {
   const { rerender } = render(<AdminCoverageExport id="group" category="conjugation" />);
-  expect(screen.getByRole("link", { name: t.export })).toHaveAttribute("href", "/api/admin/editions/group/coverage");
-  expect(screen.getByRole("link", { name: t.export })).toHaveAttribute("download");
+  expect(screen.getByRole("button", { name: t.export })).toHaveAttribute("type", "button");
   for (const category of ["pronouns", "grammar:articoli"]) {
-    rerender(<AdminCoverageExport id="group" category={category} />); expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    rerender(<AdminCoverageExport id="group" category={category} />); expect(screen.queryByRole("button")).not.toBeInTheDocument();
   }
 });

@@ -1,4 +1,5 @@
 import "server-only";
+import { appendFileSync } from "node:fs";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth/authorization";
 import { getGroupWorkingSource } from "@/lib/admin/incremental";
@@ -10,17 +11,30 @@ import { getConjugationCoverage } from "@/lib/quiz/conjugation-coverage";
 import { metadataSchemaV1, quizSchemaV1, DEFAULT_IMPORT_LIMITS } from "@/lib/validation/import-schema";
 import { coverageIt as t } from "@/lib/strings/coverage-it";
 
+/** Local development diagnostics only: callers pass codes/paths, never stored content. */
+export function logCoverageFailure(detail: Record<string, unknown>) {
+  if (process.env.NODE_ENV !== "development") return;
+  console.error("Coverage export failed", detail);
+  try { appendFileSync(".next/coverage-export-diagnostics.jsonl", JSON.stringify({ at: new Date().toISOString(), ...detail }) + "\n", { mode: 0o600 }); }
+  catch { /* Diagnostics must not change the HTTP outcome. */ }
+}
+
 const revisionSchema = z.object({ id: z.uuid(), edition_id: z.uuid(), number: z.number().int().positive(),
   title: z.string(), status: z.enum(["draft", "published"]), updated_at: z.string(), filters: quizSchemaV1.shape.filters });
 
 export async function exportConjugationCoverage(id: string) {
   const { client } = await requireAdmin();
+  function unavailable(stage: string, detail?: unknown): never {
+    logCoverageFailure({ stage, detail });
+    throw new ImportError(t.unavailable, 503);
+  }
   const source = await getGroupWorkingSource(id);
   if (source.group.category !== "conjugation") throw new ImportError(t.unsupported, 422);
   const { data, error } = await client.from("edition_revisions")
     .select("id,edition_id,number,title,status,updated_at,filters").eq("id", source.revisionId).maybeSingle();
   const parsed = revisionSchema.safeParse(data);
-  if (error || !parsed.success) throw new ImportError(t.unavailable, 503);
+  if (error) unavailable("revision-query", { code: error.code });
+  if (!parsed.success) unavailable("revision-validation", parsed.error.issues.map(i => ({ code: i.code, path: i.path })));
   const revision = parsed.data;
   if (revision.edition_id !== id || revision.status !== (source.draftId ? "draft" : "published")) throw new ImportError(t.conflict, 409);
   const questions: Array<{ metadata: QuestionMetadata }> = [];
@@ -28,16 +42,17 @@ export async function exportConjugationCoverage(id: string) {
   for (let offset = 0; ; offset += 1000) {
     const { data: rows, error } = await client.from("revision_questions").select("metadata")
       .eq("revision_id", revision.id).order("question_id").range(offset, offset + 999);
-    if (error || !rows) throw new ImportError(t.unavailable, 503);
+    if (error || !rows) unavailable("question-metadata-query", { code: error?.code });
     for (const row of rows) {
       const metadata = metadataSchemaV1.safeParse(row.metadata);
-      if (!metadata.success || primaryCategory(metadata.data) !== "conjugation") throw new ImportError(t.unavailable, 503);
+      if (!metadata.success) unavailable("question-metadata-validation", metadata.error.issues.map(i => ({ code: i.code, path: i.path })));
+      if (primaryCategory(metadata.data) !== "conjugation") unavailable("question-category");
       questions.push({ metadata: metadata.data });
     }
-    if (questions.length > DEFAULT_IMPORT_LIMITS.maxQuestions) throw new ImportError(t.unavailable, 503);
+    if (questions.length > DEFAULT_IMPORT_LIMITS.maxQuestions) unavailable("question-limit");
     if (rows.length < 1000) break;
   }
-  if (!questions.length) throw new ImportError(t.unavailable, 503);
+  if (!questions.length) unavailable("empty-source");
   // Same pinned revision throughout pagination; reject app edits, publication,
   // source replacement, rename or a newly competing draft before returning it.
   const current = await getGroupWorkingSource(id);

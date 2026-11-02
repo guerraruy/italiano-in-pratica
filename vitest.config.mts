@@ -12,6 +12,8 @@ export default defineConfig({
         extends: true,
         test: {
           name: "unit",
+          // Bound jsdom/child-process contention without relaxing test deadlines.
+          maxWorkers: 2,
           environment: "jsdom",
           include: ["tests/unit/**/*.test.{ts,tsx}"],
           setupFiles: ["tests/setup.ts"],

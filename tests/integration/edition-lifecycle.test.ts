@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { randomUUID } from "node:crypto";
 import { NextRequest } from "next/server";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
@@ -5,7 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { openAdminAuthFixture } from "@/tests/fixtures/admin-auth";
 import { basicQuiz, pronounQuiz, expandedPool } from "@/tests/fixtures/import-schema";
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/supabase/server", () => ({ createClient: () => client }));
+vi.mock("@/lib/supabase/server", () => ({ createClient: () => clientScope.getStore() ?? client }));
 import { getDraftPreview, getPublishedRevisionPreview, saveImport } from "@/lib/admin/import";
 import { createCorrection, getRevisionHistory } from "@/lib/admin/revisions";
 import { publishDraft } from "@/lib/admin/publication";
@@ -15,6 +16,8 @@ import { POST } from "@/app/api/admin/editions/[id]/lifecycle/route";
 import { startAttempt } from "@/lib/attempts/start";
 import { submitAttempt } from "@/lib/attempts/submit";
 import { newAnonymousSession } from "@/lib/attempts/envelope";
+// Keep delayed authorization work bound to its own identity, even after its caller stops waiting.
+const clientScope = new AsyncLocalStorage<SupabaseClient>();
 let fixture: Awaited<ReturnType<typeof openAdminAuthFixture>>;
 let client: SupabaseClient;
 let admin: Awaited<ReturnType<typeof fixture.identity>>;
@@ -32,7 +35,12 @@ const input = (s:State,operation="copy",number=2) => ({ operation,version:s.upda
 const rpcInput = (s:State,operation="copy",number=2) => ({edition_id:s.id,expected_version:s.updated_at,expected_active_revision:s.active_revision_id,operation,new_number:operation==="copy"?number:null,new_title:operation==="copy"?`Versione ${number}`:null});
 const request=(id:string,body:unknown,origin="http://localhost")=>POST(new NextRequest(`http://localhost/api/admin/editions/${id}/lifecycle`,{method:"POST",headers:{origin,"content-type":"application/json"},body:typeof body==="string"?body:JSON.stringify(body)}),{params:Promise.resolve({id})});
 const snapshots=async(id:string)=>(await fixture.db.query("select to_jsonb(r) revision,(select jsonb_agg(to_jsonb(q) order by position) from revision_questions q where q.revision_id=r.id) questions,(select jsonb_agg(to_jsonb(k) order by question_id) from revision_answer_keys k where k.revision_id=r.id) keys from edition_revisions r where r.id=$1",[id])).rows[0];
-beforeAll(async()=>{fixture=await openAdminAuthFixture();admin=await fixture.identity();client=fixture.client();await client.auth.signInWithPassword(admin);});
+let permissionTarget: Awaited<ReturnType<typeof published>>;
+beforeAll(async()=>{
+  fixture=await openAdminAuthFixture();admin=await fixture.identity();client=fixture.client();
+  expect((await client.auth.signInWithPassword(admin)).error).toBeNull();
+  permissionTarget=await published();
+});
 afterAll(async()=>{
   if(!fixture)return;
   try {
@@ -47,26 +55,47 @@ afterAll(async()=>{
     await fixture.db.query("delete from quizzes where slug=any($1)",[slugs]); await fixture.db.query("commit");
   } finally {await fixture.close();}
 });
-it("denies every lifecycle mutation/read and direct RPC for guests, every learner status, unapproved admins and revoked verification",async()=>{
-  const p=await published();const original=client;
-  const denied=async(status:number)=>{
-    await expect(getEditionLifecycle(p.editionId)).rejects.toMatchObject({status});
-    expect((await client.rpc("rename_quiz_group", { group_id: p.editionId, expected_version: p.state.updated_at, expected_active_revision: p.id, group_name: "Nome negato" })).error).not.toBeNull();
-    expect((await request(p.editionId, { operation: "rename", version: p.state.updated_at, activeRevisionId: p.id, title: "Nome negato" })).status).toBe(status);
+const permissionCases: Array<{label:string;role:string|null;status:string;revoked:boolean;expected:401|403}> = [
+  {label:"guest",role:null,status:"pending",revoked:false,expected:401},
+  ...["approved","pending","rejected","suspended"].map(status=>({label:`student/${status}`,role:"student",status,revoked:false,expected:403 as const})),
+  ...["pending","rejected","suspended"].map(status=>({label:`admin/${status}`,role:"admin",status,revoked:false,expected:403 as const})),
+  {label:"admin/revoked verification",role:"admin",status:"approved",revoked:true,expected:403},
+];
+it.each(permissionCases)("denies every lifecycle mutation/read and direct RPC for $label",async({role,status,revoked,expected})=>{
+  const p=permissionTarget;
+  const actor=fixture.client();
+  if(role){
+    const identity=await fixture.identity(role,status);
+    const signed=await actor.auth.signInWithPassword(identity);
+    expect(signed.error).toBeNull();expect(signed.data.user?.id).toBe(identity.id);
+    if(revoked)await fixture.db.query("update auth.users set email_confirmed_at=null where id=$1",[identity.id]);
+  }
+  await clientScope.run(actor,async()=>{
+    await expect(getEditionLifecycle(p.editionId)).rejects.toMatchObject({status:expected});
+    expect((await actor.rpc("rename_quiz_group", { group_id: p.editionId, expected_version: p.state.updated_at, expected_active_revision: p.id, group_name: "Nome negato" })).error).not.toBeNull();
+    expect((await request(p.editionId, { operation: "rename", version: p.state.updated_at, activeRevisionId: p.id, title: "Nome negato" })).status).toBe(expected);
     for(const operation of ["copy","unpublish","archive"]){
-      expect((await request(p.editionId,input(p.state,operation))).status).toBe(status);
-      await expect(manageEdition(p.editionId,input(p.state,operation))).rejects.toMatchObject({status});
-      expect((await client.rpc("manage_quiz_edition",rpcInput(p.state,operation))).error).not.toBeNull();
-      expect((await client.from("edition_lifecycle_metadata").select("*")).data ?? []).toEqual([]);
+      expect((await request(p.editionId,input(p.state,operation))).status).toBe(expected);
+      await expect(manageEdition(p.editionId,input(p.state,operation))).rejects.toMatchObject({status:expected});
+      expect((await actor.rpc("manage_quiz_edition",rpcInput(p.state,operation))).error).not.toBeNull();
+      expect((await actor.from("edition_lifecycle_metadata").select("*")).data ?? []).toEqual([]);
     }
-  };
-  try {
-    client=fixture.client();await denied(401);
-    for(const [role,status] of [["student","approved"],["student","pending"],["student","rejected"],["student","suspended"],["admin","pending"],["admin","rejected"],["admin","suspended"]]){
-      const identity=await fixture.identity(role,status);client=fixture.client();await client.auth.signInWithPassword(identity);await denied(403);
-    }
-    client=original;await fixture.db.query("update auth.users set email_confirmed_at=null where id=$1",[admin.id]);await denied(403);
-  } finally {client=original;await fixture.db.query("update auth.users set email_confirmed_at=now() where id=$1",[admin.id]);}
+  });
+});
+it("keeps an authorization request scoped after its caller stops waiting",async()=>{
+  let resume!:()=>void;
+  const paused=new Promise<void>(resolve=>{resume=resolve;});
+  const late=clientScope.run(fixture.client(),async()=>{
+    await paused;
+    return getEditionLifecycle(permissionTarget.editionId);
+  });
+  const denied=expect(late).rejects.toMatchObject({status:401});
+  try{
+    // Model a test deadline without deliberately timing out Vitest or leaving work behind.
+    expect(await Promise.race([late.then(()=>"finished",()=>"denied"),Promise.resolve("caller stopped waiting")])).toBe("caller stopped waiting");
+    expect((await getEditionLifecycle(permissionTarget.editionId)).id).toBe(permissionTarget.editionId);
+  }finally{resume();await denied;}
+  expect((await getEditionLifecycle(permissionTarget.editionId)).id).toBe(permissionTarget.editionId);
 });
 it("copies exact content/provenance under the same category to an independently editable draft without changing source or history",async()=>{
   const p=await published();const before=await snapshots(p.id); const savedHistory=(await fixture.db.query("select to_jsonb(a) item from attempts a order by id")).rows;

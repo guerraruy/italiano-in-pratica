@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { randomBytes, randomUUID } from "node:crypto";
 import { NextRequest } from "next/server";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
@@ -5,7 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { openAdminAuthFixture } from "@/tests/fixtures/admin-auth";
 import { basicQuiz } from "@/tests/fixtures/import-schema";
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/supabase/server", () => ({ createClient: () => client }));
+vi.mock("@/lib/supabase/server", () => ({ createClient: () => clientScope.getStore() ?? client }));
 import { getDraftPreview, getPublishedRevisionPreview, saveImport } from "@/lib/admin/import";
 import { publishDraft } from "@/lib/admin/publication";
 import { saveDraft } from "@/lib/admin/editor";
@@ -16,6 +17,8 @@ import { GET as history } from "@/app/api/admin/editions/[id]/revisions/route";
 import { startAttempt } from "@/lib/attempts/start";
 import { submitAttempt } from "@/lib/attempts/submit";
 import { newAnonymousSession } from "@/lib/attempts/envelope";
+// Keep delayed authorization work bound to its own identity, even after its caller stops waiting.
+const clientScope = new AsyncLocalStorage<SupabaseClient>();
 let fixture: Awaited<ReturnType<typeof openAdminAuthFixture>>;
 let client: SupabaseClient;
 let admin: Awaited<ReturnType<typeof fixture.identity>>;
@@ -31,7 +34,12 @@ async function published() {
 const context = (id:string) => ({params:Promise.resolve({id})});
 const request = (id:string,input:unknown={},origin="http://localhost") => POST(new NextRequest(`http://localhost/api/admin/revisions/${id}/correction`,{method:"POST",headers:{origin,"content-type":"application/json"},body:typeof input === "string" ? input : JSON.stringify(input)}),context(id));
 const state = async (id:string) => (await fixture.db.query("select to_jsonb(r) revision,to_jsonb(e) edition from edition_revisions r join quiz_editions e on e.id=r.edition_id where r.id=$1",[id])).rows[0];
-beforeAll(async () => { fixture = await openAdminAuthFixture(); admin = await fixture.identity(); client = fixture.client(); await client.auth.signInWithPassword(admin); });
+let permissionTarget: Awaited<ReturnType<typeof published>>;
+beforeAll(async () => {
+  fixture = await openAdminAuthFixture(); admin = await fixture.identity(); client = fixture.client();
+  expect((await client.auth.signInWithPassword(admin)).error).toBeNull();
+  permissionTarget = await published();
+});
 afterAll(async () => {
   if (!fixture) return;
   try {
@@ -45,27 +53,34 @@ afterAll(async () => {
     await fixture.db.query("commit");
   } finally { await fixture.close(); }
 });
-it("denies guest, learners of all states, unapproved and unverified admins for history/detail/correction and the direct RPC", async () => {
-  const p=await published(); const original=client;
-  const denied=async(status:number)=>{
-    expect((await request(p.id)).status).toBe(status);
-    expect((await detail(new Request("http://localhost"),context(p.id))).status).toBe(status);
-    expect((await history(new Request("http://localhost"),context(p.editionId))).status).toBe(status);
-    await expect(createCorrection(p.id,{})).rejects.toMatchObject({status});
-    await expect(getRevisionHistory(p.editionId)).rejects.toMatchObject({status});
-    await expect(getPublishedRevisionPreview(p.id)).rejects.toMatchObject({status});
-    expect((await client.rpc("create_quiz_correction",{source_id:p.id})).error).not.toBeNull();
-    expect((await client.from("edition_revisions").select("*").eq("id",p.id)).data ?? []).toEqual([]);
-    expect((await client.from("revision_answer_keys").select("*").eq("revision_id",p.id)).data ?? []).toEqual([]);
-  };
-  client=fixture.client(); await denied(401);
-  for(const [role,status] of [["student","approved"],["student","pending"],["student","rejected"],["student","suspended"],["admin","pending"],["admin","rejected"],["admin","suspended"]]) {
-    const user=await fixture.identity(role,status); client=fixture.client(); await client.auth.signInWithPassword(user); await denied(403);
+const permissionCases: Array<{label:string;role:string|null;status:string;revoked:boolean;expected:401|403}> = [
+  {label:"guest",role:null,status:"pending",revoked:false,expected:401},
+  ...["approved","pending","rejected","suspended"].map(status=>({label:`student/${status}`,role:"student",status,revoked:false,expected:403 as const})),
+  ...["pending","rejected","suspended"].map(status=>({label:`admin/${status}`,role:"admin",status,revoked:false,expected:403 as const})),
+  {label:"admin/revoked verification",role:"admin",status:"approved",revoked:true,expected:403},
+  {label:"forged student signup metadata",role:"student",status:"pending",revoked:false,expected:403},
+];
+it.each(permissionCases)("denies history/detail/correction and direct RPC for $label",async({role,status,revoked,expected})=>{
+  const p=permissionTarget;
+  const actor=fixture.client();
+  if(role){
+    // identity() deliberately supplies forged admin/approved signup metadata.
+    const identity=await fixture.identity(role,status);
+    const signed=await actor.auth.signInWithPassword(identity);
+    expect(signed.error).toBeNull();expect(signed.data.user?.id).toBe(identity.id);
+    if(revoked)await fixture.db.query("update auth.users set email_confirmed_at=null where id=$1",[identity.id]);
   }
-  client=original;
-  try { await fixture.db.query("update auth.users set email_confirmed_at=null where id=$1",[admin.id]); await denied(403); }
-  finally { await fixture.db.query("update auth.users set email_confirmed_at=now() where id=$1",[admin.id]); }
-  const forged=await fixture.identity("student","pending"); client=fixture.client(); await client.auth.signInWithPassword(forged); await denied(403); client=original;
+  await clientScope.run(actor,async()=>{
+    expect((await request(p.id)).status).toBe(expected);
+    expect((await detail(new Request("http://localhost"),context(p.id))).status).toBe(expected);
+    expect((await history(new Request("http://localhost"),context(p.editionId))).status).toBe(expected);
+    await expect(createCorrection(p.id,{})).rejects.toMatchObject({status:expected});
+    await expect(getRevisionHistory(p.editionId)).rejects.toMatchObject({status:expected});
+    await expect(getPublishedRevisionPreview(p.id)).rejects.toMatchObject({status:expected});
+    expect((await actor.rpc("create_quiz_correction",{source_id:p.id})).error).not.toBeNull();
+    expect((await actor.from("edition_revisions").select("*").eq("id",p.id)).data ?? []).toEqual([]);
+    expect((await actor.from("revision_answer_keys").select("*").eq("revision_id",p.id)).data ?? []).toEqual([]);
+  });
 });
 it("copies exact current content into an isolated draft with lineage, unique numbering, original provenance and authenticated audit", async()=>{
   const p=await published(); const before=await state(p.id);

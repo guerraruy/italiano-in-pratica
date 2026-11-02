@@ -1,5 +1,6 @@
 export const coverageIt = {
   export: "Esporta copertura del gruppo",
+  downloading: "Preparazione del file di copertura…",
   exportHint: "Scarica un manifesto JSON strutturale, senza testi o risposte. La fonte è la sola bozza modificabile, se presente; altrimenti la revisione pubblicata conservata. Il file indica ID e stato della fonte e non è importabile come quiz JSON v1.",
   unsupported: "La copertura verbo, tempo e persona è disponibile solo per i gruppi di coniugazione.",
   unavailable: "Impossibile esportare la copertura. Riapri il gruppo e riprova.",

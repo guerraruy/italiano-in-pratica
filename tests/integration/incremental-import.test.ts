@@ -1,5 +1,7 @@
 import { GET as coverageGET } from "@/app/api/admin/editions/[id]/coverage/route";
 import { exportConjugationCoverage } from "@/lib/admin/coverage";
+import * as lifecycleModule from "@/lib/admin/edition-lifecycle";
+import * as coverageModule from "@/lib/admin/coverage";
 import * as incrementalModule from "@/lib/admin/incremental";
 import { validateQuizJson } from "@/lib/validation/import-schema";
 import { randomUUID } from "node:crypto";
@@ -171,7 +173,9 @@ it("exports an allowlisted complete published manifest with no question text, ke
     expect(from.mock.calls.map(([table]) => table)).not.toContain("edition_lifecycle_metadata");
   } finally { from.mockRestore(); }
   expect(response.status).toBe(200); expect(response.headers.get("cache-control")).toBe("private, no-store");
-  expect(response.headers.get("content-disposition")).toContain(`copertura-${s.group}-r1-pubblicata.json`);
+  expect(response.headers.get("content-disposition")).toBe(`attachment; filename="copertura-${s.group}-r1-pubblicata.json"`);
+  expect(response.headers.get("content-type")).toBe("application/json; charset=utf-8");
+  expect(response.headers.get("x-content-type-options")).toBe("nosniff");
   const report = await response.json();
   expect(Object.keys(report).sort()).toEqual(["format", "formatVersion", "group", "sourceRevision", "paradigm", "requiredPersons", "coverageScope", "advertisedFilters", "verbs", "tenses", "combinations", "questionCount", "coverageComplete"].sort());
   expect(report).toMatchObject({ format: "italiano-in-pratica/conjugation-coverage", formatVersion: 1,
@@ -271,4 +275,44 @@ it("atomically appends exactly 30 questions to six existing present-tense questi
   expect(manifest.combinations).toHaveLength(6); expect(manifest.combinations.every(c => c.complete && c.questionCount === 6 && c.missingPersons.length === 0)).toBe(true);
   expect(await publish(saved.id)).toEqual({ success: true });
   expect((await exportConjugationCoverage(s.group)).sourceRevision).toMatchObject({ id: saved.id, status: "published" });
+});
+
+it("returns a safe JSON server error without attachment headers when coverage generation fails", async () => {
+  const s = await setup(conjugationQuiz());
+  const spy = vi.spyOn(incrementalModule, "getGroupWorkingSource").mockRejectedValue(new Error("private diagnostic"));
+  try {
+    const response = await coverageGET(new Request("http://localhost"), { params: Promise.resolve({ id: s.group }) });
+    expect(response.status).toBe(503); expect(response.headers.has("content-disposition")).toBe(false);
+    expect(response.headers.get("content-type")).toContain("application/json");
+    expect(await response.text()).toContain("Impossibile esportare la copertura");
+  } finally { spy.mockRestore(); }
+});
+
+it("diagnoses the observed missing module export without leaking it publicly, and recovers with the current export", async () => {
+  const s = await setup(conjugationQuiz());
+  const missingExport = vi.spyOn(lifecycleModule, "getEditionMetadata").mockImplementation(() => {
+    throw new TypeError("getEditionMetadata is not a function");
+  });
+  const diagnostic = vi.spyOn(coverageModule, "logCoverageFailure").mockImplementation(() => {});
+  try {
+    const response = await coverageGET(new Request("http://localhost"), { params: Promise.resolve({ id: s.group }) });
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ error: "Impossibile esportare la copertura. Riapri il gruppo e riprova." });
+    expect(diagnostic).toHaveBeenCalledWith(expect.objectContaining({ type: "TypeError", status: 503, shapeError: "getEditionMetadata is not a function" }));
+  } finally { missingExport.mockRestore(); diagnostic.mockRestore(); }
+  const healthy = await coverageGET(new Request("http://localhost"), { params: Promise.resolve({ id: s.group }) });
+  expect(healthy.status).toBe(200); expect((await healthy.json()).sourceRevision.id).toBe(s.id);
+});
+it("exports the real seed-shaped working correction with empty filters and five alternatives per person", async () => {
+  const data = expandedPool(conjugationQuiz(), 5); data.filters = [];
+  const s = await setup(data, true);
+  const { data: draftId, error } = await client.rpc("create_quiz_correction", { source_id: s.id });
+  expect(error).toBeNull();
+  const response = await coverageGET(new Request("http://localhost"), { params: Promise.resolve({ id: s.group }) });
+  expect(response.status).toBe(200);
+  const manifest = await response.json();
+  expect(manifest.sourceRevision).toMatchObject({ id: draftId, number: 2, status: "draft" });
+  expect(manifest.questionCount).toBe(30);
+  expect(manifest.combinations).toHaveLength(1);
+  expect(manifest.combinations[0]).toMatchObject({ questionCount: 30, complete: true, personCounts: { io: 5, tu: 5, "lui/lei": 5, noi: 5, voi: 5, loro: 5 } });
 });
