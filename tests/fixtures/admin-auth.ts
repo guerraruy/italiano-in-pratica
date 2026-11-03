@@ -18,6 +18,7 @@ export async function openAdminAuthFixture() {
   const ids: string[] = [];
   return {
     db,
+    trackIdentity: (id: string) => { ids.push(id); },
     client: () => createClient(endpoint.href, key, { auth: { persistSession: false, autoRefreshToken: false } }),
     async identity(role = "admin", status = "approved", verified = true) {
       const email = `admin-auth-${randomUUID()}@example.invalid`;

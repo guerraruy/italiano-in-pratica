@@ -28,4 +28,6 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: ["/", "/admin/:path*", "/api/admin/:path*", "/catalogo/:path*", "/api/attempts/:path*"] };
+// The shell reads account status on every page, including not-found routes.
+// Refresh before all those reads; no public route is protected by this proxy.
+export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"] };

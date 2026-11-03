@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { it } from "@/lib/strings/it";
 import { adminIt } from "@/lib/strings/admin-it";
 
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppShell({ children, accountNavigation }: { children: ReactNode; accountNavigation?: ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col">
       <a href="#contenuto" className="skip-link">{it.skipToContent}</a>
@@ -12,9 +12,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Link href="/" className="brand-link inline-flex min-h-11 items-center text-lg font-bold tracking-tight text-primary-ink">
             {it.name}
           </Link>
-          <nav aria-label={it.navigation}>
+          <nav aria-label={it.navigation} className="flex flex-wrap">{accountNavigation ?? <>
             <Link href="/admin" prefetch={false} className="nav-link inline-flex min-h-11 items-center rounded-lg px-3 font-medium text-stone-700">{adminIt.title}</Link>
-          </nav>
+          </>}</nav>
         </div>
       </header>
       <main id="contenuto" tabIndex={-1} className="mx-auto w-full max-w-5xl flex-1 px-5 py-12 sm:px-8 sm:py-20">

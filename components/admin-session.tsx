@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { adminIt } from "@/lib/strings/admin-it";
 
-export function AdminSession({ logout = false }: { logout?: boolean }) {
+export function AdminSession({ logout = false, destination }: { logout?: boolean; destination?: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -26,7 +26,7 @@ export function AdminSession({ logout = false }: { logout?: boolean }) {
         return;
       }
       form.reset();
-      router.replace(logout ? "/accedi" : "/admin");
+      router.replace(destination ?? (logout ? "/accedi" : "/admin"));
       router.refresh();
     } catch { setError(logout ? adminIt.signOutFailed : adminIt.unavailable); }
     finally { setBusy(false); }

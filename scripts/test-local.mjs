@@ -39,6 +39,7 @@ if (!/^project_id = "italiano-in-pratica"$/m.test(config)) throw new Error("Unex
 config = config.replace('project_id = "italiano-in-pratica"', `project_id = "${project}"`).replaceAll("5532", "5542").replace('site_url = "http://127.0.0.1:3000"', 'site_url = "http://127.0.0.1:3100"');
 writeFileSync(resolve(workdir, "supabase/config.toml"), config);
 cpSync(resolve(root, "supabase/migrations"), resolve(workdir, "supabase/migrations"), { recursive: true });
+cpSync(resolve(root, "supabase/templates"), resolve(workdir, "supabase/templates"), { recursive: true });
 cpSync(resolve(root, "supabase/seed.sql"), resolve(workdir, "supabase/seed.sql"));
 const cliEnv = { ...process.env, IIP_REAL_DOCKER: dockerPath, PATH: `${resolve(root, "scripts/local-docker")}:${process.env.PATH}` };
 let child;
