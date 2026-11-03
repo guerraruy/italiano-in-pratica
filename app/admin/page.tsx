@@ -37,6 +37,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     <nav aria-label={adminIt.title} className="flex flex-wrap items-start gap-4">
       <a href="#test" className="action-secondary">{adminIt.list}</a>
       <Link href="/admin/importa" className="action-primary">{importIt.title}</Link>
+      <Link href="/admin/studenti" className="action-secondary">Gestione studenti</Link>
       <AdminSession logout />
     </nav>
     <AdminContentExport />
