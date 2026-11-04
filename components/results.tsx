@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Corrections } from "./corrections";
 import { useEffect, useRef } from "react";
 import type { PublicAttempt } from "@/lib/attempts/public-attempt";
 import type { AttemptResult } from "@/lib/attempts/result";
@@ -34,22 +35,6 @@ export function Results({ attempt, result, busy, savingAgain = false, error, onR
     </div>
     <span className="sr-only" role="status">{busy ? savingAgain ? t.saving : t.starting : ""}</span>
     {error && <p role="alert" className="mt-4 font-medium text-red-800">{error}</p>}
-    {available && <>
-      <h3 className="mt-8 text-xl font-semibold">{t.corrections}</h3>
-      <ol className="mt-4 grid min-w-0 gap-5">{items.map(({ question, item }, index) => {
-        if (!item) return null;
-        const display = (answer: string) => question.type === "multiple-choice" ? question.options.find((option) => option.id === answer)!.text : answer;
-        return <li key={question.id} className="min-w-0 rounded-xl border border-stone-300 p-4">
-          <h4 className="font-semibold">{t.question(index + 1, result.total)}</h4>
-          <p className="mt-2 whitespace-pre-wrap">{question.prompt}</p>
-          <p className={`mt-3 font-semibold ${item.correct ? "text-emerald-900" : "text-red-800"}`}><span aria-hidden="true">{item.correct ? "✓" : "✗"} </span>{item.correct ? t.correct : t.incorrect}</p>
-          <dl className="mt-3 space-y-2">
-            <div><dt className="font-semibold">{t.answer}</dt><dd className="whitespace-pre-wrap">{display(item.answer)}</dd></div>
-            <div><dt className="font-semibold">{item.correctAnswers.length > 1 ? t.accepted : t.correctAnswer}</dt><dd><ul className="list-inside list-disc">{item.correctAnswers.map((answer, position) => <li className="whitespace-pre-wrap" key={position}>{display(answer)}</li>)}</ul></dd></div>
-            {item.explanation && <div><dt className="font-semibold">{t.explanation}</dt><dd className="whitespace-pre-wrap">{item.explanation}</dd></div>}
-          </dl>
-        </li>;
-      })}</ol>
-    </>}
+    {available && <Corrections questions={attempt!.questions} result={result} />}
   </section>;
 }

@@ -7,6 +7,7 @@ import { POST as start } from "@/app/api/attempts/start/route";
 import { POST as submit } from "@/app/api/attempts/submit/route";
 import { issueAttempt, newAnonymousSession, SESSION_COOKIE, verifyAttempt } from "@/lib/attempts/envelope";
 import { submitAttempt } from "@/lib/attempts/submit";
+import { getHistoryDetail } from "@/lib/history/queries";
 import { persistAttempt } from "@/lib/attempts/persistence";
 import { getDraftPreview } from "@/lib/admin/import";
 import { saveDraft } from "@/lib/admin/editor";
@@ -209,6 +210,10 @@ it("rejects FK/count/score/selection inconsistencies atomically and cannot subst
 it("pins the approved learner's revision through actual admin correction, editing and publication", async () => {
   const original = client;
   const a = await begin();
+  expect((await deliver(a)).result).toMatchObject({ correct: 2, persistence: "saved" });
+  const historical = (await getHistoryDetail(a.attemptId))!;
+  expect(historical.questions.map(q => ({ id: q.id, prompt: q.prompt }))).toEqual(a.questions.map(q => ({ id: q.id, prompt: q.prompt })));
+  expect(historical.result).toMatchObject({ correct: 2, total: 2 });
   try {
     const admin = await fixture.identity();
     client = await signIn(admin);
@@ -218,8 +223,8 @@ it("pins the approved learner's revision through actual admin correction, editin
     revisionIds.push(correctedId);
     const preview = await getDraftPreview(correctedId);
     preview.data.questions = preview.data.questions.map(question => question.type === "multiple-choice"
-      ? { ...question, correctOptionId: "b" }
-      : { ...question, acceptedAnswers: ["nuova"] });
+      ? { ...question, prompt: `${question.prompt} Correzione pubblicata.`, correctOptionId: "b" }
+      : { ...question, prompt: `${question.prompt} Correzione pubblicata.`, acceptedAnswers: ["nuova"] });
     expect((await saveDraft(correctedId, preview.version, JSON.stringify(preview.data))).success).toBe(true);
     const ready = await getDraftPreview(correctedId);
     expect(await publishDraft(correctedId, { version: ready.version, activeRevisionId: ready.activeRevisionId })).toEqual({ success: true });
@@ -229,11 +234,14 @@ it("pins the approved learner's revision through actual admin correction, editin
     expect(before.attempt[0].revision_id).toBe(revision);
     const fresh = await begin();
     expect(fresh.revisionId).toBe(correctedId);
+    expect(fresh.questions.every(question => question.prompt.endsWith("Correzione pubblicata."))).toBe(true);
+    expect(await getHistoryDetail(a.attemptId)).toEqual(historical);
     expect((await deliver(fresh)).result).toMatchObject({ correct: 0, persistence: "saved" });
     for (const visibility of ["unpublished", "archived"]) {
       await fixture.db.query("update public.quiz_editions set visibility=$1 where id=$2", [visibility, edition]);
       expect((await deliver(a)).result).toMatchObject({ correct: 2, persistence: "saved" });
       expect(await rows(a.attemptId)).toEqual(before);
+      expect(await getHistoryDetail(a.attemptId)).toEqual(historical);
     }
   } finally {
     client = original;
