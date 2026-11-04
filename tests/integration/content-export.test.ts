@@ -5,6 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 vi.mock("server-only", () => ({}));
 const context = new AsyncLocalStorage<SupabaseClient>();
 vi.mock("@/lib/supabase/server", () => ({ createClient: () => context.getStore() ?? client }));
+import { deleteGroup, getGroupDeletionPreview } from "@/lib/admin/group-deletion";
 import { GET } from "@/app/api/admin/content-export/route";
 import { openAdminAuthFixture } from "@/tests/fixtures/admin-auth";
 import { basicQuiz, conjugationQuiz, pronounQuiz, expandedPool } from "@/tests/fixtures/import-schema";
@@ -123,4 +124,38 @@ it("rejects publication-inventory changes during pagination rather than serving 
     return original(table);
   });
   try { const response = await GET(); expect(response.status).toBe(409); expect(response.headers.get("content-disposition")).toBeNull(); } finally { spy.mockRestore(); }
+});
+
+it("reports a retryable snapshot conflict when a real group deletion occurs after inventory but before its revision read", async () => {
+  const target = await setup();
+  const preview = await getGroupDeletionPreview(target.group);
+  const original = client.from.bind(client);
+  let deleted = false;
+  const spy = vi.spyOn(client, "from").mockImplementation((table: string) => {
+    if (table !== "edition_revisions") return original(table);
+    let columns = "*";
+    const filters: Array<[string, unknown]> = [];
+    const chain = {
+      select(value: string) { columns = value; return chain; },
+      eq(column: string, value: unknown) { filters.push([column, value]); return chain; },
+      async maybeSingle() {
+        if (!deleted && filters.some(([column, value]) => column === "id" && value === target.id)) {
+          deleted = true;
+          await deleteGroup(target.group, { fingerprint: preview.fingerprint, confirmation: "ELIMINA" });
+        }
+        let query = original(table).select(columns);
+        for (const [column, value] of filters) query = query.eq(column, value);
+        return query.maybeSingle();
+      },
+    };
+    return chain as unknown as ReturnType<typeof client.from>;
+  });
+  try {
+    const response = await GET();
+    expect(deleted).toBe(true); expect(response.status).toBe(409);
+    expect(response.headers.get("content-disposition")).toBeNull();
+    expect(await response.text()).toContain("Scarica nuovamente");
+  } finally { spy.mockRestore(); }
+  const { files } = await download();
+  expect(files.has(`groups/${target.group}.json`)).toBe(false);
 });

@@ -96,7 +96,8 @@ it("copies exact current content into an isolated draft with lineage, unique num
 });
 it("rejects invalid inputs, foreign ownership, nonpublished/archived sources, duplicates and stale active revisions",async()=>{
   const p=await published(); const before=await state(p.id);
-  for(const value of ["{","x".repeat(16385),{role:"admin"},{editionId:randomUUID()},{approved:true},null]) expect((await request(p.id,value)).status).toBe(400);
+  for(const value of ["{",{role:"admin"},{editionId:randomUUID()},{approved:true},null]) expect((await request(p.id,value)).status).toBe(400);
+  expect((await request(p.id,"x".repeat(16385))).status).toBe(413);
   expect((await request(p.id,{},"https://evil.example")).status).toBe(403);
   expect((await request("invalid")).status).toBe(400); expect((await request(randomUUID())).status).toBe(409);
   const created=await createCorrection(p.id,{}); expect((await request(created.id)).status).toBe(409); expect((await request(p.id)).status).toBe(409);

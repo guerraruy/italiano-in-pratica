@@ -1,4 +1,5 @@
 "use client";
+import { abuseIt } from "@/lib/strings/abuse-it";
 import { useEffect, useRef, useState } from "react";
 import { approvalIt as t } from "@/lib/strings/account-approval-it";
 import { studentActions, studentPageSchema, type ApprovalStatus, type StudentAccount, type StudentPage } from "@/lib/admin/account-approval-model";
@@ -43,7 +44,7 @@ export function AdminStudents({ initial }: { initial: StudentPage }) {
       const response = await fetch(`/api/admin/students/${choice.student.id}`, { method: "POST", credentials: "same-origin", redirect: "error",
         headers: { "Content-Type": "application/json" }, body: JSON.stringify({ expectedStatus: choice.student.approval_status, version: choice.student.updated_at, status: choice.status }) });
       if (!response.ok) {
-        setError(response.status === 409 ? t.conflict : response.status === 401 || response.status === 403 ? "Non hai i permessi per questa operazione. Accedi di nuovo." : t.uncertain);
+        setError(response.status === 429 ? abuseIt.limited : response.status === 409 ? t.conflict : response.status === 401 || response.status === 403 ? "Non hai i permessi per questa operazione. Accedi di nuovo." : t.uncertain);
         return;
       }
       const result = await response.json();

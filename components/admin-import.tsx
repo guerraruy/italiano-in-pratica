@@ -1,4 +1,5 @@
 "use client";
+import { abuseIt } from "@/lib/strings/abuse-it";
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { importIt as t } from "@/lib/strings/import-it";
@@ -30,6 +31,7 @@ export function AdminImport() {
       if (response.status === 201 && typeof result.id === "string" && /^[a-f0-9-]{36}$/.test(result.id)) {
         router.push(`/admin/bozze/${result.id}`); return;
       }
+      if (response.status === 429) throw new ImportFeedback(abuseIt.limited);
       if (response.status === 401 || response.status === 403) throw new ImportFeedback(response.status === 401 ? adminIt.expired : adminIt.denied);
       if ([400, 409, 413, 422].includes(response.status) && Array.isArray(result.errors)) setIssues(result.errors);
       else throw new ImportFeedback(t.unavailable);

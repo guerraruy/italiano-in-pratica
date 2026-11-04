@@ -19,11 +19,18 @@ beforeEach(() => { vi.resetAllMocks(); });
 
 describe("admin auth safe failures", () => {
   it("does not send malformed, excessive or cross-origin credentials to Auth", async () => {
-    for (const body of ["{", JSON.stringify({ email: "invalid", password: "p" }), "x".repeat(17000)]) {
+    for (const body of ["{", JSON.stringify({ email: "invalid", password: "p" })]) {
       expect((await POST(request(body))).status).toBe(400);
     }
+    expect((await POST(request("x".repeat(17000)))).status).toBe(413);
     expect((await POST(request("{}", "https://evil.example"))).status).toBe(403);
     expect(signInWithPassword).not.toHaveBeenCalled();
+  });
+  it("preserves provider throttling as 429 rather than a credential failure", async () => {
+    signInWithPassword.mockResolvedValue({ error: { status: 429, message: "PRIVATE_PROVIDER_DETAIL" } });
+    const response = await POST(request(JSON.stringify({ email: "admin@example.invalid", password: "test-password" })));
+    expect(response.status).toBe(429);
+    expect(await response.json()).toEqual({ error: "Hai effettuato troppe richieste. Riprova tra poco." });
   });
   it("maps provider exceptions into Italian without leaking raw details", async () => {
     signInWithPassword.mockRejectedValue(new Error("PRIVATE_PROVIDER_DETAIL"));

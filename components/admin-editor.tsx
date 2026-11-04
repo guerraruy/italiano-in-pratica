@@ -1,4 +1,5 @@
 "use client";
+import { abuseIt } from "@/lib/strings/abuse-it";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
@@ -52,7 +53,7 @@ export function AdminEditor({ id, version, initial }: { id: string; version: str
         setIssues(result.errors);
         const index = /^questions\[(\d+)\]/.exec(result.errors[0]?.path ?? "");
         if (index && data.questions[Number(index[1])]) setSelected(Number(index[1]));
-      } else setIssues([{ path: "$", message: response.status === 401 ? adminIt.expired : response.status === 403 ? adminIt.denied : t.unavailable }]);
+      } else setIssues([{ path: "$", message: response.status === 429 ? abuseIt.limited : response.status === 401 ? adminIt.expired : response.status === 403 ? adminIt.denied : t.unavailable }]);
     } catch { setIssues([{ path: "$", message: t.unavailable }]); }
     finally { locked.current = false; setPending(false); }
   }

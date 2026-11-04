@@ -1,5 +1,9 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
-import { afterEach } from "vitest";
+import { vi, afterEach } from "vitest";
 
 afterEach(cleanup);
+
+// Existing component/route units do not connect to PostgreSQL. Integration and
+// abuse-controls units independently exercise the real guard and failure paths.
+vi.mock("@/lib/abuse/limits", () => ({ guardAbuse: vi.fn(), guardAttempt: vi.fn() }));

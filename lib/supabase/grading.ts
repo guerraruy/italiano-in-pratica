@@ -3,7 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { AttemptError, attemptMessages } from "@/lib/attempts/errors";
 
 /** Isolated from user cookies. Application-data access is limited to the grading
- * and completed-attempt persistence RPCs; no direct application table grants. */
+ * completed-attempt persistence and abuse-counter RPCs; no direct application table grants. */
 export function createGradingClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;

@@ -1,3 +1,5 @@
+import { RequestInputError, inputErrorResponse } from "@/lib/abuse/body";
+import { guardAbuse } from "@/lib/abuse/limits";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { registrationInput } from "@/lib/auth/learner-validation";
@@ -7,9 +9,11 @@ import { adminIt } from "@/lib/strings/admin-it";
 
 export async function POST(request: NextRequest) {
   if (!validAuthOrigin(request)) return authError(adminIt.origin, 403);
+  const limited = await guardAbuse(request, "signup");
+  if (limited) return limited;
   let input;
   try { input = registrationInput.safeParse(await readLoginInput(request)); }
-  catch { return authError(accountIt.invalid, 400); }
+  catch (error) { if (error instanceof RequestInputError) return inputErrorResponse(error); return authError(accountIt.invalid, 400); }
   if (!input.success) return authError(accountIt.invalid, 400);
   try {
     const client = await createClient();
@@ -24,5 +28,5 @@ export async function POST(request: NextRequest) {
     }
     // Identical response for a new identity and an already registered address.
     return NextResponse.json({ ok: true }, { status: 202, headers: authHeaders });
-  } catch { return authError(accountIt.unavailable, 503); }
+  } catch (error) { if (error instanceof RequestInputError) return inputErrorResponse(error); return authError(accountIt.unavailable, 503); }
 }

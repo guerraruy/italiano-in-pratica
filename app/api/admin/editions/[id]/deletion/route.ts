@@ -1,3 +1,5 @@
+import { RequestInputError, inputErrorResponse } from "@/lib/abuse/body";
+import { guardAbuse } from "@/lib/abuse/limits";
 import { NextRequest, NextResponse } from "next/server";
 import { AuthorizationError, requireAdmin } from "@/lib/auth/authorization";
 import { authError, authHeaders, readLoginInput, validAuthOrigin } from "@/lib/auth/http";
@@ -18,10 +20,12 @@ export async function GET(_request: NextRequest, { params }: Context) {
 }
 export async function POST(request: NextRequest, { params }: Context) {
   try {
-    await requireAdmin();
+    const actor = await requireAdmin();
     if (!validAuthOrigin(request)) return authError(adminIt.origin, 403);
+    const limited = await guardAbuse(request, "admin", actor.user.id);
+    if (limited) return limited;
     let input: unknown;
-    try { input = await readLoginInput(request); } catch { throw new ImportError(t.invalid); }
+    try { input = await readLoginInput(request); } catch (error) { if (error instanceof RequestInputError) return inputErrorResponse(error); throw new ImportError(t.invalid); }
     return NextResponse.json(await deleteGroup((await params).id, input), { headers: authHeaders });
   } catch (error) { return failure(error); }
 }

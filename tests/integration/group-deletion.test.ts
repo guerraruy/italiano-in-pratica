@@ -118,7 +118,7 @@ it("validates identity, confirmation, origin, bounds and strict input; repeated 
   expect((await request(a.id, { ...input, confirmation: "elimina" })).status).toBe(400);
   expect((await request(a.id, { ...input, attemptCount: 0 })).status).toBe(400);
   expect((await request(a.id, input, "http://evil.invalid")).status).toBe(403);
-  expect((await request(a.id, { ...input, confirmation: "x".repeat(17000) })).status).toBe(400);
+  expect((await request(a.id, { ...input, confirmation: "x".repeat(17000) })).status).toBe(413);
   const previewResponse = await GET(new NextRequest("http://localhost"), { params: Promise.resolve({ id: a.id }) });
   expect(previewResponse.headers.get("cache-control")).toBe("private, no-store");
   expect((await request(a.id, input)).status).toBe(200);

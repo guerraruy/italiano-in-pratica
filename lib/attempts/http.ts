@@ -1,3 +1,4 @@
+import { boundedReader, RequestInputError } from "@/lib/abuse/body";
 import "server-only";
 import { NextRequest } from "next/server";
 import { AttemptError, attemptMessages } from "./errors";
@@ -6,7 +7,7 @@ export const attemptResponseHeaders = { "Cache-Control": "private, no-store", "V
 
 export async function readAttemptInput(request: NextRequest, maxBytes = 64 * 1024): Promise<unknown> {
   if (request.headers.get("content-type")?.split(";")[0].trim() !== "application/json") throw new AttemptError(attemptMessages.invalid, 415);
-  const reader = request.body?.getReader();
+  const reader = boundedReader(request.body);
   if (!reader) throw new AttemptError(attemptMessages.invalid);
   const chunks: Uint8Array[] = [];
   let size = 0;
@@ -23,7 +24,7 @@ export async function readAttemptInput(request: NextRequest, maxBytes = 64 * 102
     }
     return JSON.parse(Buffer.concat(chunks).toString("utf8"));
   } catch (error) {
-    if (error instanceof AttemptError) throw error;
+    if (error instanceof AttemptError || error instanceof RequestInputError) throw error;
     throw new AttemptError(attemptMessages.invalid);
   } finally { reader.releaseLock(); }
 }

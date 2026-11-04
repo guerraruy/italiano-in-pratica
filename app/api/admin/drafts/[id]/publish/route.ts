@@ -1,3 +1,5 @@
+import { RequestInputError, inputErrorResponse } from "@/lib/abuse/body";
+import { guardAbuse } from "@/lib/abuse/limits";
 import { NextRequest, NextResponse } from "next/server";
 import { AuthorizationError, requireAdmin } from "@/lib/auth/authorization";
 import { authError, authHeaders, readLoginInput, validAuthOrigin } from "@/lib/auth/http";
@@ -8,11 +10,13 @@ import { publicationIt as t } from "@/lib/strings/publication-it";
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
-    await requireAdmin();
+    const actor = await requireAdmin();
     if (!validAuthOrigin(request)) return authError(adminIt.origin, 403);
+    const limited = await guardAbuse(request, "admin", actor.user.id);
+    if (limited) return limited;
     let input: unknown;
     try { input = await readLoginInput(request); }
-    catch { throw new ImportError(t.invalid); }
+    catch (error) { if (error instanceof RequestInputError) return inputErrorResponse(error); throw new ImportError(t.invalid); }
     const result = await publishDraft((await params).id, input);
     return NextResponse.json(result, { status: result.success ? 200 : 422, headers: authHeaders });
   } catch (error) {

@@ -117,7 +117,8 @@ it("copies exact content/provenance under the same category to an independently 
 });
 it("validates bounded strict inputs, rejects numbering collisions, missing/no-source targets and stale state without side effects",async()=>{
   const p=await published();const base=input(p.state);
-  for(const body of [null,{}, {...base,number:0},{...base,number:2147483648},{...base,title:" "},{...base,title:"x".repeat(201)},{...base,score:100},{...base,operation:"delete"},{...input(p.state,"archive"),number:2},"{", " ".repeat(17000)])expect((await request(p.editionId,body)).status).toBe(400);
+  for(const body of [null,{}, {...base,number:0},{...base,number:2147483648},{...base,title:" "},{...base,title:"x".repeat(201)},{...base,score:100},{...base,operation:"delete"},{...input(p.state,"archive"),number:2},"{"])expect((await request(p.editionId,body)).status).toBe(400);
+  expect((await request(p.editionId," ".repeat(17000))).status).toBe(413);
   expect((await request(p.editionId,base,"https://foreign.invalid")).status).toBe(403);
   expect((await request("bad-id",base)).status).toBe(400);
   expect((await request(randomUUID(),input(p.state,"archive"))).status).toBe(409);

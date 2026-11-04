@@ -1,6 +1,6 @@
+import { boundedReader, RequestInputError } from "@/lib/abuse/body";
 import "server-only";
 import { NextRequest, NextResponse } from "next/server";
-import { adminIt } from "@/lib/strings/admin-it";
 
 export const authHeaders = { "Cache-Control": "private, no-store", Vary: "Cookie, Origin" };
 export function authError(message: string, status: number) {
@@ -12,9 +12,9 @@ export function validAuthOrigin(request: NextRequest) {
   return origin === expected && request.headers.get("sec-fetch-site") !== "cross-site";
 }
 export async function readLoginInput(request: NextRequest): Promise<unknown> {
-  if (request.headers.get("content-type")?.split(";")[0].trim() !== "application/json") throw new Error(adminIt.invalid);
-  const reader = request.body?.getReader();
-  if (!reader) throw new Error(adminIt.invalid);
+  if (request.headers.get("content-type")?.split(";")[0].trim() !== "application/json") throw new RequestInputError(415);
+  const reader = boundedReader(request.body);
+  if (!reader) throw new RequestInputError(400);
   const chunks: Uint8Array[] = [];
   let size = 0;
   try {
@@ -22,7 +22,7 @@ export async function readLoginInput(request: NextRequest): Promise<unknown> {
       const { done, value } = await reader.read();
       if (done) break;
       size += value.byteLength;
-      if (size > 16 * 1024) { await reader.cancel(); throw new Error(adminIt.invalid); }
+      if (size > 16 * 1024) { reader.cancel(); throw new RequestInputError(413); }
       chunks.push(value);
     }
     return JSON.parse(Buffer.concat(chunks).toString("utf8"));

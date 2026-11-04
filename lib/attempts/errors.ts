@@ -1,7 +1,7 @@
 import "server-only";
 
 export class AttemptError extends Error {
-  constructor(message: string, readonly status: number = 400) { super(message); }
+  constructor(message: string, readonly status: number = 400, readonly retryAfter?: number) { super(message); }
 }
 export const attemptMessages = {
   submission: "Invia una risposta valida per ogni domanda, senza duplicati o risposte aggiuntive.",

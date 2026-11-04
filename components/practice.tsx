@@ -1,4 +1,5 @@
 "use client";
+import { abuseIt } from "@/lib/strings/abuse-it";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -71,7 +72,7 @@ export function Practice({ editionId, subject, categoryHref = "/", children }: {
       const response = await fetch("/api/attempts/start", { method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify(retry && attempt ? { editionId: attempt.edition.id, filters: attempt.filters, previousEnvelope: attempt.envelope }
           : { editionId, filters: configuration!.filters }) });
-      if (!response.ok) { setError(retry ? t.retryError : response.status === 400 ? invalidSelection : t.startError); return; }
+      if (!response.ok) { setError(response.status === 429 ? abuseIt.limited : retry ? t.retryError : response.status === 400 ? invalidSelection : t.startError); return; }
       const data: PublicAttempt = await response.json();
       setAnswers({}); setIndex(0); setReview(false); setExpired(false); setResult(null);
       setAttempt(data);
@@ -101,7 +102,7 @@ export function Practice({ editionId, subject, categoryHref = "/", children }: {
           setExpired(true);
           if (saveAgain) setError(t.saveExpired);
         }
-        else setError(response.status === 410 ? t.removed : response.status === 400 ? t.invalidAnswers : t.submitError);
+        else setError(response.status === 429 ? abuseIt.limited : response.status === 410 ? t.removed : response.status === 400 ? t.invalidAnswers : t.submitError);
         return;
       }
       setResult((await response.json() ?? {}) as AttemptResult);

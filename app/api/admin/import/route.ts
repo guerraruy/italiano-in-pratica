@@ -1,3 +1,6 @@
+import { RequestInputError, inputErrorResponse } from "@/lib/abuse/body";
+import { boundedReader } from "@/lib/abuse/body";
+import { guardAbuse } from "@/lib/abuse/limits";
 import { NextRequest, NextResponse } from "next/server";
 import { AuthorizationError, requireAdmin } from "@/lib/auth/authorization";
 import { authError, authHeaders, validAuthOrigin } from "@/lib/auth/http";
@@ -8,10 +11,12 @@ import { importIt as t } from "@/lib/strings/import-it";
 
 export async function POST(request: NextRequest) {
   try {
-    await requireAdmin();
+    const actor = await requireAdmin();
     if (!validAuthOrigin(request)) return authError(adminIt.origin, 403);
+    const limited = await guardAbuse(request, "admin", actor.user.id);
+    if (limited) return limited;
     if (request.headers.get("content-type")?.split(";")[0].trim() !== "application/json") throw new ImportError(t.invalid);
-    const reader = request.body?.getReader();
+    const reader = boundedReader(request.body);
     if (!reader) throw new ImportError(t.invalid);
     const chunks: Uint8Array[] = [];
     let size = 0;
@@ -30,6 +35,7 @@ export async function POST(request: NextRequest) {
     const result = await saveImport(raw, request.headers.get("x-import-action"), request.headers.get("x-import-source"));
     return NextResponse.json(result, { status: result.success ? 201 : 422, headers: authHeaders });
   } catch (error) {
+    if (error instanceof RequestInputError) return inputErrorResponse(error);
     if (error instanceof AuthorizationError) return authError(error.status === 401 ? adminIt.expired : error.status === 403 ? adminIt.denied : adminIt.unavailable, error.status);
     const failure = error instanceof ImportError ? error : new ImportError(t.unavailable, 503);
     return NextResponse.json({ success: false, errors: [{ path: failure.path, message: failure.message }], warnings: [] }, { status: failure.status, headers: authHeaders });

@@ -24,7 +24,8 @@ const storedItemSchema = z.object({
 
 export async function submitAttempt(input: unknown, session: string | undefined,
   clientFactory = createGradingClient,
-  persist?: (context: AttemptContext, result: AttemptResult) => Promise<AttemptPersistence>): Promise<AttemptResult> {
+  persist?: (context: AttemptContext, result: AttemptResult) => Promise<AttemptPersistence>,
+  beforeGrading?: (context: AttemptContext) => Promise<void>): Promise<AttemptResult> {
   const parsed = submissionSchema.safeParse(input);
   if (!parsed.success) throw new AttemptError(attemptMessages.submission);
   const { envelope, answers } = parsed.data;
@@ -35,6 +36,9 @@ export async function submitAttempt(input: unknown, session: string | undefined,
       || (item.optionIds && !item.optionIds.includes(responses.get(item.questionId)!)))) {
     throw new AttemptError(attemptMessages.submission);
   }
+  // Invalid input still consumes the route IP quota, but cannot exhaust a
+  // legitimate attempt's retry allowance before complete-answer validation.
+  await beforeGrading?.(context);
   const serviceError = () => new AttemptError(attemptMessages.gradingService, 503);
   // Only verified context IDs reach the privileged projection; never use the
   // current active revision, user-controlled IDs or an authenticated user client.

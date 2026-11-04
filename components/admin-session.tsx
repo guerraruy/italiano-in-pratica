@@ -1,4 +1,5 @@
 "use client";
+import { abuseIt } from "@/lib/strings/abuse-it";
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
@@ -22,7 +23,7 @@ export function AdminSession({ logout = false, destination }: { logout?: boolean
       });
       if (!response.ok) {
         // Never display arbitrary provider/network response bodies.
-        setError(logout ? adminIt.signOutFailed : response.status === 403 ? adminIt.denied : response.status === 401 ? adminIt.credentials : response.status === 400 ? adminIt.invalid : adminIt.unavailable);
+        setError(response.status === 429 ? abuseIt.limited : logout ? adminIt.signOutFailed : response.status === 403 ? adminIt.denied : response.status === 401 ? adminIt.credentials : response.status === 400 ? adminIt.invalid : adminIt.unavailable);
         return;
       }
       form.reset();

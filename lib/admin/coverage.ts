@@ -14,8 +14,9 @@ import { coverageIt as t } from "@/lib/strings/coverage-it";
 /** Local development diagnostics only: callers pass codes/paths, never stored content. */
 export function logCoverageFailure(detail: Record<string, unknown>) {
   if (process.env.NODE_ENV !== "development") return;
-  console.error("Coverage export failed", detail);
-  try { appendFileSync(".next/coverage-export-diagnostics.jsonl", JSON.stringify({ at: new Date().toISOString(), ...detail }) + "\n", { mode: 0o600 }); }
+  const safe = { operation: "coverage-export", category: "provider-or-validation", stage: typeof detail.stage === "string" && /^[a-z-]{1,60}$/.test(detail.stage) ? detail.stage : "unknown" };
+  console.error(JSON.stringify(safe));
+  try { appendFileSync(".next/coverage-export-diagnostics.jsonl", JSON.stringify(safe) + "\n", { mode: 0o600 }); }
   catch { /* Diagnostics must not change the HTTP outcome. */ }
 }
 

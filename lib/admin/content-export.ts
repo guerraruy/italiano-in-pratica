@@ -34,6 +34,13 @@ export async function exportPublishedContent() {
     }
   }
   const groups = await inventory();
+  async function inconsistentSnapshot(): Promise<never> {
+    // A group can disappear between the inventory and its revision/key reads.
+    // Reauthorize before distinguishing observed concurrency from provider/data faults.
+    await requireAdmin(client);
+    if (JSON.stringify(await inventory()) !== JSON.stringify(groups)) throw new ContentExportError(409);
+    return fail();
+  }
   const files: Array<{ name: string; bytes: Buffer }> = [];
   const summaries: Array<{ id: string; revisionId: string; revisionNumber: number; category: string; questionCount: number; file: string; sha256: string }> = [];
   const revisions: Array<{ id: string; version: string }> = [];
@@ -50,7 +57,8 @@ export async function exportPublishedContent() {
       .select("id,edition_id,number,schema_version,title,status,updated_at,published_at,settings,filters")
       .eq("id", group.active_revision_id).eq("edition_id", group.id).eq("status", "published").maybeSingle();
     const parsed = revisionSchema.safeParse(data);
-    if (error || !parsed.success) return fail();
+    if (error) return fail();
+    if (!parsed.success) return inconsistentSnapshot();
     const revision = parsed.data;
     revisions.push({ id: revision.id, version: revision.updated_at });
     const questions: Array<z.infer<typeof questionSchemaV1> & { position: number }> = [];
@@ -61,16 +69,17 @@ export async function exportPublishedContent() {
         client.from("revision_questions").select("question_id,position,type,prompt,metadata,options").eq("revision_id", revision.id).order("question_id").range(offset, offset + 999),
         client.from("revision_answer_keys").select("question_id,type,correct_option_id,accepted_answers,explanation").eq("revision_id", revision.id).order("question_id").range(offset, offset + 999),
       ]);
-      if (publicRows.error || privateRows.error || !publicRows.data || !privateRows.data || publicRows.data.length !== privateRows.data.length) return fail();
+      if (publicRows.error || privateRows.error) return fail();
+      if (!publicRows.data || !privateRows.data || publicRows.data.length !== privateRows.data.length) return inconsistentSnapshot();
       for (let index = 0; index < publicRows.data.length; index++) {
         const row = publicRows.data[index], key = privateRows.data[index];
         if (row.question_id !== key.question_id || row.type !== key.type || ids.has(row.question_id)
-          || !Number.isSafeInteger(row.position) || row.position < 0 || positions.has(row.position)) return fail();
+          || !Number.isSafeInteger(row.position) || row.position < 0 || positions.has(row.position)) return inconsistentSnapshot();
         const question = questionSchemaV1.safeParse({ id: row.question_id, type: row.type, prompt: row.prompt, metadata: row.metadata,
           ...(row.type === "multiple-choice" ? { options: row.options, correctOptionId: key.correct_option_id } : { acceptedAnswers: key.accepted_answers }),
           ...(key.explanation === null ? {} : { explanation: key.explanation }),
         });
-        if (!question.success) return fail();
+        if (!question.success) return inconsistentSnapshot();
         ids.add(row.question_id); positions.add(row.position);
         questions.push({ ...question.data, position: row.position });
       }
@@ -78,7 +87,7 @@ export async function exportPublishedContent() {
       if (Buffer.byteLength(JSON.stringify(questions), "utf8") > MAX_EXPORT_BYTES - totalBytes) throw new ContentExportError(413);
       if (publicRows.data.length < 1000) break;
     }
-    if (!questions.length) return fail();
+    if (!questions.length) return inconsistentSnapshot();
     questions.sort((a, b) => a.position - b.position);
     const filename = `groups/${group.id}.json`;
     const sha256 = addFile(filename, {
@@ -97,7 +106,8 @@ export async function exportPublishedContent() {
   if (JSON.stringify(await inventory()) !== JSON.stringify(groups)) throw new ContentExportError(409);
   for (const revision of revisions) {
     const { data, error } = await client.from("edition_revisions").select("status,updated_at").eq("id", revision.id).maybeSingle();
-    if (error || !data || data.status !== "published" || data.updated_at !== revision.version) throw new ContentExportError(409);
+    if (error) return fail();
+    if (!data || data.status !== "published" || data.updated_at !== revision.version) throw new ContentExportError(409);
   }
   const categories = [...new Set(summaries.map(g => g.category))].sort().map(id => ({ id,
     groupCount: summaries.filter(g => g.category === id).length,
