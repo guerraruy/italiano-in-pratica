@@ -19,6 +19,7 @@ export function newAnonymousSession() { return randomBytes(32).toString("hex"); 
 const id = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/);
 const envelopeSchema = z.strictObject({
   version: z.literal(1), attemptId: z.uuid(), editionId: z.uuid(), revisionId: z.uuid(),
+  learnerId: z.uuid().optional(),
   sessionBinding: z.string().regex(/^[a-f0-9]{64}$/),
   createdAt: z.number().int().nonnegative(), expiresAt: z.number().int().positive(),
   filters: selectionFiltersSchema,
@@ -43,10 +44,12 @@ function sessionBinding(session: string) { return mac("iip-session-v1", session)
 export function issueAttempt(
   editionId: string, revisionId: string, filters: AttemptFilters, questions: readonly PublicQuestion[], session: string,
   now = Math.floor(Date.now() / 1000),
+  learnerId?: string,
 ): { envelope: string; context: AttemptContext } {
   if (!isAnonymousSession(session)) throw new AttemptError(attemptMessages.envelope);
   const context = envelopeSchema.parse({
     version: 1, attemptId: randomUUID(), editionId, revisionId, filters,
+    ...(learnerId ? { learnerId } : {}),
     sessionBinding: sessionBinding(session), createdAt: now, expiresAt: now + ATTEMPT_LIFETIME_SECONDS,
     items: questions.map((question) => ({ questionId: question.id,
       ...(question.type === "multiple-choice" ? { optionIds: question.options.map((option) => option.id) } : {}),

@@ -5,8 +5,8 @@ import type { AttemptResult } from "@/lib/attempts/result";
 import { practiceIt as t } from "@/lib/strings/practice-it";
 
 /** Display only the trusted submission response, matched to original public text. */
-export function Results({ attempt, result, busy, error, onRetry }: {
-  attempt: PublicAttempt | null; result: AttemptResult; busy: boolean; error: string; onRetry: () => void;
+export function Results({ attempt, result, busy, savingAgain = false, error, onRetry, onSaveAgain }: {
+  attempt: PublicAttempt | null; result: AttemptResult; busy: boolean; savingAgain?: boolean; error: string; onRetry: () => void; onSaveAgain?: () => void;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { heading.current?.focus(); }, []);
@@ -24,13 +24,15 @@ export function Results({ attempt, result, busy, error, onRetry }: {
         <p className="mt-2 text-stone-700">{t.incorrectCount(result.total - result.correct)}</p>
         <p className="mt-2 text-stone-700">{t.attemptedCount(result.attempted, result.total)}</p>
       </div>
-      <p className="mt-4 text-stone-600">{t.resultsLimits}</p>
+      {result.persistence && result.persistence !== "not-saved" && <p role="status" className="mt-4 font-medium">{t.persistence[result.persistence]}</p>}
+      {result.persistence !== "saved" && <p className="mt-4 text-stone-600">{t.resultsLimits}</p>}
+      {result.persistence === "failed" && onSaveAgain && <button type="button" className="action-secondary mt-4" disabled={busy} onClick={onSaveAgain}>{savingAgain ? t.saving : t.saveAgain}</button>}
     </> : <p role="alert" className="mt-4">{t.missingResults}</p>}
     <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-      <button type="button" className="action-primary" disabled={busy || !attempt} onClick={onRetry}>{busy ? t.starting : t.retry}</button>
+      <button type="button" className="action-primary" disabled={busy || !attempt} onClick={onRetry}>{busy && !savingAgain ? t.starting : t.retry}</button>
       <Link className="action-secondary" href="/catalogo">{t.catalog}</Link>
     </div>
-    <span className="sr-only" role="status">{busy ? t.starting : ""}</span>
+    <span className="sr-only" role="status">{busy ? savingAgain ? t.saving : t.starting : ""}</span>
     {error && <p role="alert" className="mt-4 font-medium text-red-800">{error}</p>}
     {available && <>
       <h3 className="mt-8 text-xl font-semibold">{t.corrections}</h3>

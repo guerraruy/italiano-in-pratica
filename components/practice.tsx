@@ -21,6 +21,7 @@ export function Practice({ editionId, subject, categoryHref = "/", children }: {
   const [index, setIndex] = useState(0);
   const [review, setReview] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [savingAgain, setSavingAgain] = useState(false);
   const [error, setError] = useState("");
   const [expired, setExpired] = useState(false);
   // Corrections stay only in mounted React state after successful grading.
@@ -84,23 +85,28 @@ export function Practice({ editionId, subject, categoryHref = "/", children }: {
     return question.type === "multiple-choice" ? question.options.some((option) => option.id === value) : value.trim().length > 0 && value.length <= 10000;
   };
   const count = attempt?.questions.filter(valid).length ?? 0;
-  async function submit() {
-    if (!attempt || locked.current || result || expired) return;
+  async function submit(saveAgain = false) {
+    if (saveAgain && attempt && Date.now() >= attempt.expiresAt * 1000) { setError(t.saveExpired); return; }
+    if (!attempt || locked.current || (result && !saveAgain) || expired) return;
     if (count !== attempt.questions.length) { setError(t.incomplete); return; }
     if (Date.now() >= attempt.expiresAt * 1000) { setExpired(true); return; }
     locked.current = true; setBusy(true); setError("");
+    setSavingAgain(saveAgain);
     try {
       const response = await fetch("/api/attempts/submit", { method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ envelope: attempt.envelope, answers: attempt.questions.map((question) => ({ questionId: question.id, answer: answers[question.id] })) }) });
       if (!response.ok) {
         const data = await response.json();
-        if (response.status === 400 && data.error === "Il tentativo non è valido o è scaduto. Inizia un nuovo test.") setExpired(true);
+        if (response.status === 400 && data.error === "Il tentativo non è valido o è scaduto. Inizia un nuovo test.") {
+          setExpired(true);
+          if (saveAgain) setError(t.saveExpired);
+        }
         else setError(response.status === 410 ? t.removed : response.status === 400 ? t.invalidAnswers : t.submitError);
         return;
       }
       setResult((await response.json() ?? {}) as AttemptResult);
     } catch { setError(t.submitError); }
-    finally { locked.current = false; setBusy(false); }
+    finally { locked.current = false; setBusy(false); setSavingAgain(false); }
   }
 
   const navigation = <>
@@ -109,7 +115,7 @@ export function Practice({ editionId, subject, categoryHref = "/", children }: {
     }} /> : <Link className="action-secondary mb-8" href={categoryHref}>{it.catalog.backCategory}</Link>}
     {children}
   </>;
-  if (result) return <>{navigation}<Results attempt={attempt} result={result} busy={busy} error={error} onRetry={() => void start(true)} /></>;
+  if (result) return <>{navigation}<Results attempt={attempt} result={result} busy={busy} savingAgain={savingAgain} error={error} onRetry={() => void start(true)} onSaveAgain={() => void submit(true)} /></>;
   if (!attempt) return <>{navigation}<section className="mt-5 rounded-2xl border border-stone-200 bg-white p-5 sm:p-6" aria-labelledby="practice-title">
     <h2 id="practice-title" className="text-2xl font-semibold text-primary-ink">{t.configure}</h2>
     <p className="mt-2 text-stone-600">{subject?.id === "conjugation" ? t.instructionsConjugation : t.instructions}</p>

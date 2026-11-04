@@ -1,8 +1,8 @@
 import "server-only";
 import { z } from "zod";
-import { verifyAttempt } from "./envelope";
+import { verifyAttempt, type AttemptContext } from "./envelope";
 import { AttemptError, attemptMessages } from "./errors";
-import type { AttemptResult } from "./result";
+import type { AttemptPersistence, AttemptResult } from "./result";
 import { normalizeAnswer } from "@/lib/quiz/normalization";
 import { scoreQuiz } from "@/lib/quiz/scoring";
 import type { ProtectedAnswer } from "@/lib/validation/import-schema";
@@ -23,7 +23,8 @@ const storedItemSchema = z.object({
 });
 
 export async function submitAttempt(input: unknown, session: string | undefined,
-  clientFactory = createGradingClient): Promise<AttemptResult> {
+  clientFactory = createGradingClient,
+  persist?: (context: AttemptContext, result: AttemptResult) => Promise<AttemptPersistence>): Promise<AttemptResult> {
   const parsed = submissionSchema.safeParse(input);
   if (!parsed.success) throw new AttemptError(attemptMessages.submission);
   const { envelope, answers } = parsed.data;
@@ -60,9 +61,10 @@ export async function submitAttempt(input: unknown, session: string | undefined,
     return { ...base, type: row.type, acceptedAnswers: row.acceptedAnswers };
   });
   const score = scoreQuiz(keys, answers);
-  return { ...score, items: keys.map((key, index) => ({
+  const result: AttemptResult = { ...score, items: keys.map((key, index) => ({
     ...score.items[index], type: key.type, answer: responses.get(key.questionId)!,
     correctAnswers: key.type === "multiple-choice" ? [key.correctOptionId] : key.acceptedAnswers,
     ...(key.explanation === undefined ? {} : { explanation: key.explanation }),
   })) };
+  return persist ? { ...result, persistence: await persist(context, result) } : result;
 }

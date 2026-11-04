@@ -1,5 +1,7 @@
 /** Browser-safe final corrections, returned only after completed submission. */
+export type AttemptPersistence = "saved" | "not-saved" | "ineligible" | "failed" | "conflict";
 export type AttemptResult = {
+  persistence?: AttemptPersistence;
   total: number;
   attempted: number;
   correct: number;

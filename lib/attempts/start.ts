@@ -9,7 +9,7 @@ import { startRequestSchema } from "./validation";
 /** Public-key/RLS reads only. Explicit edition/revision checks also constrain admin
  * sessions, whose database policies otherwise allow reading unpublished content.
  */
-export async function startAttempt(client: Awaited<ReturnType<typeof createClient>>, input: unknown, session: string) {
+export async function startAttempt(client: Awaited<ReturnType<typeof createClient>>, input: unknown, session: string, learnerId?: string) {
   const parsed = startRequestSchema.safeParse(input);
   if (!parsed.success) throw new AttemptError(attemptMessages.invalid);
   const { editionId, filters, previousEnvelope } = parsed.data;
@@ -57,7 +57,7 @@ export async function startAttempt(client: Awaited<ReturnType<typeof createClien
   let selected: PublicQuestion[];
   try { selected = selectAttemptQuestions(questions, filters, revision.settings, { previousQuestionIds: previous?.items.map((item) => item.questionId) }); }
   catch { throw new AttemptError(attemptMessages.selection); }
-  const { envelope, context } = issueAttempt(edition.id, revision.id, filters, selected, session);
+  const { envelope, context } = issueAttempt(edition.id, revision.id, filters, selected, session, undefined, learnerId);
   return {
     envelope, attemptId: context.attemptId,
     edition: { id: edition.id, number: edition.number, title: revision.title }, revisionId: revision.id,
