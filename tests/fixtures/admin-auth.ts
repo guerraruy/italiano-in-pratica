@@ -33,7 +33,7 @@ export async function openAdminAuthFixture() {
       try {
         for (const id of ids) {
           const { error } = await owner.auth.admin.deleteUser(id);
-          if (error) throw new Error("Local fixture cleanup failed.");
+          if (error && error.code !== "user_not_found") throw new Error("Local fixture cleanup failed.");
         }
       } finally { await db.end(); }
     },

@@ -19,5 +19,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
     <div className="flex flex-wrap gap-3"><Link href="/catalogo" className="action-secondary">{accountIt.practice}</Link>
       {account.status.role === "admin" && <Link href="/admin" className="action-secondary">Amministrazione</Link>}</div>
     {verified && account.status.role === "student" && account.status.approval_status === "approved" && <HistoryNavigation />}
+    <div className="flex flex-wrap gap-3"><Link href="/privacy" className="action-secondary">Informativa sulla privacy</Link>
+      {account.status.role === "student" && <Link href="/account/elimina" prefetch={false} className="action-secondary border-2 border-red-800">Elimina il mio account</Link>}</div>
     <AdminSession logout destination="/account/accedi" /></section>;
 }

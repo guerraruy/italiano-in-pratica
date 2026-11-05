@@ -22,6 +22,7 @@ export function AppShell({ children, accountNavigation }: { children: ReactNode;
       </main>
       <footer className="border-t border-stone-200 px-5 py-6 text-center text-sm text-stone-600">
         <p>{it.name} · {it.tagline}</p>
+        <Link href="/privacy" className="inline-flex min-h-11 items-center rounded-lg px-3 underline">Informativa sulla privacy</Link>
       </footer>
     </div>
   );
