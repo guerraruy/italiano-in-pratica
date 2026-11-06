@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import type { QuizImportV1, ImportedQuestion } from "@/lib/validation/import-schema";
+import { conjugationParadigm } from "@/lib/quiz/conjugation-paradigm";
 import { FILTER_KEYS, CONJUGATION_PERSONS, PRONOUN_VARIANTS } from "@/lib/quiz/metadata";
 import { editorIt as t } from "@/lib/strings/editor-it";
 import { adminIt } from "@/lib/strings/admin-it";
@@ -86,6 +87,7 @@ export function AdminEditor({ id, version, initial }: { id: string; version: str
           </div>}
         {field(`${prefix}.explanation`, t.explanation, question.explanation ?? "", (value) => { const next = { ...question }; if (value === "") delete next.explanation; else next.explanation = value; update(next); }, true)}
         {FILTER_KEYS.map((key) => {
+          if (key === "person" && question.metadata?.tense && conjugationParadigm(question.metadata.tense).id === "impersonal-single-form" && question.metadata.person === undefined) return null;
           const path = `${prefix}.metadata.${key}`;
           const value = question.metadata?.[key] ?? "";
           const updateMetadata = (value: string) => { const metadata = { ...question.metadata }; if (value === "") delete metadata[key]; else Object.assign(metadata, { [key]: value }); update({ ...question, metadata }); };

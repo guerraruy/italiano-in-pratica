@@ -8,6 +8,7 @@ export const coverageIt = {
   title: "Copertura delle coniugazioni dopo l’unione",
   complete: "Completezza grammaticale: completa", incomplete: "Completezza grammaticale: incompleta",
   completeCount: "Combinazioni complete", incompleteCount: "Combinazioni incomplete",
+  singleForm: "Forma impersonale: è richiesta esattamente una domanda, senza persona.",
   countHint: "Le celle indicano il numero di domande prima → dopo. Le alternative per la stessa persona aumentano il conteggio e non richiedono nuovi posti grammaticali.",
   existing: "Combinazione esistente", added: "Combinazione nuova", missing: "Combinazione dichiarata senza domande",
   rowComplete: "Completa", rowIncomplete: "Incompleta", questions: "Domande prima → dopo",

@@ -10,10 +10,10 @@ export function AdminConjugationCoverage({ coverage }: { coverage: ConjugationCo
       <h4 className="font-bold">{c.verb} / {c.tense}</h4>
       <p>{t[c.origin]} · {c.complete ? t.rowComplete : t.rowIncomplete}</p>
       <p>{t.questions}: {c.beforeQuestionCount} → {c.afterQuestionCount}</p>
-      <dl className="grid grid-cols-3 gap-2">{c.persons.map(slot => <div key={slot.person} className="rounded bg-primary-soft p-2">
+      {c.paradigm === "impersonal-single-form" ? <p>{t.singleForm}</p> : <dl className="grid grid-cols-3 gap-2">{c.persons.map(slot => <div key={slot.person} className="rounded bg-primary-soft p-2">
         <dt className="font-semibold">{slot.person}</dt><dd>{slot.before} → {slot.after}</dd>
-      </div>)}</dl>
-      <p>{t.missingPersons}: {c.missingPersons.join(", ") || t.none}</p>
+      </div>)}</dl>}
+      {c.paradigm === "personal-six-person" && <p>{t.missingPersons}: {c.missingPersons.join(", ") || t.none}</p>}
     </li>)}</ul>
   </section>;
 }

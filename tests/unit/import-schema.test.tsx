@@ -40,7 +40,12 @@ describe("import-schema v1", () => {
 
   it("keeps the documented complete payload examples publishable", () => {
     const guide = readFileSync("QUIZ_SCHEMA.md", "utf8");
-    const sections = guide.split("### PM3-08 coverage export — separate structural manifest");
+    const supplemental = guide.split("## S-5.3-01 — Personal and impersonal conjugation paradigms");
+    expect(supplemental).toHaveLength(2);
+    const impersonalExamples = [...supplemental[1].matchAll(/```json\n([\s\S]*?)\n```/g)];
+    expect(impersonalExamples).toHaveLength(1);
+    for (const [, json] of impersonalExamples) expect(validateQuizJson(json, { mode: "publish" })).toMatchObject({ success: true, warnings: [] });
+    const sections = supplemental[0].split("### PM3-08 coverage export — separate structural manifest");
     expect(sections).toHaveLength(2);
     const examples = [...sections[0].matchAll(/```json\n([\s\S]*?)\n```/g)];
     expect(examples).toHaveLength(2);

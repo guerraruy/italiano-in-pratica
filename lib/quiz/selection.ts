@@ -1,4 +1,5 @@
-import { CONJUGATION_PERSONS, FILTER_KEYS, PRONOUN_CATEGORIES, LEGACY_PRONOUN_VARIANTS, type QuestionMetadata } from "./metadata";
+import { conjugationParadigm } from "./conjugation-paradigm";
+import { FILTER_KEYS, PRONOUN_CATEGORIES, LEGACY_PRONOUN_VARIANTS, type QuestionMetadata } from "./metadata";
 import type { PublicQuestion } from "./public-question";
 import { randomIndex, shuffle, type RandomSource } from "./random";
 
@@ -102,7 +103,13 @@ export function selectQuestions(
       selected.push(pool[randomIndex(pool.length, random)]);
     }
   };
-  for (const group of conjugations.values()) sampleSlots(group, "person", CONJUGATION_PERSONS);
+  for (const group of conjugations.values()) {
+    const paradigm = conjugationParadigm(group[0].metadata!.tense!);
+    if (paradigm.id === "impersonal-single-form") {
+      if (group.length !== 1 || group[0].metadata?.person !== undefined) throw new Error("La forma impersonale richiede esattamente una domanda senza persona.");
+      selected.push(group[0]);
+    } else sampleSlots(group, "person", paradigm.persons);
+  }
   for (const group of pronouns.values()) sampleSlots(group, "pronounVariant", Object.keys(LEGACY_PRONOUN_VARIANTS));
 
   const ordered = settings.shuffleQuestions ? shuffle(selected, random) : [...selected];

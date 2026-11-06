@@ -10,6 +10,7 @@ import {
   LEGACY_PRONOUN_VARIANTS,
   PRONOUN_VARIANTS,
 } from "@/lib/quiz/metadata";
+import { conjugationParadigm } from "@/lib/quiz/conjugation-paradigm";
 import { getConjugationCoverage } from "@/lib/quiz/conjugation-coverage";
 import { primaryCategory } from "@/lib/quiz/exercise-family";
 import type { PublicQuestion } from "@/lib/quiz/public-question";
@@ -33,9 +34,12 @@ export const metadataSchemaV1 = z.strictObject({
 }).superRefine((metadata, ctx) => {
   const conjugation = [metadata.verb, metadata.tense, metadata.person].some((value) => value !== undefined);
   if (conjugation) {
-    for (const key of ["verb", "tense", "person"] as const) {
-      if (metadata[key] === undefined) ctx.addIssue({ code: "custom", path: [key], message: "Per una coniugazione specifica verbo, tempo e persona." });
+    for (const key of ["verb", "tense"] as const) {
+      if (metadata[key] === undefined) ctx.addIssue({ code: "custom", path: [key], message: "Per una coniugazione specifica verbo e tempo o forma verbale." });
     }
+    const impersonal = metadata.tense !== undefined && conjugationParadigm(metadata.tense).id === "impersonal-single-form";
+    if (impersonal && metadata.person !== undefined) ctx.addIssue({ code: "custom", path: ["person"], message: "Questa forma impersonale non ammette una persona: ometti person." });
+    if (!impersonal && metadata.person === undefined) ctx.addIssue({ code: "custom", path: ["person"], message: "Per una coniugazione personale specifica la persona." });
   }
   const pronounCategory = metadata.category !== undefined && Object.hasOwn(PRONOUN_SUBJECTS, metadata.category);
   if (metadata.pronounVariant !== undefined && !pronounCategory) {
@@ -112,7 +116,7 @@ export function createQuizSchemaV1(maxQuestions: number = DEFAULT_IMPORT_LIMITS.
       else if (category && current !== category) add(["questions", index, "metadata"], "Un gruppo deve contenere un solo argomento. Importa gli altri argomenti in test separati.");
     });
     if (category === "conjugation" && quiz.edition.settings.questionSelection === "all-questions") {
-      add(["edition", "settings", "questionSelection"], "Le coniugazioni richiedono una domanda per persona: usa one-per-slot.");
+      add(["edition", "settings", "questionSelection"], "Le coniugazioni richiedono one-per-slot: una domanda per persona o una sola forma impersonale.");
     }
     if (quiz.questions.some((q) => q.metadata?.category && Object.hasOwn(PRONOUN_SUBJECTS, q.metadata.category)
       && !Object.hasOwn(PRONOUN_CATEGORIES, q.metadata.category)) && quiz.edition.settings.questionSelection !== "all-questions") {
@@ -158,7 +162,10 @@ function formatPath(path: readonly PropertyKey[]): string {
 function completenessIssues(quiz: QuizImportV1): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
   const add = (path: Path, message: string) => issues.push({ path: formatPath(path), message });
-  for (const { verb, tense, path, missingPersons } of getConjugationCoverage(quiz).combinations) {
+  for (const { verb, tense, path, missingPersons, paradigm, questionCount } of getConjugationCoverage(quiz).combinations) {
+    if (paradigm === "impersonal-single-form" && questionCount !== 1) {
+      add(path, `La combinazione «${verb} / ${tense}» richiede esattamente una domanda impersonale; presenti: ${questionCount}.`);
+    }
     for (const person of missingPersons) {
       add(path, `La combinazione «${verb} / ${tense}» richiede almeno una domanda per «${person}»; nessuna presente.`);
     }

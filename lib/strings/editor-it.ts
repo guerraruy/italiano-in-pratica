@@ -1,7 +1,7 @@
 export const editorIt = {
   selection: "Selezione delle domande", onePerSlot: "Una domanda per variante o persona (compatibilità)",
   allQuestions: "Tutte le domande, in ordine casuale",
-  selectionHelp: "Tutte le domande include ogni domanda compatibile con i filtri. Le coniugazioni richiedono una domanda per persona. Il salvataggio modifica solo la bozza.",
+  selectionHelp: "Tutte le domande include ogni domanda compatibile con i filtri. Le coniugazioni richiedono una domanda per persona o una sola forma impersonale. Il salvataggio modifica solo la bozza.",
   title: "Modifica bozza", introduction: "Modifica le domande e i filtri della bozza. Gli identificatori esistenti restano invariati. Il salvataggio non pubblica il contenuto.",
   save: "Salva bozza e apri anteprima", saving: "Salvataggio in corso…", back: "Torna all’anteprima",
   prompt: "Testo della domanda", explanation: "Spiegazione", answers: "Risposte accettate (una per riga)",

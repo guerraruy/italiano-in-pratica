@@ -68,11 +68,11 @@ export async function exportConjugationCoverage(id: string) {
     format: "italiano-in-pratica/conjugation-coverage" as const, formatVersion: 1 as const,
     group: { id, name: groupDisplayName({ title: source.group.quizTitle }, { number: source.group.number, title: revision.title, displayName: source.group.display_name }), category: "conjugation" as const },
     sourceRevision: { id: revision.id, number: revision.number, status: revision.status, updatedAt: revision.updated_at },
-    paradigm: "personal-six-person" as const, requiredPersons: [...CONJUGATION_PERSONS],
+    paradigm: coverage.combinations.every(c => c.paradigm === "personal-six-person") ? "personal-six-person" as const : coverage.combinations.every(c => c.paradigm === "impersonal-single-form") ? "impersonal-single-form" as const : "mixed" as const, requiredPersons: coverage.combinations.some(c => c.paradigm === "personal-six-person") ? [...CONJUGATION_PERSONS] : [],
     coverageScope: "observed-and-advertised-combinations" as const,
     advertisedFilters: { verbs: revision.filters.find(f => f.key === "verb")?.values ?? [], tenses: revision.filters.find(f => f.key === "tense")?.values ?? [] },
     verbs: coverage.verbs, tenses: coverage.tenses,
-    combinations: coverage.combinations.map(c => ({ verb: c.verb, tense: c.tense, personCounts: c.personCounts,
+    combinations: coverage.combinations.map(c => ({ verb: c.verb, tense: c.tense, ...(c.paradigm === "impersonal-single-form" ? { paradigm: c.paradigm, requiredCount: c.requiredCount } : {}), personCounts: c.personCounts,
       coveredPersons: c.coveredPersons, missingPersons: c.missingPersons, questionCount: c.questionCount, complete: c.complete })),
     questionCount: coverage.questionCount, coverageComplete: coverage.complete,
   };

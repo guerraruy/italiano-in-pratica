@@ -605,3 +605,67 @@ Task 5.2 local validation (2026-11-04): fresh complete `npm run test:local` exit
 
 
 Final Task 5.2 review (2026-11-05): **`npm run test:local` exits 0 with 514 units / 375 integrations / 312 Playwright passes**, zero failures and four unchanged intentional duplicate Auth skips. Fixed the stale resume-only form after receipt expiration/loss; it now gives Italian expiry guidance and restores fresh-password authentication. Added real durable-operator recovery tests beyond the receipt lifetime with Auth present/already gone, real in-flight saved-attempt serialization and failed PKCE session exchange after deletion. One earlier review run hit an existing API-request TCP reset; the fresh full gate passes that same assertion without retries, skips, timeout relaxation or unrelated fixes. Normal build is restored; all five widths/reduced motion, seed/bindings/whitespace and focused source/browser scans pass. All 41 review-baseline table fingerprints and 22 migration rows remain unchanged, including empty recovery state; the original pre-implementation data/21 migration rows remain exact too. No everyday account, credential, result, content or audit record was changed. Exactly one local `feat: add privacy information and secure account erasure` commit is authorized; no amend, push, deployment or Task 5.3. Legal and actual hosted provider handling/retention still need pre-launch review. See PRIVACY_REVIEW for complete evidence and operator recovery beyond the 15-minute browser window.
+
+
+## Supplemental S-5.3-01 — Impersonal conjugation forms
+
+The existing **Coniugazioni — Risposta scritta** group now supports `gerundio` (simple) and `participio passato` (masculine singular dictionary form), using `text-input` questions with verb/tense metadata and **no person**. Exact labels select `impersonal-single-form` (exactly one question); other labels retain `personal-six-person` (six slots with existing alternative candidates). Mixed coverage and attempts sum each pair's required slots. Missing/duplicate impersonal combinations warn in drafts and block publication; metadata contradictions fail structurally. See [the complete JSON example and incremental import requirements](QUIZ_SCHEMA.md#impersonal-conjugation-paradigms).
+
+Use **Aggiungi domande da JSON** on the existing group's management page, review coverage/answers, save the draft and publish explicitly. Incoming generic grammar questions require verb/tense metadata, matching verb/tense filter labels and omitted/one-per-slot settings; generic category/person filters cannot describe the mixed collection. Existing IDs and published snapshots are preserved. Forms become public only after educational content is supplied and explicitly published; software recognition alone adds no available filter values. One-question attempts use normal grading, correction, retry and approved-owner history. No historical regrading or educational import occurs during this task.
+
+`20261106000000_impersonal_conjugations.sql` is necessary because the existing database category guard independently required person. It only extends that function's accepted metadata; no table/row/grant/RLS change. Apply this pending migration through the normal reviewed migration workflow before importing impersonal questions; no database reset/reseed is needed. Future form additions require a controlled resolver/guard/test update. The owner's two intended JSON files were unavailable in the repository/temporary workspace and were not validated or imported.
+
+
+Supplemental S-5.3-01 implementation/local acceptance is complete: fresh unfiltered **`npm run test:local` exits 0 with 552 unit / 418 integration / 332 Playwright passes**, zero failures and the four unchanged intentional Auth skips. Lint/typecheck/build, 32-artifact browser security scan, seed/binding/migration-source checks and whitespace checks pass; normal build is restored. All five new browser cases pass the four required widths plus reduced motion. No everyday content/history/profile/approval/credential change or educational import/publication occurred; all such fingerprints and 22 migration records remain exact. Four Auth runtime fingerprints differ consistently with the recorded session rotation; no full 41-table equality is claimed. **The necessary new migration remains unapplied to the everyday database pending review and must be installed before impersonal imports.** No commit/push/deployment; Tasks 5.4/5.5 remain Not started. Full evidence and the nineteen-file inventory are in IMPLEMENTATION_PLAN under S-5.3-01.
+
+
+<a id="impersonal-migration-activation"></a>
+
+### Later activation of the impersonal migration (operator procedure)
+
+This procedure is documented for a later, separately authorized operation. **Do not execute it as part of this final review.** Code/SQL can be committed while the everyday database remains at 22 migrations; the two educational datasets remain unimported and the new forms unpublished.
+
+1. Pause administrative content editing/import/publication for the maintenance window. Confirm the local project is `italiano-in-pratica`, PostgreSQL is the existing **127.0.0.1:55322** database, and `npm run db:check` passes. Retain a protected owner-managed database backup and read-only before/after complete-row fingerprints (including keys, revisions, history, profiles and Auth). Never use reset/reseed or recreate the Docker volume.
+2. Inspect `supabase_migrations.schema_migrations` and the repository files. Before this activation there must be **22 applied versions**, no applied version missing from source, and **only** `20261106000000_impersonal_conjugations.sql` pending. Inspect the installed `pg_get_functiondef('private.question_primary_category(jsonb)'::regprocedure)` against the existing pre-enhancement guard. Stop and review any unexpected drift or extra pending migration; do not let an unreviewed backlog run.
+3. From the repository root, with the existing stack running, apply only that reviewed pending migration using the locked local CLI and the existing Docker shim. The command below is local only; never add `--linked`, a hosted URL, reset, seed or `--include-all` flags:
+
+```sh
+IIP_REAL_DOCKER="$(command -v docker)" PATH="$PWD/scripts/local-docker:$PATH" ./node_modules/.bin/supabase migration up --local
+```
+
+4. Verify **23 applied versions** with `20261106000000` present, no remaining pending source migration, and the installed function body matching the committed SQL. Run read-only guard probes through an owner SQL connection to that same loopback database:
+
+```sql
+begin read only;
+select private.question_primary_category('{"verb":"andare","tense":"gerundio"}'::jsonb) = 'conjugation' as gerundio_ok,
+       private.question_primary_category('{"verb":"fare","tense":"participio passato"}'::jsonb) = 'conjugation' as participio_ok,
+       private.question_primary_category('{"verb":"andare","tense":"presente","person":"io"}'::jsonb) = 'conjugation' as personal_ok,
+       private.question_primary_category('{"verb":"andare","tense":"unknown","person":"io"}'::jsonb) = 'conjugation' as unknown_personal_ok,
+       private.question_primary_category('{"verb":"andare","tense":"gerundio","person":"io"}'::jsonb) is null as contradictory_person_rejected,
+       private.question_primary_category('{"verb":"andare","tense":"presente"}'::jsonb) is null as missing_person_rejected,
+       private.question_primary_category('{"category":"direct-unstressed","pronounVariant":"io"}'::jsonb) = 'pronouns' as pronoun_ok,
+       private.question_primary_category('{"category":"ne"}'::jsonb) = 'pronouns' as ne_ok,
+       private.question_primary_category('{"category":"ne","pronounVariant":"io"}'::jsonb) is null as ne_variant_rejected,
+       private.question_primary_category('{"category":"articoli"}'::jsonb) = 'grammar:articoli' as grammar_ok;
+rollback;
+```
+
+Every result must be `true`. The server's full strict Zod schema remains authoritative; this SQL helper only checks primary-category membership, retaining its existing scope. It does not replace complete import, filter or publication validation.
+
+5. Compare the preserved rows/fingerprints, public active revision IDs/counts and saved results. The only expected persistent changes are this function definition and the single migration-history entry; owner/ACL, search path, RLS, policies, grants, constraints and existing educational rows must remain unchanged. Auth session activity can independently change runtime rows; investigate and record differences rather than overwriting data. Repeat `npm run db:check`. Then validate the owner's actual files, use **Aggiungi domande da JSON** on the existing group, inspect the draft and publish only after explicit content review. Installing the migration itself imports/publishes nothing and requires no content republishing or reset.
+
+Recovery: the migration contains one atomic `CREATE OR REPLACE FUNCTION`, and the isolated populated-upgrade test verifies transactional rollback. If application fails or acknowledgement is uncertain, inspect the function body and migration ledger before retrying. Stop imports/publication until both agree. Preserve the backup/fingerprints; do not delete rows, repair the ledger blindly or restore the entire everyday database over current accounts/history. Before any impersonal content exists, restoring the prior function is an operator-reviewed option. Once impersonal drafts or revisions exist, the old guard would reject copying/editing them: prefer a narrowly reviewed forward correction, preserving all revisions/results. Never downgrade merely by resetting the database or removing published content.
+
+### Expected later JSON files
+
+Neither named file has been inspected; the following is the required contract, not validation of their actual bytes:
+
+| File | Required incoming questions | Metadata / filters |
+|---|---|---|
+| `coniugazioni_futuro_congiuntivo_10_verbi_120_domande.json` | Expected ten verbs × two personal tenses × six distinct persons = 120 typed questions | `verb`, `tense` (`futuro semplice` or `congiuntivo presente`), and one of the six `person` values on every question. |
+| `forme_gerundio_participio_10_verbi_20_domande.json` | Expected ten verbs × two forms × one question = 20 typed questions | `verb`, `tense` (`gerundio` or `participio passato`), **no person**. If originally generic grammar, replace generic question category metadata with these verb/tense fields; omit generic category/person filters. |
+
+Both require the complete strict `schemaVersion: 1` envelope (`quiz`, `edition`, settings, filters and questions), unique stable IDs not already in the target, nonblank prompts/accepted answers, omitted/`one-per-slot` selection, shuffled questions and after-submit corrections. Use `verb` / **Verbo** and `tense` / **Tempo verbale** filters, with the actual target verbs and complete advertised combinations. Quiz/edition envelope identity is validated but the existing group's incremental-import URL fixes the destination. A complete v1 example is in QUIZ_SCHEMA; do not add a `paradigm` field or fabricate extra questions. Gerundio is simple; participio passato is dictionary masculine singular. Software/SQL activation must precede import; import creates a draft, and only a later explicit publication advertises forms to learners.
+
+
+Final authorized review acceptance (2026-11-06): **`npm run test:local` exits 0 with 553 unit / 419 integration / 332 Playwright passes**, zero failures and four unchanged intentional Auth skips. Strengthened populated-upgrade/old-guard negative-control and SQL/TypeScript metadata cases pass; exact stored one-question results/progress survive corrections and suspended live sessions cannot save/read history. Both gerundio and participio passato run through the real browser UI at all four required widths plus reduced motion. No runtime correction was needed; review strengthened tests and the safe activation/import documentation and fixed a documentation anchor. Normal build, seed/bindings, browser scans and executable-source checks pass. Final staging caught and removed one terminal SQL blank line; its tested statement content is unchanged, and the complete staged whitespace check is required before commit. **All 41 fresh review-baseline table fingerprints remain unchanged**; the four older implementation-phase Auth rotation deltas remain historical and explained. Exactly one local `feat: support impersonal conjugation forms` commit is authorized after these checks. Code and migration are included in that commit; the everyday database still has **22 migrations**, with this new migration deliberately unapplied, neither educational JSON imported and no new forms published. Activation/import/publication remain separate later operations. No push, deployment or Task 5.4/5.5 work.

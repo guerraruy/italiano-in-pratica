@@ -36,7 +36,7 @@ Keep the existing boolean `shuffleQuestions`. `false` is accepted **only as a dr
 
 ## Primary category and group identity
 
-Each persisted quiz family has one immutable `primary_category`, inherited by every edition and revision. It is derived from the existing question metadata, so JSON v1 needs no separate primary-category field: complete conjugation metadata maps to `conjugation`, the eight supported pronoun subjects map to `pronouns`, and another explicit category maps to `grammar:<category>`. All questions in an import must identify the same primary category, including drafts. Mixed families and unclassified questions are rejected with Italian field paths. Missing six/eight-slot coverage remains a draft warning within the chosen category.
+Each persisted quiz family has one immutable `primary_category`, inherited by every edition and revision. It is derived from the existing question metadata, so JSON v1 needs no separate primary-category field: complete conjugation metadata maps to `conjugation`, the eight supported pronoun subjects map to `pronouns`, and another explicit category maps to `grammar:<category>`. All questions in an import must identify the same primary category, including drafts. Mixed families and unclassified questions are rejected with Italian field paths. Missing personal six-slot, impersonal one-form or pronoun eight-slot coverage remains a draft warning within the chosen category.
 
 Changing a category requires a separate quiz family, not a revision or moving an edition. Multiple quiz families may share a primary category (for example different levels); the public category page lists their groups directly without an intermediate family level, keeping identities and links distinct. Existing quiz slug/edition-number URLs remain valid. Do not infer category from titles or counts. A database guard independently enforces category membership and immutable parent relationships; final publication still requires the full server validator.
 
@@ -52,7 +52,7 @@ Only these question `metadata` keys and filter `key` values are supported:
 | `person` | Conjugation only: `io`, `tu`, `lui/lei`, `noi`, `voi`, `loro`. |
 | `pronounVariant` | Pronouns only: IDs in the table below. |
 
-If any of `verb`, `tense`, `person` is present, all three are required. The original four direct/indirect subjects require one of the original eight `pronounVariant` IDs. Reflexive subjects accept optional variant metadata, including the additional `loro` (unspecified gender) ID, without mandatory slots. `ne` forbids variant metadata because it is invariant. A variant requires a supported pronoun subject. Pronoun metadata cannot be combined with conjugation metadata on the same question. Metadata/filter strings must have no leading or trailing whitespace; comparisons are exact and case-sensitive.
+If any of `verb`, `tense`, `person` is present, `verb` and `tense` are required. Personal tenses also require `person`. Exact supported impersonal labels `gerundio` and `participio passato` must omit `person`; supplying any person is a structural error. Unknown tense labels remain personal. The original four direct/indirect subjects require one of the original eight `pronounVariant` IDs. Reflexive subjects accept optional variant metadata, including the additional `loro` (unspecified gender) ID, without mandatory slots. `ne` forbids variant metadata because it is invariant. A variant requires a supported pronoun subject. Pronoun metadata cannot be combined with conjugation metadata on the same question. Metadata/filter strings must have no leading or trailing whitespace; comparisons are exact and case-sensitive.
 
 Each question must identify its primary category through complete conjugation/pronoun metadata or an explicit other `category`. A declared filter requires the corresponding metadata on **every** question, and every question's value must appear in that filter's `values`. Metadata does not require a filter. Unknown filter keys, invalid person/variant values, duplicate keys/values and out-of-list question values are structural errors. A declared value with no questions produces a draft warning and prevents publication.
 
@@ -89,7 +89,7 @@ Use identifiers in JSON and labels from `lib/quiz/metadata.ts` for the interface
 
 There is no extra `complete` flag or second format. **Advertising filter values declares complete selectable sets.**
 
-1. When both `verb` and `tense` filters exist, every advertised verb × tense combination must contain **at least one question for each of the six conjugation persons**. This includes wholly absent combinations. An edition advertising two verbs and two tenses therefore needs coverage of all six persons in all four combinations. Split editions or adjust advertised filters if the supplied coverage is not rectangular.
+1. When both `verb` and `tense` filters exist, every advertised verb × personal-tense combination must contain **at least one question for each of the six conjugation persons**; each supported impersonal combination must contain **exactly one person-free question**. This includes wholly absent combinations. An edition advertising two verbs and two personal tenses therefore needs coverage of all six persons in all four combinations. Split editions or adjust advertised filters if the supplied coverage is not rectangular.
 2. Every verb/tense combination actually present in metadata is also checked, even without filters. Omitting filters cannot disguise an incomplete conjugation set.
 3. Each original direct/indirect pronoun category present in metadata or advertised by the category filter must contain **at least one question per required variant** (eight variants). A single complete category can also be published independently.
 4. Multiple questions for the same person/variant are valid when question IDs are unique. Counts need not be equal across slots. A 40-question category with five questions per variant is complete; 40 questions missing one variant are incomplete. Existing six-question conjugation and 32-question pronoun datasets remain valid minimum pools.
@@ -104,17 +104,17 @@ Immediately before publication, call the same validator with `{ mode: "publish" 
 `edition` remains the JSON/internal name for a **Gruppo**, independently selectable from the catalog. A **Revisione** freezes its settings, questions and keys; a **Tentativo** pins that revision and the exact selected stable IDs. This is a compatible JSON v1 extension, not a new schema version.
 
 - `"questionSelection": "all-questions"`: filter first, include **every** eligible question exactly once and shuffle. Sharing `pronounVariant` does not deduplicate distinct IDs. A single original pronoun subject with 1/3/5/10 questions per variant yields 8/24/40/80 questions; any positive imported count per slot is allowed, including unequal counts. There is no pedagogical maximum. Technical limits below still apply.
-- `"questionSelection": "one-per-slot"` or **omitted**: preserve legacy behavior. Sample one per original pronoun variant per selected subject (eight each, 32 across four), or one per conjugation person per verb/tense (six). General grammar retains all eligible questions. Omission is never materialized as a default during import, reconstruction, correction, copying or publication; historical snapshots stay byte-for-byte stored as before.
-- Conjugations require omitted/`one-per-slot` policy; `all-questions` is rejected for conjugation imports to preserve six-person behavior. New reflexive/ne subjects require explicit `all-questions`; they do not inherit legacy eight-slot coverage. Invariant `ne` must omit `pronounVariant`.
+- `"questionSelection": "one-per-slot"` or **omitted**: preserve legacy behavior. Sample one per original pronoun variant per selected subject (eight each, 32 across four), or one per personal conjugation person per verb/tense (six); supported impersonal verb/forms select exactly one question. General grammar retains all eligible questions. Omission is never materialized as a default during import, reconstruction, correction, copying or publication; historical snapshots stay byte-for-byte stored as before.
+- Conjugations require omitted/`one-per-slot` policy; `all-questions` is rejected for conjugation imports to preserve paradigm-based sampling. New reflexive/ne subjects require explicit `all-questions`; they do not inherit legacy eight-slot coverage. Invariant `ne` must omit `pronounVariant`.
 - Every new attempt and `Riprova` shuffles; retry makes a fresh signed attempt and avoids the immediately preceding order when possible. Options shuffle independently when enabled. A policy is read only from the trusted active revision, never from a learner request. Publication changes the active policy only for new attempts; old attempts grade their exact original IDs/keys/revision.
 
 The draft editor exposes **Selezione delle domande**. A policy change to published material requires a correction draft and explicit publication. Copies preserve source policy; existing groups are never silently converted. Original direct/indirect completeness still means at least one per variant, **never exactly one or equal counts**. Filter-specific all-question selections may narrow to matching variants; missing/zero selections cannot start. No curriculum content is supplied by this change.
 
 ### PM3-07 practice selections and supported paradigms
 
-Public preparation allows multiple actual verbs and tenses. OR within each dimension and AND between dimensions select their Cartesian product. Every requested pair must be complete; empty, forged, absent or partial combinations cannot start. For each complete pair the trusted selector samples exactly one question per existing six-person slot before shuffling all selected questions. Counts come from complete metadata partitions and the same server selector, not a hardcoded multiplier or question-pool size. Signed attempts retain exact revision, filters and IDs; retry samples and shuffles anew.
+Public preparation allows multiple actual verbs and tenses. OR within each dimension and AND between dimensions select their Cartesian product. Every requested pair must be complete; empty, forged, absent or partial combinations cannot start. For each complete pair the trusted selector samples six personal slots or takes its single impersonal question before shuffling all selected questions. Counts come from complete metadata partitions and the same server selector, not a hardcoded multiplier or question-pool size. Signed attempts retain exact revision, filters and IDs; retry samples and shuffles anew.
 
-These rules describe the existing supported **personal conjugation** model only. PM3-07 does not implement non-finite forms (infinito/gerundio/participio) or imperativo. Future support requires configurable person-slot and completeness rules; do not generalize the current six-person rule to those forms. No JSON v1 or publication-contract change is introduced here.
+PM3-07 originally supported personal conjugations only. Supplemental S-5.3-01 adds the two supported impersonal forms described below; other labels retain legacy personal interpretation. No schema-version bump or required paradigm field is introduced.
 
 ## Limits, errors and untrusted content
 
@@ -250,7 +250,7 @@ Field handling after validation:
 | `quiz` (including slug/title/description/level), `edition.number/title/settings` | Validated but ignored as destination/metadata instructions. The management target fixes family/group identity; title, shuffle/correction/selection settings and publication state are retained. Incoming family names do not select or merge persisted families. Settings in the incoming envelope must be valid for its own question content; target settings must also validate the combined content. |
 | `filters` | Existing dimension order, labels and values stay intact. Same-key incoming labels must match exactly; values form an ordered union. New dimensions are permitted only when every existing and incoming question has compatible metadata. Every declared dimension also gains observed metadata values from the combined questions, even if incoming filters were omitted. Unknown/incompatible dimensions, missing metadata and duplicate declared values are errors. No existing value is removed. |
 
-Incoming coverage warnings do not prevent an addition. The server then validates the **combined** document under normal draft rules (including 2 MiB serialized merged content and 5,000 total questions). This is separate from independent incoming coverage. Publication readiness is computed again from the combined draft with publish mode. Every advertised conjugation verb × tense needs all six persons; adding only andare/imperfetto to a group advertising andare/essere plus presente therefore leaves essere/imperfetto missing. Draft saving may succeed; publication cannot. No conjugations are fabricated. Original pronoun eight-variant minimums, unequal counts, all-question availability, legacy sampling and six-person conjugations are unchanged.
+Incoming coverage warnings do not prevent an addition. The server then validates the **combined** document under normal draft rules (including 2 MiB serialized merged content and 5,000 total questions). This is separate from independent incoming coverage. Publication readiness is computed again from the combined draft with publish mode. Every advertised conjugation verb × personal tense needs all six persons; supported impersonal pairs need exactly one question; adding only andare/imperfetto to a group advertising andare/essere plus presente therefore leaves essere/imperfetto missing. Draft saving may succeed; publication cannot. No conjugations are fabricated. Original pronoun eight-variant minimums, unequal counts, all-question availability, legacy sampling and six-person conjugations are unchanged.
 
 Preview shows target draft/revision, existing/new/total counts, new verbs/tenses, resulting filters, coincident-text warnings, merged completeness paths and explicit publication readiness. Confirmation is bound to exact incoming bytes/source and the loaded target/group state. The transactional RPC rechecks the exact stored base (including protected keys), versions, active pointer and sole-draft choice, then inserts only new rows and updates filters/audit together. With no draft, the established correction-copy mechanism runs inside that same transaction. Concurrent/stale/publication conflicts require a new preview; retries cannot append the same IDs twice. Multiple drafts are refused rather than guessed. Published snapshots are never mutated.
 
@@ -267,11 +267,11 @@ Manifest fields:
 | `format`, `formatVersion` | Exactly `italiano-in-pratica/conjugation-coverage`, `1`. |
 | `group` | Stable UUID `id`, descriptive public `name` using existing naming/fallback rules, immutable `category: "conjugation"`. |
 | `sourceRevision` | Exact `id`, revision `number`, `status` (`draft` or `published`) and `updatedAt` version. A point-in-time source, not a live subscription. |
-| `paradigm`, `requiredPersons` | `personal-six-person` and the existing ordered six persons (`io`, `tu`, `lui/lei`, `noi`, `voi`, `loro`). No claim about non-finite or imperative forms. |
+| `paradigm`, `requiredPersons` | Personal-only reports retain `personal-six-person` and the ordered six persons (`io`, `tu`, `lui/lei`, `noi`, `voi`, `loro`). Impersonal/mixed reports follow the S-5.3-01 extension below. |
 | `coverageScope` | `observed-and-advertised-combinations`: exactly the existing validator's observed verb/tense pairs plus the Cartesian product when **both** verb and tense filters are advertised. |
 | `advertisedFilters` | `verbs` and `tenses` arrays from stored filter declarations (empty if omitted), distinct from observed coverage. |
 | `verbs`, `tenses` | Unique union of declared values and actual metadata values. No hardcoded vocabulary. |
-| `combinations` | Each has `verb`, `tense`, six-key `personCounts`, `coveredPersons`, `missingPersons`, actual `questionCount`, and grammatical `complete`. Advertised absent combinations have zero counts and all six missing persons. |
+| `combinations` | Each has `verb`, `tense`, six-key `personCounts`, `coveredPersons`, `missingPersons`, actual `questionCount`, and grammatical `complete`. Advertised absent personal combinations have zero counts and all six missing persons; supported impersonal combinations require one question instead. |
 | `questionCount`, `coverageComplete` | Actual pool size and completeness of all observed/advertised required combinations. Alternatives increase counts, never create missing slots. This is **not** a full publication-eligibility claim. |
 
 For example, a combination is structurally reported as:
@@ -291,4 +291,47 @@ Source selection shares the incremental workflow's sole-draft preference and amb
 
 The endpoint queries only necessary group/revision fields and question metadata through the authorized caller's RLS client. It does not query question text/options, answer keys, lifecycle/import audit or learner rows. The response is an explicit structural allowlist with private/no-store headers and a safe UUID/revision-based attachment filename. Pronoun/article groups omit the action and direct requests fail safely in Italian. No new RPC, migration, grants or policy changes are required.
 
-The merged preview shows the same authoritative coverage as responsive cards with six-person count cells **before → after**. Existing combinations, newly supplied combinations and declared combinations still lacking questions are labelled separately, with actual totals and missing persons. Incoming structure, append merge validity, grammatical completeness and full publication eligibility remain separate stages. Full publish-mode validation still checks settings, filters and all mandatory coverage; structurally valid incomplete drafts remain saveable and publication remains blocked.
+The merged preview shows the same authoritative coverage as responsive cards with personal count cells **before → after**, or a single-form requirement for supported impersonal forms. Existing combinations, newly supplied combinations and declared combinations still lacking questions are labelled separately, with actual totals and missing persons. Incoming structure, append merge validity, grammatical completeness and full publication eligibility remain separate stages. Full publish-mode validation still checks settings, filters and all mandatory coverage; structurally valid incomplete drafts remain saveable and publication remains blocked.
+
+
+<a id="impersonal-conjugation-paradigms"></a>
+
+## S-5.3-01 — Personal and impersonal conjugation paradigms
+
+The central `lib/quiz/conjugation-paradigm.ts` resolver recognizes exact, case-sensitive labels:
+
+| Paradigm | Labels | Metadata and completeness | Attempt size per pair |
+|---|---|---|---|
+| `personal-six-person` | All other labels, including existing tenses, futuro semplice and congiuntivo presente | verb, tense, person; at least one candidate per six persons | Six, one random candidate per person |
+| `impersonal-single-form` | `gerundio`, `participio passato` | verb and tense, no person; exactly one question per pair | One |
+
+Gerundio requests the **simple** gerund. Participio passato requests the **masculine singular dictionary form**, with no gender/number agreement. Linguistic correctness still requires admin review; the validator cannot infer grammar from answer strings. Missing/fake/contradictory metadata and duplicate IDs are structural errors. Missing or duplicate impersonal combinations warn in valid drafts and block publication. Existing personal alternatives remain valid; they cannot substitute for missing persons. Both observed pairs and the advertised verb × tense product use the same rules. One verb with three personal tenses and both impersonal forms requires 20 questions at one candidate per slot; two verbs require 40.
+
+Complete importable one-form example (illustrative, not an educational dataset):
+
+```json
+{
+  "schemaVersion": 1,
+  "quiz": { "slug": "coniugazioni", "title": "Coniugazioni" },
+  "edition": { "number": 1, "title": "Coniugazioni — Risposta scritta", "settings": { "shuffleQuestions": true, "shuffleOptions": false, "correctionMode": "after-submit" } },
+  "filters": [
+    { "key": "verb", "label": "Verbo", "values": ["andare"] },
+    { "key": "tense", "label": "Tempo verbale", "values": ["gerundio"] }
+  ],
+  "questions": [
+    { "id": "andare-gerundio", "type": "text-input", "prompt": "Scrivi il gerundio del verbo «andare».", "metadata": { "verb": "andare", "tense": "gerundio" }, "acceptedAnswers": ["andando"] }
+  ]
+}
+```
+
+For participles use e.g. metadata `{ "verb": "fare", "tense": "participio passato" }`, a prompt requesting masculine singular, and accepted answers `["fatto"]`. Do not add `paradigm`, fake person values, or a new question type.
+
+Use **Aggiungi domande da JSON** on the existing conjugation group. A generic grammar collection must change each incoming question's metadata to verb/tense conjugation metadata (remove the generic `category` rather than relying on the title), omit person for supported impersonal forms, and use omitted/`one-per-slot` settings. Keep the full v1 envelope and unique IDs. Use verb/tense filters with the target's exact labels; omit generic category/person filters. A declared person filter requires person on every question, so it cannot describe a mixed personal/impersonal collection. If the target has such a filter, an explicit draft filter edit is required first; incremental append never silently removes existing filters. The destination management URL fixes the target group; incoming quiz/edition identity never redirects the append. Published revisions remain unchanged until explicit publication of the resulting draft. Every newly advertised verb/form pair must be supplied.
+
+Preparation offers only metadata values actually present in the published revision. Person controls are absent from public conjugation setup; person-free prompts stay intact and show no fabricated person. Counts use the trusted selector. One-question progress, grading (0/1 = 0%, 1/1 = 100%), correction, retry and saved history reuse existing architecture. Retry has a fresh identity even when its sole question cannot change order. Old revision IDs, IDs/keys and stored grades are never rewritten or regraded.
+
+Coverage manifest v1 retains existing personal-only fields unchanged. Top-level `paradigm` is `personal-six-person`, `impersonal-single-form`, or `mixed`; top-level `requiredPersons` is empty for wholly impersonal reports, otherwise the original six. Impersonal combinations add `paradigm: "impersonal-single-form"` and `requiredCount: 1`; their actual `questionCount` determines completeness and `coveredPersons`/`missingPersons` are empty. The legacy six-key `personCounts` remains zero for those combinations and conveys no grammatical-person requirement. Admin preview displays a single-form requirement in place of person cells.
+
+Future supported impersonal labels require a controlled resolver change, the matching database category-guard migration and tests/documentation; do not reinterpret arbitrary unknown labels. No new grammar framework, content migration, automatic republishing or historical regrading is required. The database migration only extends its existing category check; it does not alter rows, RLS or grants.
+
+For later activation, use the [local migration preflight, application, guard probes and recovery procedure](README.md#impersonal-migration-activation). Code/SQL publication, database activation, educational import and explicit content publication are separate stages; this review applies no everyday migration or content changes.
