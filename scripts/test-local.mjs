@@ -7,10 +7,13 @@ import { tmpdir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer } from "node:net";
+import pg from "pg";
+import { insertSecurityContent } from "../tests/fixtures/security-content.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const mode = process.argv[2] ?? "all";
-if (!["all", "integration", "e2e"].includes(mode) || process.argv.length > 3) throw new Error("Use test:local [all|integration|e2e].");
+const selectors = process.argv.slice(3);
+if (!["all", "integration", "e2e"].includes(mode) || (mode === "all" && selectors.length)) throw new Error("Use test:local [all|integration|e2e] [suite selectors for integration/e2e only].");
 const project = `iip-tests-${randomBytes(6).toString("hex")}`;
 const network = "italiano-in-pratica-local";
 const dockerPath = spawnSync("which", ["docker"], { encoding: "utf8" }).stdout?.trim();
@@ -86,10 +89,29 @@ try {
     TEST_SUPABASE_PUBLISHABLE_KEY: status.ANON_KEY, TEST_SUPABASE_SERVICE_ROLE_KEY: status.SERVICE_ROLE_KEY,
     NEXT_PUBLIC_SUPABASE_URL: status.API_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: status.ANON_KEY,
     SUPABASE_SERVICE_ROLE_KEY: status.SERVICE_ROLE_KEY, ATTEMPT_SIGNING_SECRET: randomBytes(32).toString("hex") };
-  const npm = (script) => command("npm", ["run", script], env);
+  const npm = (script) => command("npm", ["run", script, ...(["test:integration", "test:e2e"].includes(script) && selectors.length ? ["--", ...selectors] : [])], env);
   if (mode === "all") { await npm("lint"); await npm("typecheck"); await npm("test:unit"); }
   // Build under the isolated public URL/key; never serve a main-dataset build.
-  if (mode !== "integration") await npm("build");
+  if (mode !== "integration") {
+    // Commit unique protected content before building: detect build-time data
+    // inlining too, rather than scanning markers first created after compilation.
+    const probeDb = new pg.Client({ connectionString: status.DB_URL });
+    await probeDb.connect();
+    try {
+      const sentinel = await insertSecurityContent(probeDb);
+      env.IIP_SECURITY_BUILD_MARKERS = JSON.stringify(sentinel.privateMarkers);
+      await npm("build"); await npm("test:security:assets");
+      // The entire stack is disposable. Remove only this build probe before
+      // feature suites, whose exact published inventory must remain unchanged.
+      await probeDb.query("begin");
+      await probeDb.query("set local session_replication_role='replica'");
+      for (const table of ["revision_answer_keys", "revision_questions"]) await probeDb.query(`delete from public.${table} where revision_id=any($1::uuid[])`, [[sentinel.revision, sentinel.draft]]);
+      await probeDb.query("delete from public.edition_revisions where edition_id=$1", [sentinel.edition]);
+      await probeDb.query("delete from public.quiz_editions where id=$1", [sentinel.edition]);
+      await probeDb.query("delete from public.quizzes where id=$1", [sentinel.quiz]);
+      await probeDb.query("commit");
+    } finally { await probeDb.end(); }
+  }
   if (mode !== "e2e") await npm("test:integration");
   if (mode !== "integration") await npm("test:e2e");
 } catch (error) { console.error(error.message); process.exitCode = 1; }

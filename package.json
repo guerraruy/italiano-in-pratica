@@ -18,6 +18,7 @@
     "test:unit": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
     "test:e2e": "playwright test",
+    "test:security:assets": "node scripts/security-assets.mjs",
     "db:start": "node scripts/local-supabase.mjs start",
     "db:reset": "node scripts/local-supabase.mjs reset",
     "db:stop": "node scripts/local-supabase.mjs stop",
