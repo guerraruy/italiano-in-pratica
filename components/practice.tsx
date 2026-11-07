@@ -7,6 +7,7 @@ import { AbandonAttempt } from "@/components/abandon-attempt";
 import { it } from "@/lib/strings/it";
 import { practiceConfiguration, practiceDefaults, type PracticeSelection } from "@/lib/catalog/practice-configuration";
 import { Results } from "@/components/results";
+import { VerbMultiSelector } from "@/components/verb-multi-selector";
 import { MultiSelectFilter } from "@/components/multi-select-filter";
 import { QuestionPrompt } from "@/components/question-prompt";
 import { QuestionControls } from "@/components/question-controls";
@@ -124,7 +125,8 @@ export function Practice({ editionId, subject, categoryHref = "/", children }: {
       <fieldset disabled={busy} className="grid min-w-0 gap-4 sm:grid-cols-2">
         <legend className="sr-only">{t.configure}</legend>
         {subject?.controls.map((control) => <div key={control.key} className={subject.id === "conjugation" ? "min-w-0" : "min-w-0 sm:col-span-2"}>
-          {control.multiple ? <MultiSelectFilter control={control} values={selection[control.key] as string[]}
+          {subject.id === "conjugation" && control.key === "verb" && control.multiple ? <VerbMultiSelector control={control} values={selection[control.key] as string[]}
+            onChange={(values) => { setSelection({ ...selection, [control.key]: values }); setError(""); }} /> : control.multiple ? <MultiSelectFilter control={control} values={selection[control.key] as string[]}
             compact={subject.id === "conjugation"} onChange={(values) => { setSelection({ ...selection, [control.key]: values }); setError(""); }} />
             : control.options.length === 1 ? <p><span className="font-semibold">{control.label}: </span>{control.options[0].label}</p> : <><label htmlFor={`filter-${control.key}`} className="block font-semibold">{control.label}</label>
               <select id={`filter-${control.key}`} value={selection[control.key] as string ?? ""} className="mt-2 min-h-12 w-full rounded-lg border border-stone-500 px-3 py-2"

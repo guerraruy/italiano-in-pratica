@@ -10,6 +10,7 @@ async function begin(page: Page, type: "conjugation" | "pronoun" = "conjugation"
   }
   if (type === "conjugation") {
     await page.getByLabel("Verbo", { exact: true }).click(); await page.getByRole("checkbox", { name: "andare", exact: true }).check();
+    await page.getByRole("button", { name: /^Conferma selezione/ }).click();
     await page.getByLabel("Tempo verbale", { exact: true }).click(); await page.getByRole("checkbox", { name: "presente", exact: true }).check();
   }
   const response = page.waitForResponse("**/api/attempts/start");

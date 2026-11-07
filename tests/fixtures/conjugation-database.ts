@@ -3,10 +3,9 @@ import { openAdminAuthFixture } from "./admin-auth";
 import { multiConjugationQuiz } from "./conjugation-multi";
 
 /** Owner-managed, disposable test content, guarded to 55421/55422 by the fixture. */
-export async function openConjugationFixture(missing?: "pair" | "person") {
+export async function openConjugationFixture(missing?: "pair" | "person", data = multiConjugationQuiz()) {
   const fixture = await openAdminAuthFixture();
   const quizId = randomUUID(), editionId = randomUUID(), revisionId = randomUUID();
-  const data = multiConjugationQuiz();
   if (missing) data.questions = data.questions.filter(q => !(q.metadata!.verb === "andare" && q.metadata!.tense === "imperfetto"
     && (missing === "pair" || q.metadata!.person === "loro")));
   data.quiz.slug = `conjugation-multi-${randomUUID()}`;

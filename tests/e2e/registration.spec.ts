@@ -25,6 +25,7 @@ async function practice(page: Page) {
   await page.goto("/"); await expect(page.getByRole("heading", { name: "Scegli una categoria" })).toBeVisible();
   await page.goto("/catalogo/ripasso-sintetico/1");
   await page.getByLabel("Verbo", { exact: true }).click(); await page.getByRole("button", { name: "Deseleziona tutti", exact: true }).first().click(); await page.getByRole("checkbox", { name: "andare", exact: true }).check();
+  await page.getByRole("button", { name: /^Conferma selezione/ }).click();
   await page.getByLabel("Tempo verbale", { exact: true }).click(); await page.getByRole("button", { name: "Deseleziona tutti", exact: true }).last().click(); await page.getByRole("checkbox", { name: "presente", exact: true }).check();
   const start = page.waitForResponse("**/api/attempts/start");
   await page.getByRole("button", { name: "Inizia il test", exact: true }).click();

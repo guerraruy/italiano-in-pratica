@@ -1,4 +1,15 @@
 export const practiceIt = {
+  verbs: {
+    title: "Seleziona i verbi", searchLabel: "Cerca un verbo", search: "Cerca un verbo...",
+    clear: "Cancella ricerca", clearButton: "Cancella", selectedOnly: "Solo selezionati", list: "Verbi disponibili",
+    bulkHelp: "Seleziona tutti e Deseleziona tutti agiscono sull’intero elenco, anche durante la ricerca.",
+    cancel: "Chiudi senza confermare", cancelButton: "Annulla",
+    confirm: (count: number) => `Conferma selezione (${count})`,
+    results: (count: number) => `${count} ${count === 1 ? "verbo mostrato" : "verbi mostrati"}`,
+    noResults: "Nessun verbo trovato. Prova un’altra ricerca.",
+    noSelectedResults: "Nessun verbo selezionato corrisponde alla ricerca. Mostra tutti i verbi o cambia ricerca.",
+    empty: "Seleziona almeno un verbo per iniziare il test.",
+  },
   pronounTypes: "Tipi di pronomi", selectAll: "Seleziona tutti", deselectAll: "Deseleziona tutti",
   incompleteConjugation: "Una o più combinazioni di verbo e tempo non sono complete. Cambia verbo o tempo, oppure scegli un altro gruppo.",
   noConjugation: "Seleziona almeno un verbo e un tempo verbale per iniziare il test.",

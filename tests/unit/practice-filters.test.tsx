@@ -127,6 +127,7 @@ describe("category-aware practice", () => {
     await user.click(screen.getByLabelText("Verbo"));
     await user.click(screen.getByRole("checkbox", { name: "andare" }));
     await user.click(screen.getByRole("checkbox", { name: "andare" }));
+    await user.click(screen.getByRole("button", { name: "Conferma selezione (1)" }));
     await user.click(screen.getByLabelText("Tempo verbale"));
     expect(screen.getByRole("checkbox", { name: "presente" })).toBeChecked();
     await user.click(screen.getByRole("button", { name: "Inizia il test" }));

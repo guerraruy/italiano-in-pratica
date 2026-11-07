@@ -51,12 +51,16 @@ it("uses compact keyboard disclosures, checkboxes, live summaries and prevents e
   expect(screen.queryByText(/Hai due ore|Non serve un account/)).not.toBeInTheDocument();
   const verb = screen.getByLabelText("Verbo");
   verb.focus(); await user.keyboard("{Enter}");
-  expect(verb).toHaveFocus();
+  expect(screen.getByRole("searchbox")).toHaveFocus();
   await user.click(screen.getAllByRole("button", { name: "Deseleziona tutti" })[0]);
+  await user.click(screen.getByRole("button", { name: "Conferma selezione (0)" }));
   expect(screen.getByRole("button", { name: "Inizia il test" })).toBeDisabled();
   expect(screen.getByRole("alert")).toHaveTextContent("Seleziona almeno un verbo e un tempo");
+  await user.click(verb);
   const checkbox = screen.getByRole("checkbox", { name: "andare" }); checkbox.focus(); await user.keyboard(" ");
-  expect(checkbox).toBeChecked(); expect(verb).toHaveTextContent("1 verbo selezionato su 5");
+  expect(checkbox).toBeChecked();
+  await user.click(screen.getByRole("button", { name: "Conferma selezione (1)" }));
+  expect(verb).toHaveTextContent("1 verbo selezionato su 5");
   expect(screen.getByText("Il test contiene 18 domande.")).toHaveAttribute("role", "status");
   expect(screen.getByRole("button", { name: "Inizia il test" })).toBeEnabled();
 });

@@ -90,3 +90,32 @@
   }
   .catalog-card:hover, .catalog-card:focus-visible { transform: none; }
 }
+
+/* One native modal and one draft state at every width. VisualViewport keeps the
+   footer above an on-screen keyboard; only the option area normally scrolls. */
+.verb-selector {
+  position: fixed;
+  inset: var(--verb-viewport-top, 0px) 0 auto;
+  margin: 0.5rem auto;
+  width: calc(100% - 1rem);
+  max-width: 38rem;
+  height: calc(var(--verb-viewport-height, 100dvh) - 1rem);
+  max-height: calc(var(--verb-viewport-height, 100dvh) - 1rem);
+  overflow: auto;
+}
+.verb-selector[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+.verb-selector-content {
+  display: grid;
+  grid-template-rows: auto minmax(3rem, 1fr);
+  min-height: 0;
+  overflow: auto;
+}
+.verb-selector-footer { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+@media (min-width: 48rem) {
+  .verb-selector {
+    top: calc(var(--verb-viewport-top, 0px) + 1rem);
+    margin-top: 0;
+    height: min(42rem, calc(var(--verb-viewport-height, 100dvh) - 2rem));
+    max-height: calc(var(--verb-viewport-height, 100dvh) - 2rem);
+  }
+}

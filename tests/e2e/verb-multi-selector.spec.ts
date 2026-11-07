@@ -1,0 +1,85 @@
+import { expect, test } from "@playwright/test";
+import { openConjugationFixture } from "../fixtures/conjugation-database";
+import { multiConjugationQuiz } from "../fixtures/conjugation-multi";
+import type { PublicAttempt } from "@/lib/attempts/public-attempt";
+let fixture: Awaited<ReturnType<typeof openConjugationFixture>>;
+test.beforeAll(async () => {
+  fixture = await openConjugationFixture(undefined, multiConjugationQuiz(
+    ["andare", "accendere", ...Array.from({ length: 298 }, (_, i) => `verbo sintetico ${String(i).padStart(3, "0")}`)], ["presente"], 1));
+});
+test.afterAll(async () => { if (fixture) await fixture.close(); });
+test("searchable verbs: 300 options, responsive modal, draft cancellation, keyboard and six-question corrections", async ({ page }, info) => {
+  await page.goto(`/catalogo/${fixture.data.quiz.slug}/1`);
+  const trigger = page.getByRole("button", { name: "Verbo", exact: true });
+  const tense = page.getByLabel("Tempo verbale", { exact: true });
+  await expect(trigger).toHaveText("300 verbi selezionati su 300⌄");
+  expect((await trigger.boundingBox())!.height).toBeLessThan(100);
+  await trigger.focus(); await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Seleziona i verbi" });
+  const search = dialog.getByRole("searchbox", { name: "Cerca un verbo" });
+  await expect(search).toBeFocused(); await expect(search).toHaveCSS("font-size", "16px");
+  await dialog.getByRole("button", { name: "Deseleziona tutti", exact: true }).click();
+  await search.fill("ANDA");
+  await expect(dialog.getByRole("checkbox")).toHaveCount(1);
+  await dialog.getByRole("checkbox", { name: "andare", exact: true }).check();
+  await search.fill("CEN");
+  await dialog.getByRole("checkbox", { name: "accendere", exact: true }).check();
+  await dialog.getByRole("button", { name: "Cancella ricerca" }).click();
+  await expect(dialog.getByRole("checkbox", { name: "andare", exact: true })).toBeChecked();
+  await dialog.getByRole("button", { name: "Solo selezionati" }).click();
+  await expect(dialog.getByRole("checkbox")).toHaveCount(2);
+  await dialog.getByRole("checkbox", { name: "accendere", exact: true }).click();
+  await expect(dialog.getByRole("checkbox")).toHaveCount(1);
+  await dialog.getByRole("button", { name: "Solo selezionati" }).click();
+  await expect(dialog.getByRole("checkbox")).toHaveCount(300);
+  await search.fill("nessun risultato");
+  await expect(dialog.getByText(/Nessun verbo trovato/)).toBeVisible();
+  await dialog.getByRole("button", { name: "Seleziona tutti", exact: true }).click();
+  await expect(dialog.getByRole("button", { name: "Conferma selezione (300)" })).toBeVisible();
+  await dialog.getByRole("button", { name: "Annulla", exact: true }).click();
+  await expect(trigger).toBeFocused(); await expect(trigger).toContainText("300 verbi");
+  await trigger.click(); await dialog.getByRole("button", { name: "Deseleziona tutti", exact: true }).click();
+  await page.keyboard.press("Escape"); await expect(dialog).not.toBeVisible(); await expect(trigger).toBeFocused();
+  await trigger.click();
+  const first = dialog.getByRole("button", { name: "Chiudi senza confermare" });
+  await first.focus(); await page.keyboard.press("Shift+Tab");
+  await expect(dialog.getByRole("button", { name: "Conferma selezione (300)" })).toBeFocused();
+  await page.keyboard.press("Tab"); await expect(first).toBeFocused();
+  await dialog.getByRole("group", { name: "Verbi disponibili" }).evaluate(el => { el.scrollTop = el.scrollHeight; });
+  await expect(dialog.getByRole("checkbox", { name: "verbo sintetico 297", exact: true })).toBeInViewport();
+  const original = page.viewportSize()!;
+  // A shorter visual viewport models the space available above a keyboard.
+  await page.setViewportSize({ width: original.width, height: 520 });
+  await expect(dialog.getByRole("button", { name: "Conferma selezione (300)" })).toBeInViewport();
+  await search.focus(); await expect(search).toBeInViewport();
+  await page.setViewportSize({ width: original.width < 768 ? 1280 : 360, height: 800 });
+  await expect(dialog.getByRole("button", { name: "Conferma selezione (300)" })).toBeVisible();
+  await page.setViewportSize(original);
+  for (const target of await dialog.locator("button:visible, label:has(input):visible").all()) {
+    const box = (await target.boundingBox())!;
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.x).toBeGreaterThanOrEqual(0); expect(box.x + box.width).toBeLessThanOrEqual(original.width);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: info.outputPath("verb-selector-300.png") });
+  await dialog.getByRole("button", { name: "Deseleziona tutti", exact: true }).click();
+  await dialog.getByRole("button", { name: "Conferma selezione (0)" }).click();
+  await expect(page.getByRole("button", { name: "Inizia il test" })).toBeDisabled();
+  await expect(page.locator("main").getByRole("alert")).toContainText("Seleziona almeno un verbo");
+  await trigger.click(); await search.fill("and");
+  await dialog.getByRole("checkbox", { name: "andare", exact: true }).check();
+  await dialog.getByRole("button", { name: "Conferma selezione (1)" }).click();
+  await expect(trigger).toBeFocused(); await expect(trigger).toContainText("1 verbo selezionato su 300");
+  await tense.click(); await page.getByRole("checkbox", { name: "presente", exact: true }).check();
+  await expect(page.getByText("Il test contiene 6 domande.", { exact: true })).toBeVisible();
+  const response = page.waitForResponse("**/api/attempts/start"); await page.getByRole("button", { name: "Inizia il test" }).click();
+  const attempt: PublicAttempt = await (await response).json();
+  expect(attempt.questions).toHaveLength(6); expect(attempt.filters.verb).toEqual(["andare"]);
+  expect(new Set(attempt.questions.map(q => q.metadata!.person)).size).toBe(6);
+  expect(JSON.stringify(attempt)).not.toMatch(/acceptedAnswers|correctOptionId|explanation/);
+  for (let i = 0; i < 6; i++) { await page.getByRole("textbox").fill("risposta sintetica"); await page.getByRole("textbox").press("Enter"); }
+  await page.getByRole("button", { name: "Conferma e invia il test" }).click();
+  await expect(page.getByText("6 risposte corrette su 6", { exact: true })).toBeVisible();
+  await expect(page.getByText("100%", { exact: true })).toBeVisible();
+  await expect(page.getByText("Spiegazione sintetica protetta PM3-07.", { exact: true })).toHaveCount(6);
+});

@@ -59,7 +59,7 @@ test("publish-editions: import, preview, edit and publish independent 30/40 pool
       const number=data.edition.number;
       await study.goto(`http://127.0.0.1:3100/catalogo/${slug}/${number}`);
       const html=await study.content(); expect(html).not.toMatch(/acceptedAnswers|correctOptionId|accepted_answers|correct_option_id|Forma del presente indicativo/);
-      await study.getByLabel("Verbo", { exact: true }).click(); await study.getByRole("checkbox", { name: "andare", exact: true }).check(); await study.getByLabel("Tempo verbale", { exact: true }).click(); await study.getByRole("checkbox", { name: "presente", exact: true }).check();
+      await study.getByLabel("Verbo", { exact: true }).click(); await study.getByRole("checkbox", { name: "andare", exact: true }).check(); await study.getByRole("button", { name: /^Conferma selezione/ }).click(); await study.getByLabel("Tempo verbale", { exact: true }).click(); await study.getByRole("checkbox", { name: "presente", exact: true }).check();
       const started=study.waitForResponse("**/api/attempts/start"); await study.getByRole("button",{name:"Inizia il test"}).click(); const startResponse=await started; const attempt:PublicAttempt=await startResponse.json(); expect(attempt.questions).toHaveLength(6); expect(attempt.edition.number).toBe(number); expect(JSON.stringify(attempt)).not.toMatch(/acceptedAnswers|correctOptionId|explanation/);
       for(let i=0;i<6;i++) {
         const q=data.questions.find(q=>q.id===attempt.questions[i].id)!; if(q.type!=="text-input") throw new Error("Expected conjugation text input");
