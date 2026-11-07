@@ -1,4 +1,5 @@
 "use client";
+import { ATTEMPT_SIZES, availableAttemptSizes, defaultAttemptSize, type AttemptSize } from "@/lib/quiz/attempt-size";
 import { abuseIt } from "@/lib/strings/abuse-it";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -18,6 +19,10 @@ import { practiceIt as t } from "@/lib/strings/practice-it";
 export function Practice({ editionId, subject, categoryHref = "/", children }: { editionId: string; subject: PracticeSubject | null; categoryHref?: string; children?: ReactNode }) {
   const [selection, setSelection] = useState<PracticeSelection>(() => practiceDefaults(subject));
   const configuration = practiceConfiguration(subject, selection);
+  const availableSizes = availableAttemptSizes(configuration?.combinationSizes ?? []);
+  const [size, setSize] = useState<AttemptSize>(() => defaultAttemptSize(availableSizes));
+  const effectiveSize = availableSizes.includes(size) ? size : defaultAttemptSize(availableSizes);
+  const [sizeNotice, setSizeNotice] = useState("");
   const [attempt, setAttempt] = useState<PublicAttempt | null>(null);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [index, setIndex] = useState(0);
@@ -36,6 +41,14 @@ export function Practice({ editionId, subject, categoryHref = "/", children }: {
   const invalidSelection = subject?.id === "conjugation" ? t.incompleteConjugation : t.selection;
   const selectionError = !subject ? t.subjectUnavailable : configuration ? ""
     : emptySelection ? (subject.id === "conjugation" ? t.noConjugation : t.noTypes) : invalidSelection;
+
+  function applySelection(next: PracticeSelection) {
+    const sizes = availableAttemptSizes(practiceConfiguration(subject, next)?.combinationSizes ?? []);
+    if (subject?.id === "conjugation" && !sizes.includes(effectiveSize)) {
+      setSize(defaultAttemptSize(sizes)); setSizeNotice(sizes.length ? t.attemptSize.fallback : "");
+    } else { setSize(effectiveSize); setSizeNotice(""); }
+    setSelection(next); setError("");
+  }
 
   useEffect(() => {
     if (!unfinished) return;
@@ -71,8 +84,8 @@ export function Practice({ editionId, subject, categoryHref = "/", children }: {
     locked.current = true; setBusy(true); setError("");
     try {
       const response = await fetch("/api/attempts/start", { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(retry && attempt ? { editionId: attempt.edition.id, filters: attempt.filters, previousEnvelope: attempt.envelope }
-          : { editionId, filters: configuration!.filters }) });
+        body: JSON.stringify(retry && attempt ? { editionId: attempt.edition.id, filters: attempt.filters, previousEnvelope: attempt.envelope, ...(attempt.attemptSize !== undefined ? { attemptSize: attempt.attemptSize, expectedCount: attempt.questions.length } : {}) }
+          : { editionId, filters: configuration!.filters, ...(subject?.id === "conjugation" ? { attemptSize: effectiveSize, expectedCount: effectiveSize === "all" ? configuration!.count : effectiveSize } : {}) }) });
       if (!response.ok) { setError(response.status === 429 ? abuseIt.limited : retry ? t.retryError : response.status === 400 ? invalidSelection : t.startError); return; }
       const data: PublicAttempt = await response.json();
       setAnswers({}); setIndex(0); setReview(false); setExpired(false); setResult(null);
@@ -126,17 +139,33 @@ export function Practice({ editionId, subject, categoryHref = "/", children }: {
         <legend className="sr-only">{t.configure}</legend>
         {subject?.controls.map((control) => <div key={control.key} className={subject.id === "conjugation" ? "min-w-0" : "min-w-0 sm:col-span-2"}>
           {subject.id === "conjugation" && control.key === "verb" && control.multiple ? <VerbMultiSelector control={control} values={selection[control.key] as string[]}
-            onChange={(values) => { setSelection({ ...selection, [control.key]: values }); setError(""); }} /> : control.multiple ? <MultiSelectFilter control={control} values={selection[control.key] as string[]}
-            compact={subject.id === "conjugation"} onChange={(values) => { setSelection({ ...selection, [control.key]: values }); setError(""); }} />
+            onChange={(values) => { applySelection({ ...selection, [control.key]: values }); }} /> : control.multiple ? <MultiSelectFilter control={control} values={selection[control.key] as string[]}
+            compact={subject.id === "conjugation"} onChange={(values) => { applySelection({ ...selection, [control.key]: values }); }} />
             : control.options.length === 1 ? <p><span className="font-semibold">{control.label}: </span>{control.options[0].label}</p> : <><label htmlFor={`filter-${control.key}`} className="block font-semibold">{control.label}</label>
               <select id={`filter-${control.key}`} value={selection[control.key] as string ?? ""} className="mt-2 min-h-12 w-full rounded-lg border border-stone-500 px-3 py-2"
-                onChange={(event) => { setSelection({ ...selection, [control.key]: event.target.value }); setError(""); }}>
+                onChange={(event) => { applySelection({ ...selection, [control.key]: event.target.value }); }}>
                 {control.options.map(({ value, label }) => <option key={value} value={value}
                   disabled={!subject.selections.some(({ values }) => subject.controls.every(({ key }) => values[key] === (key === control.key ? value : selection[key])))}>{label}</option>)}
               </select></>}
         </div>)}
       </fieldset>
-      {configuration && <p role="status" className="mt-4 font-medium">{t.expected(configuration.count)}</p>}
+      {subject?.id === "conjugation" && <fieldset disabled={busy} className="mt-5 min-w-0" aria-describedby="attempt-size-help">
+        <legend className="font-semibold">{t.attemptSize.title}</legend>
+        <p id="attempt-size-help" className="mt-1 text-sm text-stone-600">{t.attemptSize.help}</p>
+        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+          {ATTEMPT_SIZES.map(value => <div key={value} className="min-w-0">
+            <label className="flex min-h-12 items-center gap-3 rounded-lg border border-stone-500 p-3 has-checked:border-primary has-checked:bg-primary-soft has-disabled:bg-stone-100">
+              <input type="radio" name="attempt-size" value={value} checked={effectiveSize === value} disabled={!availableSizes.includes(value)}
+                aria-describedby={!availableSizes.includes(value) ? "size-unavailable" : undefined}
+                className="h-5 w-5 shrink-0 accent-primary" onChange={() => { setSize(value); setSizeNotice(""); }} />
+              <span>{t.attemptSize.labels[value]}</span>
+            </label>
+          </div>)}
+        </div>
+        {availableSizes.length < ATTEMPT_SIZES.length && <p id="size-unavailable" className="mt-2 text-sm text-stone-600">{t.attemptSize.unavailable}</p>}
+        <p role="status" aria-atomic="true" className="mt-2 text-sm">{sizeNotice}</p>
+      </fieldset>}
+      {configuration && <p role="status" className="mt-4 font-medium">{subject?.id === "conjugation" ? t.attemptSize.expected(effectiveSize === "all" ? configuration.count : effectiveSize) : t.expected(configuration.count)}</p>}
       {(selectionError || error) && <p id="selection-error" role="alert" className="mt-4 font-medium text-red-800">{selectionError || error}</p>}
       <button className="action-primary mt-5 w-full sm:w-auto" type="submit" disabled={busy || !!selectionError} aria-describedby={selectionError ? "selection-error" : undefined}>{busy ? t.starting : t.start}</button>
       <span className="sr-only" role="status">{busy ? t.starting : ""}</span>

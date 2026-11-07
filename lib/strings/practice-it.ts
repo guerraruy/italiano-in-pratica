@@ -1,4 +1,12 @@
 export const practiceIt = {
+  attemptSize: {
+    title: "Numero di domande",
+    labels: { 12: "12 domande — Test breve", 24: "24 domande — Test normale", 48: "48 domande — Test lungo", all: "Tutte le domande disponibili" },
+    unavailable: "Non disponibile con i filtri selezionati. Seleziona altri verbi o tempi per utilizzare questa durata.",
+    help: "Nei test più brevi scegliamo casualmente combinazioni di verbo e tempo, mantenendo tutte le persone di ogni coniugazione.",
+    fallback: "La durata scelta non è disponibile con i nuovi filtri. È stata selezionata una durata disponibile (24, poi 12, altrimenti tutte).",
+    expected: (count: number) => count === 1 ? "1 domanda prevista" : `${count} domande previste`,
+  },
   verbs: {
     title: "Seleziona i verbi", searchLabel: "Cerca un verbo", search: "Cerca un verbo...",
     clear: "Cancella ricerca", clearButton: "Cancella", selectedOnly: "Solo selezionati", list: "Verbi disponibili",

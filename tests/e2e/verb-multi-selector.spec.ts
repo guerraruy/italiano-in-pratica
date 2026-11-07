@@ -71,7 +71,7 @@ test("searchable verbs: 300 options, responsive modal, draft cancellation, keybo
   await dialog.getByRole("button", { name: "Conferma selezione (1)" }).click();
   await expect(trigger).toBeFocused(); await expect(trigger).toContainText("1 verbo selezionato su 300");
   await tense.click(); await page.getByRole("checkbox", { name: "presente", exact: true }).check();
-  await expect(page.getByText("Il test contiene 6 domande.", { exact: true })).toBeVisible();
+  await expect(page.getByText("6 domande previste", { exact: true })).toBeVisible();
   const response = page.waitForResponse("**/api/attempts/start"); await page.getByRole("button", { name: "Inizia il test" }).click();
   const attempt: PublicAttempt = await (await response).json();
   expect(attempt.questions).toHaveLength(6); expect(attempt.filters.verb).toEqual(["andare"]);

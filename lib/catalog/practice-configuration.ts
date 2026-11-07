@@ -26,5 +26,5 @@ export function practiceConfiguration(subject: PracticeSubject | null, selection
     const dimension = key as keyof AttemptFilters;
     Object.assign(filters, { [dimension]: [...new Set([...(filters[dimension] ?? []), ...values])] });
   }
-  return { filters, count: matches.reduce((sum, match) => sum + match.count, 0) };
+  return { filters, count: matches.reduce((sum, match) => sum + match.count, 0), ...(subject.id === "conjugation" ? { combinationSizes: matches.map(match => match.count) } : {}) };
 }

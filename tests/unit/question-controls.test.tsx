@@ -58,7 +58,7 @@ describe("question-controls", () => {
     expect(screen.getAllByRole("combobox")).toHaveLength(1);
     await user.selectOptions(screen.getByLabelText("Verbo"), "andare");
     await start();
-    expect(JSON.parse(fetcher.mock.calls[0][1].body)).toEqual({ editionId: "edition", filters: { family: ["conjugation"], verb: ["andare"] } });
+    expect(JSON.parse(fetcher.mock.calls[0][1].body)).toEqual({ editionId: "edition", filters: { family: ["conjugation"], verb: ["andare"] }, attemptSize: "all", expectedCount: 6 });
   });
   it("blocks a stale unavailable filter value before calling the start API", async () => {
     const fetcher = vi.fn(); vi.stubGlobal("fetch", fetcher);

@@ -61,7 +61,7 @@ it("uses compact keyboard disclosures, checkboxes, live summaries and prevents e
   expect(checkbox).toBeChecked();
   await user.click(screen.getByRole("button", { name: "Conferma selezione (1)" }));
   expect(verb).toHaveTextContent("1 verbo selezionato su 5");
-  expect(screen.getByText("Il test contiene 18 domande.")).toHaveAttribute("role", "status");
+  expect(screen.getByText("18 domande previste")).toHaveAttribute("role", "status");
   expect(screen.getByRole("button", { name: "Inizia il test" })).toBeEnabled();
 });
 it("renders three soft metadata boxes without changing the original accessible prompt", () => {

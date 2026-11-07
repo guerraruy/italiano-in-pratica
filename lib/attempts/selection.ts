@@ -9,6 +9,8 @@ export function selectAttemptQuestions(
   settings: Parameters<typeof selectQuestions>[2], options?: Parameters<typeof selectQuestions>[3],
 ) {
   const { family, ...metadataFilters } = filters;
+  if (options?.attemptSize !== undefined && ((family && family[0] !== "conjugation")
+    || questions.some(q => exerciseFamily(q.metadata) !== "conjugation"))) throw new Error("La durata è disponibile solo per le coniugazioni.");
   if (!family) return selectQuestions(questions, metadataFilters, settings, options);
   const kind = family[0];
   const allowed = kind === "conjugation" ? ["verb", "tense"] : kind === "pronouns" || kind === "grammar" ? ["category"] : [];

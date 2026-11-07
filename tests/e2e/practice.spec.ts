@@ -143,7 +143,7 @@ test("practice: fixed category preparation and network/expiry errors retain answ
   await expect(page.getByLabel("Argomento", { exact: true })).toHaveCount(0);
   await expect(page.getByLabel("Verbo", { exact: true })).toContainText("1 verbo selezionato");
   await expect(page.getByLabel("Tempo verbale")).toContainText("1 tempo selezionato");
-  await expect(page.getByText("Il test contiene 6 domande.")).toBeVisible();
+  await expect(page.getByText("6 domande previste")).toBeVisible();
   await layout(page); await page.screenshot({ path: info.outputPath("conjugation-preparation.png"), fullPage: true });
   await page.route("**/api/attempts/start", (route) => route.abort());
   await page.getByRole("button", { name: "Inizia il test" }).click();

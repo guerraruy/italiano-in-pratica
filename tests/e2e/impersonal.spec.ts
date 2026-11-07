@@ -52,12 +52,14 @@ test("impersonal forms: append to existing conjugations, preview/edit/publish, g
   const context = await browser.newContext({ locale: "it-IT", viewport: page.viewportSize(), reducedMotion: info.project.use.reducedMotion ?? "no-preference" }); const guest = await context.newPage();
   try {
     await guest.goto(`/catalogo/${base.quiz.slug}/1`);
-    await expect(guest.getByText("Il test contiene 14 domande.", { exact: true })).toBeVisible();
+    await expect(guest.getByText("12 domande previste", { exact: true })).toBeVisible();
+    await guest.getByRole("radio", { name: "Tutte le domande disponibili" }).check();
+    await expect(guest.getByText("14 domande previste", { exact: true })).toBeVisible();
     const tense = guest.getByLabel("Tempo verbale", { exact: true }); await tense.focus(); await guest.keyboard.press("Enter");
     const field = guest.locator("fieldset").filter({ has: guest.locator("legend", { hasText: /^Tempo verbale$/ }) }).last();
     await field.getByRole("button", { name: "Deseleziona tutti", exact: true }).click();
     await guest.getByRole("checkbox", { name: "gerundio", exact: true }).focus(); await guest.keyboard.press("Space");
-    await expect(guest.getByText("Il test contiene 1 domanda.", { exact: true })).toBeVisible();
+    await expect(guest.getByText("1 domanda prevista", { exact: true })).toBeVisible();
     expect(await guest.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     const response = guest.waitForResponse("**/api/attempts/start"); await guest.getByRole("button", { name: "Inizia il test" }).click();
     const a: PublicAttempt = await (await response).json(); expect(a.questions).toHaveLength(1); expect(a.revisionId).toBe(draftId);
@@ -87,7 +89,7 @@ test("impersonal forms: append to existing conjugations, preview/edit/publish, g
     const forms = guest.locator("fieldset").filter({ has: guest.locator("legend", { hasText: /^Tempo verbale$/ }) }).last();
     await forms.getByRole("button", { name: "Deseleziona tutti", exact: true }).click();
     await guest.getByRole("checkbox", { name: "participio passato", exact: true }).check();
-    await expect(guest.getByText("Il test contiene 1 domanda.", { exact: true })).toBeVisible();
+    await expect(guest.getByText("1 domanda prevista", { exact: true })).toBeVisible();
     const participleResponse = guest.waitForResponse("**/api/attempts/start");
     await guest.getByRole("button", { name: "Inizia il test" }).click();
     const participle: PublicAttempt = await (await participleResponse).json();

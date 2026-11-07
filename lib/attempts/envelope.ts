@@ -3,7 +3,8 @@ import { createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypt
 import { z } from "zod";
 import type { PublicQuestion } from "@/lib/quiz/public-question";
 import type { AttemptFilters } from "./public-attempt";
-import { selectionFiltersSchema } from "./validation";
+import type { AttemptSize } from "@/lib/quiz/attempt-size";
+import { attemptSizeSchema, selectionFiltersSchema } from "./validation";
 import { AttemptError, attemptMessages } from "./errors";
 
 export const ATTEMPT_LIFETIME_SECONDS = 2 * 60 * 60;
@@ -23,6 +24,7 @@ const envelopeSchema = z.strictObject({
   sessionBinding: z.string().regex(/^[a-f0-9]{64}$/),
   createdAt: z.number().int().nonnegative(), expiresAt: z.number().int().positive(),
   filters: selectionFiltersSchema,
+  attemptSize: attemptSizeSchema.optional(),
   items: z.array(z.strictObject({ questionId: id, optionIds: z.array(id).min(2).optional() })).min(1),
 }).superRefine((data, ctx) => {
   if (new Set(data.items.map((item) => item.questionId)).size !== data.items.length
@@ -45,11 +47,13 @@ export function issueAttempt(
   editionId: string, revisionId: string, filters: AttemptFilters, questions: readonly PublicQuestion[], session: string,
   now = Math.floor(Date.now() / 1000),
   learnerId?: string,
+  attemptSize?: AttemptSize,
 ): { envelope: string; context: AttemptContext } {
   if (!isAnonymousSession(session)) throw new AttemptError(attemptMessages.envelope);
   const context = envelopeSchema.parse({
     version: 1, attemptId: randomUUID(), editionId, revisionId, filters,
     ...(learnerId ? { learnerId } : {}),
+    ...(attemptSize !== undefined ? { attemptSize } : {}),
     sessionBinding: sessionBinding(session), createdAt: now, expiresAt: now + ATTEMPT_LIFETIME_SECONDS,
     items: questions.map((question) => ({ questionId: question.id,
       ...(question.type === "multiple-choice" ? { optionIds: question.options.map((option) => option.id) } : {}),

@@ -12,9 +12,9 @@ import { startRequestSchema } from "./validation";
 export async function startAttempt(client: Awaited<ReturnType<typeof createClient>>, input: unknown, session: string, learnerId?: string) {
   const parsed = startRequestSchema.safeParse(input);
   if (!parsed.success) throw new AttemptError(attemptMessages.invalid);
-  const { editionId, filters, previousEnvelope } = parsed.data;
+  const { editionId, filters, previousEnvelope, attemptSize, expectedCount } = parsed.data;
   const previous = previousEnvelope ? verifyAttempt(previousEnvelope, session) : undefined;
-  if (previous && (previous.editionId !== editionId || Object.keys({ ...previous.filters, ...filters }).some((key) => {
+  if (previous && (previous.editionId !== editionId || (previous.attemptSize ?? "all") !== (attemptSize ?? "all") || Object.keys({ ...previous.filters, ...filters }).some((key) => {
     const dimension = key as keyof typeof filters;
     const before: readonly string[] = previous.filters[dimension] ?? [];
     const after: readonly string[] = filters[dimension] ?? [];
@@ -55,10 +55,12 @@ export async function startAttempt(client: Awaited<ReturnType<typeof createClien
   if (currentError) throw serviceError();
   if (!current) throw unavailable();
   let selected: PublicQuestion[];
-  try { selected = selectAttemptQuestions(questions, filters, revision.settings, { previousQuestionIds: previous?.items.map((item) => item.questionId) }); }
+  try { selected = selectAttemptQuestions(questions, filters, revision.settings, { previousQuestionIds: previous?.items.map((item) => item.questionId), attemptSize }); }
   catch { throw new AttemptError(attemptMessages.selection); }
-  const { envelope, context } = issueAttempt(edition.id, revision.id, filters, selected, session, undefined, learnerId);
+  if (expectedCount !== undefined && selected.length !== expectedCount) throw new AttemptError(attemptMessages.selection);
+  const { envelope, context } = issueAttempt(edition.id, revision.id, filters, selected, session, undefined, learnerId, attemptSize);
   return {
+    ...(attemptSize !== undefined ? { attemptSize } : {}),
     envelope, attemptId: context.attemptId,
     edition: { id: edition.id, number: edition.number, title: revision.title }, revisionId: revision.id,
     filters: context.filters, createdAt: context.createdAt, expiresAt: context.expiresAt, questions: selected,

@@ -1,3 +1,4 @@
+import { sampleCombinationCounts, type AttemptSize } from "./attempt-size";
 import { conjugationParadigm } from "./conjugation-paradigm";
 import { FILTER_KEYS, PRONOUN_CATEGORIES, LEGACY_PRONOUN_VARIANTS, type QuestionMetadata } from "./metadata";
 import type { PublicQuestion } from "./public-question";
@@ -42,9 +43,10 @@ export function selectQuestions(
   questions: readonly PublicQuestion[],
   filters: QuestionFilters,
   settings: ShuffleSettings,
-  { random = Math.random, previousQuestionIds = [] }: {
+  { random = Math.random, previousQuestionIds = [], attemptSize = "all" }: {
     random?: RandomSource;
     previousQuestionIds?: readonly string[];
+    attemptSize?: AttemptSize;
   } = {},
 ): PublicQuestion[] {
   const policy = settings.questionSelection ?? "one-per-slot";
@@ -112,7 +114,23 @@ export function selectQuestions(
   }
   for (const group of pronouns.values()) sampleSlots(group, "pronounVariant", Object.keys(LEGACY_PRONOUN_VARIANTS));
 
-  const ordered = settings.shuffleQuestions ? shuffle(selected, random) : [...selected];
+  let bounded = selected;
+  if (attemptSize !== "all") {
+    // Validate the entire filtered coverage above before narrowing. No incomplete
+    // or wholly absent pair may disappear behind a shorter requested size.
+    if (conjugations.size === 0 || pronouns.size > 0 || selected.some(q => !q.metadata?.verb || !q.metadata.tense)) {
+      throw new Error("La durata è disponibile solo per le coniugazioni.");
+    }
+    const personal: string[] = [], impersonal: string[] = [];
+    for (const [key, group] of conjugations) {
+      (conjugationParadigm(group[0].metadata!.tense!).requiredCount === 6 ? personal : impersonal).push(key);
+    }
+    const counts = sampleCombinationCounts(personal.length, impersonal.length, attemptSize, random);
+    const pairs = new Set([...shuffle(personal, random).slice(0, counts.personal), ...shuffle(impersonal, random).slice(0, counts.impersonal)]);
+    bounded = selected.filter(q => pairs.has(groupKey(q.metadata!.verb!, q.metadata!.tense!)));
+    if (bounded.length !== attemptSize) throw new Error("Numero di domande non disponibile.");
+  }
+  const ordered = settings.shuffleQuestions ? shuffle(bounded, random) : [...bounded];
   if (settings.shuffleQuestions && ordered.length > 1 && ordered.length === previousQuestionIds.length
     && ordered.every((question, index) => question.id === previousQuestionIds[index])) {
     // Bounded fallback: a constant injected source cannot cause an infinite retry.

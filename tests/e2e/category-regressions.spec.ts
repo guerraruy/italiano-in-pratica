@@ -54,7 +54,7 @@ async function retry(page: Page, attempt: PublicAttempt) {
   await page.getByRole("button", { name: "Riprova", exact: true }).click();
   const response = await pending;
   expect(response.status()).toBe(201);
-  expect(response.request().postDataJSON()).toEqual({ editionId: attempt.edition.id, filters: attempt.filters, previousEnvelope: attempt.envelope });
+  expect(response.request().postDataJSON()).toEqual({ editionId: attempt.edition.id, filters: attempt.filters, previousEnvelope: attempt.envelope, ...(attempt.attemptSize !== undefined ? { attemptSize: attempt.attemptSize, expectedCount: attempt.questions.length } : {}) });
   const fresh: PublicAttempt = await response.json();
   expect(fresh.filters).toEqual(attempt.filters);
   expect(fresh.attemptId).not.toBe(attempt.attemptId);

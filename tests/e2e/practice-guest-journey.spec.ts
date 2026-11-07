@@ -57,7 +57,7 @@ test("practice guest-journey: real corrections for both editions and formats, fr
     await page.keyboard.press("Enter");
     const freshResponse = await retryResponse;
     const fresh: PublicAttempt = await freshResponse.json();
-    expect(freshResponse.request().postDataJSON()).toEqual({ editionId: attempt.edition.id, filters: attempt.filters, previousEnvelope: attempt.envelope });
+    expect(freshResponse.request().postDataJSON()).toEqual({ editionId: attempt.edition.id, filters: attempt.filters, previousEnvelope: attempt.envelope, ...(attempt.attemptSize !== undefined ? { attemptSize: attempt.attemptSize, expectedCount: attempt.questions.length } : {}) });
     expect(fresh.envelope).not.toBe(attempt.envelope); expect(fresh.attemptId).not.toBe(attempt.attemptId);
     expect(fresh.questions.map((q) => q.id)).not.toEqual(attempt.questions.map((q) => q.id));
     await expect(page.getByRole("textbox", { name: "La tua risposta alla domanda 1", exact: true })).toBeFocused();

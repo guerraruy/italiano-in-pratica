@@ -10,6 +10,7 @@ export type PracticeSubject = {
 };
 /** Public start DTO. The opaque envelope must be returned unchanged at submission. */
 export type PublicAttempt = {
+  attemptSize?: import("@/lib/quiz/attempt-size").AttemptSize;
   envelope: string;
   attemptId: string;
   edition: { id: string; number: number; title: string };

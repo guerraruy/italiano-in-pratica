@@ -36,7 +36,7 @@ describe("category-aware practice", () => {
     expect(screen.getByLabelText("Verbo")).toHaveTextContent("1 verbo selezionato");
     expect(screen.getByLabelText("Tempo verbale")).toHaveTextContent("1 tempo selezionato");
     for (const label of ["Persona", "Variante", "Tipo", "Forma"]) expect(screen.queryByLabelText(label)).not.toBeInTheDocument();
-    expect(screen.getAllByRole("status")[0]).toHaveTextContent("Il test contiene 6 domande.");
+    expect(screen.getByText("6 domande previste")).toHaveAttribute("role", "status");
     expect(screen.getByRole("button", { name: "Inizia il test" })).toBeEnabled();
   });
 

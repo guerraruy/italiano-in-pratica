@@ -3,6 +3,8 @@ import { z } from "zod";
 import { CONJUGATION_PERSONS, PRONOUN_VARIANTS } from "@/lib/quiz/metadata";
 import { EXERCISE_FAMILIES } from "@/lib/quiz/exercise-family";
 
+export const attemptSizeSchema = z.union([z.literal(12), z.literal(24), z.literal(48), z.literal("all")]);
+
 const value = z.string().min(1).refine((s) => s.trim() === s);
 const values = <T extends z.ZodType>(schema: T) => z.array(schema).refine((items) => new Set(items).size === items.length);
 export const selectionFiltersSchema = z.strictObject({
@@ -16,5 +18,7 @@ export const selectionFiltersSchema = z.strictObject({
 export const startRequestSchema = z.strictObject({
   editionId: z.uuid(),
   filters: selectionFiltersSchema,
+  attemptSize: attemptSizeSchema.optional(),
+  expectedCount: z.number().int().positive().optional(),
   previousEnvelope: z.string().min(1).optional(),
 });

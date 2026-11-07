@@ -9,7 +9,9 @@ test("PM3-07: compact accessible filters, Cartesian counts, soft boxes, grading 
   await page.goto(`/catalogo/${fixture.data.quiz.slug}/1`);
   await expect(page.locator("main h1")).toHaveText("Coniugazioni — Risposta scritta");
   await expect(page.locator("main h1")).not.toContainText("Gruppo 1");
-  await expect(page.getByText("Il test contiene 90 domande.", { exact: true })).toBeVisible();
+  await expect(page.getByText("24 domande previste", { exact: true })).toBeVisible();
+  await page.getByRole("radio", { name: "Tutte le domande disponibili" }).check();
+  await expect(page.getByText("90 domande previste", { exact: true })).toBeVisible();
   await expect(page.getByText(/Hai due ore|Non serve un account/)).toHaveCount(0);
   const verb = page.getByLabel("Verbo", { exact: true });
   const tense = page.getByLabel("Tempo verbale", { exact: true });
@@ -35,9 +37,9 @@ test("PM3-07: compact accessible filters, Cartesian counts, soft boxes, grading 
   const tenses = page.locator("fieldset").filter({ has: page.locator("legend", { hasText: /^Tempo verbale$/ }) }).last();
   await tenses.getByRole("button", { name: "Deseleziona tutti", exact: true }).click();
   await page.getByRole("checkbox", { name: "presente", exact: true }).check();
-  await expect(page.getByText("Il test contiene 12 domande.", { exact: true })).toBeVisible();
+  await expect(page.getByText("12 domande previste", { exact: true })).toBeVisible();
   await page.getByRole("checkbox", { name: "imperfetto", exact: true }).check();
-  await expect(page.getByText("Il test contiene 24 domande.", { exact: true })).toBeVisible();
+  await expect(page.getByText("24 domande previste", { exact: true })).toBeVisible();
   for (const target of await page.locator("main summary:visible, main button:visible, main label:visible").all()) {
     const box = (await target.boundingBox())!; expect(box.height).toBeGreaterThanOrEqual(44);
     expect(box.x).toBeGreaterThanOrEqual(0); expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
