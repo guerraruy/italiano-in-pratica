@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { it } from "@/lib/strings/it";
 import { adminIt } from "@/lib/strings/admin-it";
+import { theoryIt } from "@/lib/strings/theory-it";
 
 export function AppShell({ children, accountNavigation }: { children: ReactNode; accountNavigation?: ReactNode }) {
   return (
@@ -12,7 +13,9 @@ export function AppShell({ children, accountNavigation }: { children: ReactNode;
           <Link href="/" className="brand-link inline-flex min-h-11 items-center text-lg font-bold tracking-tight text-primary-ink">
             {it.name}
           </Link>
-          <nav aria-label={it.navigation} className="flex flex-wrap">{accountNavigation ?? <>
+          <nav aria-label={it.navigation} className="flex flex-wrap">
+            <Link href="/teoria" className="nav-link inline-flex min-h-11 items-center rounded-lg px-3 font-medium text-stone-700">{theoryIt.title}</Link>
+            {accountNavigation ?? <>
             <Link href="/admin" prefetch={false} className="nav-link inline-flex min-h-11 items-center rounded-lg px-3 font-medium text-stone-700">{adminIt.title}</Link>
           </>}</nav>
         </div>

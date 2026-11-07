@@ -24,9 +24,9 @@ test("shell: Italian branding, semantics and responsive catalog entry", async ({
   await expect(page.getByRole("navigation", { name: "Navigazione principale" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Scegli una categoria");
   const header = page.getByRole("banner");
-  await expect(header.getByRole("link")).toHaveCount(4);
+  await expect(header.getByRole("link")).toHaveCount(5);
   await expect(header.getByRole("link", { name: "Italiano in Pratica" })).toHaveAttribute("href", "/");
-  await expect(page.getByRole("navigation").getByRole("link")).toHaveCount(3);
+  await expect(page.getByRole("navigation").getByRole("link")).toHaveCount(4);
   await expect(header.getByRole("link", { name: "Pagina iniziale" })).toHaveCount(0);
   await expect(header.getByRole("link", { name: "Catalogo", exact: true })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Articoli", exact: true })).toBeInViewport();
@@ -52,9 +52,12 @@ test("shell: keyboard skip link reaches main content with visible focus", async 
   await page.keyboard.press("Tab");
   await expect(page.getByRole("banner").getByRole("link", { name: "Italiano in Pratica" })).toBeFocused();
   await page.keyboard.press("Tab");
+  await expect(page.getByRole("navigation").getByRole("link", { name: "Teoria", exact: true })).toBeFocused();
+  await page.keyboard.press("Tab");
   const admin = page.getByRole("navigation").getByRole("link", { name: "Amministrazione" });
   await expect(admin).toBeFocused();
   expect(await admin.evaluate((element) => getComputedStyle(element).outlineStyle)).toBe("solid");
+  await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Enter");

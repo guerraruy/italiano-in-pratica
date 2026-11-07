@@ -21,7 +21,7 @@ test("theme: responsive catalog, blue hover/focus, reduced motion and compact sp
   const brand = page.getByRole("banner").getByRole("link", { name: "Italiano in Pratica" });
   await expect(brand).toHaveCSS("border-top-width", "0px");
   await expect(brand).toHaveCSS("outline-style", "none");
-  await page.keyboard.press("Tab"); // skip, brand, admin, learner login, registration, first category
+  await page.keyboard.press("Tab"); // skip, brand, theory, admin, learner login, registration, first category
   await page.keyboard.press("Tab");
   await expect(brand).toBeFocused();
   await expect(brand).toHaveCSS("outline-color", "rgb(37, 99, 235)");
@@ -29,6 +29,8 @@ test("theme: responsive catalog, blue hover/focus, reduced motion and compact sp
   await page.screenshot({ path: info.outputPath("brand-keyboard-focus.png"), fullPage: true });
   await page.keyboard.press("Tab");
   await expect(brand).toHaveCSS("outline-style", "none");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("navigation").getByRole("link", { name: "Amministrazione" })).toBeFocused();
   await page.keyboard.press("Tab");
   await page.keyboard.press("Tab"); // learner login → registration
   await page.keyboard.press("Tab"); // registration → first category

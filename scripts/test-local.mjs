@@ -85,7 +85,7 @@ try {
   checkBindings();
   const status = JSON.parse(await cli(["status", "-o", "json"]));
   if (status.API_URL !== "http://127.0.0.1:55421" || new URL(status.DB_URL).port !== "55422" || !status.ANON_KEY || !status.SERVICE_ROLE_KEY) throw new Error("Unexpected isolated endpoints/keys.");
-  const env = { ...process.env, IIP_ABUSE_LOCAL_MODE: "isolated-test", TEST_SUPABASE_URL: status.API_URL, TEST_DATABASE_URL: status.DB_URL,
+  const env = { ...process.env, IIP_THEORY_FIXTURES: "1", IIP_ABUSE_LOCAL_MODE: "isolated-test", TEST_SUPABASE_URL: status.API_URL, TEST_DATABASE_URL: status.DB_URL,
     TEST_SUPABASE_PUBLISHABLE_KEY: status.ANON_KEY, TEST_SUPABASE_SERVICE_ROLE_KEY: status.SERVICE_ROLE_KEY,
     NEXT_PUBLIC_SUPABASE_URL: status.API_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: status.ANON_KEY,
     SUPABASE_SERVICE_ROLE_KEY: status.SERVICE_ROLE_KEY, ATTEMPT_SIGNING_SECRET: randomBytes(32).toString("hex") };

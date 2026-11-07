@@ -28,6 +28,22 @@
 }
 
 @layer components {
+  .theory-markdown { @apply min-w-0 text-lg leading-relaxed text-stone-800; overflow-wrap: anywhere; }
+  .theory-markdown h1 { @apply mb-6 text-3xl leading-tight font-bold text-primary-ink; }
+  .theory-markdown h2 { @apply mt-10 mb-4 text-2xl leading-snug font-semibold text-primary-ink; }
+  .theory-markdown h3 { @apply mt-8 mb-3 text-xl font-semibold text-primary-ink; }
+  .theory-markdown p { @apply my-5; }
+  .theory-markdown a { @apply rounded-sm font-medium text-primary-ink underline underline-offset-4; }
+  .theory-markdown ul { @apply my-5 list-disc space-y-2 pl-6; }
+  .theory-markdown ol { @apply my-5 list-decimal space-y-2 pl-6; }
+  .theory-markdown blockquote { @apply my-6 border-l-4 border-primary bg-primary-soft px-5 py-1; }
+  .theory-markdown hr { @apply my-8 border-stone-300; }
+  .theory-markdown pre { @apply my-5 overflow-x-auto rounded-lg bg-stone-100 p-4 text-base; }
+  .theory-markdown code { @apply rounded bg-stone-100 px-1 text-base; }
+  .theory-table { @apply my-6 max-w-full overflow-x-auto rounded-lg border border-stone-300; }
+  .theory-table table { @apply w-full border-collapse text-left text-base; }
+  .theory-table th { @apply bg-primary-soft font-semibold; }
+  .theory-table th, .theory-table td { @apply min-w-40 border border-stone-300 px-4 py-3 align-top; }
   .action-primary, .action-secondary {
     @apply inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-5 py-3 text-center font-semibold;
     transition: background-color 180ms, border-color 180ms, color 180ms, box-shadow 180ms;

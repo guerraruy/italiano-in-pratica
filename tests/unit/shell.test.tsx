@@ -14,9 +14,10 @@ describe("Italian application shell", () => {
     expect(screen.getByRole("main")).toHaveAttribute("id", "contenuto");
     const header = screen.getByRole("banner");
     expect(within(header).getByRole("link", { name: "Italiano in Pratica" })).toHaveAttribute("href", "/");
-    expect(within(header).getAllByRole("link")).toHaveLength(2);
+    expect(within(header).getAllByRole("link")).toHaveLength(3);
     const navigation = screen.getByRole("navigation");
-    expect(within(navigation).getAllByRole("link")).toHaveLength(1);
+    expect(within(navigation).getAllByRole("link")).toHaveLength(2);
+    expect(within(navigation).getByRole("link", { name: "Teoria" })).toHaveAttribute("href", "/teoria");
     expect(within(navigation).getByRole("link", { name: "Amministrazione" })).toHaveAttribute("href", "/admin");
     expect(within(header).queryByRole("link", { name: "Pagina iniziale" })).not.toBeInTheDocument();
     expect(within(header).queryByRole("link", { name: "Catalogo" })).not.toBeInTheDocument();
