@@ -99,52 +99,128 @@ Confronta:
 
 La negazione può trasformare una dichiarazione di certezza in una situazione di incertezza. In questo secondo caso il congiuntivo è la scelta più naturale nell'italiano sorvegliato.
 
-## 4. Come riconoscere alcune forme del congiuntivo presente
+### Il congiuntivo non esprime soltanto dubbio o incertezza
 
-Le forme di certi verbi sono molto diverse dall'indicativo. Ecco alcune tra le più utili:
+Il congiuntivo **non indica necessariamente che un fatto sia incerto**. Può comparire anche quando il fatto è noto, perché la frase esprime un **sentimento, un desiderio, una necessità o una valutazione**.
 
-| Verbo | io / tu / lui-lei | noi | voi | loro |
-|---|---|---|---|---|
-| essere | sia | siamo | siate | siano |
-| avere | abbia | abbiamo | abbiate | abbiano |
-| andare | vada | andiamo | andiate | vadano |
-| fare | faccia | facciamo | facciate | facciano |
-| venire | venga | veniamo | veniate | vengano |
-| sapere | sappia | sappiamo | sappiate | sappiano |
+Confronta queste due frasi, che possono riferirsi alla **stessa situazione reale**:
 
-Esempi:
+- **So che tu sei qui.** — Presento la tua presenza come un fatto: **sei** è indicativo.
+- **Sono felice che tu sia qui.** — Esprimo la mia gioia per la tua presenza, che conosco già: **sia** è congiuntivo.
 
-- Credo che loro **siano** già arrivati.
-- È importante che noi **facciamo** attenzione.
-- Spero che voi **abbiate** abbastanza tempo.
+Altri esempi:
 
-Per i verbi regolari, le forme si studiano attraverso i rispettivi modelli di coniugazione. Questa lezione si concentra soprattutto **sull'uso** del congiuntivo.
+- **Mi dispiace che la scuola sia chiusa.** — La chiusura può essere un fatto certo; il congiuntivo accompagna il sentimento di dispiacere.
+- **È giusto che tutti abbiano le stesse opportunità.** — Il congiuntivo esprime una valutazione.
+- **È necessario che noi partiamo presto.** — Il congiuntivo esprime una necessità.
+- **Voglio che tu rimanga qui.** — Il congiuntivo esprime un desiderio.
 
-## 5. Congiuntivo presente o passato?
+**Regola pratica:** non decidere soltanto in base a «certo o incerto». Considera **il verbo o l'espressione principale e il rapporto grammaticale tra le proposizioni**.
 
-Se l'azione della subordinata è contemporanea o successiva rispetto a una frase principale al presente, possiamo usare il **congiuntivo presente**:
+### Il congiuntivo non richiede sempre soggetti diversi
 
-- Penso che Anna **lavori** oggi.
-- Spero che Paolo **arrivi** domani.
+Con verbi come *sperare, pensare* e *temere*, il rapporto tra i soggetti aiuta spesso a scegliere tra **che + congiuntivo** e **di + infinito**:
 
-Se l'azione è già avvenuta, possiamo usare il **congiuntivo passato** (*congiuntivo presente di avere/essere + participio passato*):
+| Soggetti diversi | Stesso soggetto |
+|---|---|
+| **Spero che tu venga** domani. (*io* / *tu*) | **Spero di venire** domani. (*io* / *io*) |
+| **Penso che Maria abbia** ragione. (*io* / *Maria*) | **Penso di avere** ragione. (*io* / *io*) |
 
-- Penso che Anna **abbia finito** il lavoro.
-- Sono contento che voi **siate arrivati** in tempo.
+Ma questa **non è una regola generale che vieta il congiuntivo quando i soggetti coincidono**.
 
-Non basta, quindi, scegliere il modo: bisogna anche scegliere il **tempo verbale** adatto.
+- **Sebbene io sia stanco, continuo a lavorare.** — In entrambe le proposizioni il soggetto è **io**, eppure dopo **sebbene** si usa il congiuntivo.
+- **È importante che io studi italiano.** — Il congiuntivo è introdotto dall'espressione impersonale **è importante che**; non serve immaginare due persone diverse.
 
-## 6. Ricorda
+In particolare, alcune **congiunzioni**, come *sebbene* e *benché*, richiedono normalmente il congiuntivo **anche quando il soggetto delle due azioni è lo stesso**. Ne parleremo nella sezione successiva.
+
+**Da ricordare:** la distinzione tra soggetti è utile per scegliere una costruzione con l'infinito, ma **non determina da sola quando si usa il congiuntivo**. Per le eccezioni e le costruzioni possibili con ogni verbo, vedi [Che + congiuntivo o di + infinito](/teoria/congiuntivo-che-di-infinito).
+
+## 4. Congiunzioni che introducono il congiuntivo
+
+Il congiuntivo non dipende soltanto da verbi come *pensare* o *sperare*. Alcune **congiunzioni** richiedono o favoriscono il congiuntivo per esprimere concessione, fine, anteriorità, esclusione o condizione.
+
+| Congiunzione | Funzione | Esempio |
+|---|---|---|
+| **sebbene** | concessione | **Sebbene sia** tardi, continuiamo a studiare. |
+| **benché** | concessione | **Benché piova**, andiamo a fare una passeggiata. |
+| **nonostante** (con una frase) | concessione | **Nonostante sia** stanco, Paolo esce. |
+| **affinché** | scopo | Parlo piano **affinché tutti capiscano**. |
+| **perché** (finale) | scopo | Ti lascio un appunto **perché tu non dimentichi** l'indirizzo. |
+| **prima che** | anteriorità | Torniamo a casa **prima che faccia** buio. |
+| **senza che** | esclusione | Marta esce **senza che nessuno la veda**. |
+| **a meno che (non)** | eccezione | Usciamo, **a meno che non piova**. |
+| **purché** | condizione | Puoi usare il mio computer, **purché tu faccia** attenzione. |
+| **a condizione che** | condizione | Accetto, **a condizione che tu mi avvisi** prima. |
+
+**Due contrasti fondamentali:**
+
+- **Anche se sono stanco**, continuo a lavorare. / **Sebbene sia stanco**, continuo a lavorare. Nell'uso neutro, *anche se* introduce normalmente l'indicativo quando il fatto è presentato come reale; *sebbene* regge il congiuntivo.
+- Ti telefono **perché ho bisogno** di un'informazione (causa, indicativo). / Ti telefono **perché tu sappia** la novità (scopo, congiuntivo).
+
+Con **a meno che non**, il *non* può essere **espletivo**: *Vengo, a meno che non piova* significa «vengo se non piove».
+
+Con un evento già passato può comparire un altro tempo del congiuntivo: *È uscito senza che nessuno lo **vedesse***. Non bisogna quindi usare sempre il congiuntivo presente dopo queste congiunzioni.
+
+## 5. Persone non identificate, indefiniti e superlativi
+
+Nelle **proposizioni relative** il congiuntivo può indicare una persona o una caratteristica cercata, ipotetica o non identificata; l'indicativo presenta invece spesso una persona concretamente conosciuta.
+
+| Indicativo: referente identificato | Congiuntivo: referente ricercato o non identificato |
+|---|---|
+| Conosco una persona che **parla** cinese. | Cerco una persona che **parli** cinese. |
+| Ho un collega che **lavora** da casa. | Vorrei un collega che **lavori** da casa. |
+
+Anche alcuni **indefiniti** possono introdurre il congiuntivo:
+
+- **Chiunque venga** alla riunione, dovrà registrarsi.
+- Cerchiamo **qualcuno che sappia** riparare questa bicicletta.
+
+Con un superlativo o con espressioni come *l'unico che*, il congiuntivo è possibile e frequente in certi contesti, **ma non è obbligatorio in ogni frase**:
+
+- È il film più interessante che **abbia visto** quest'anno.
+- È l'unica persona che **sappia** risolvere il problema.
+
+Per esprimere un'informazione nota, il contesto può invece favorire l'indicativo. Osserva quindi **che cosa si vuole comunicare**, non soltanto la presenza del pronome *che*.
+
+## 6. Dove non si usa automaticamente il congiuntivo
+
+Alcune parole che in altre lingue possono ricordare il congiuntivo italiano si costruiscono normalmente con l'**indicativo** nei casi seguenti:
+
+- **Secondo me è** una buona soluzione. (*Secondo me* non introduce di per sé una subordinata al congiuntivo.)
+- **Forse arriva** oggi. / **Forse arriverà** domani. (*Forse* non richiede automaticamente il congiuntivo.)
+- **Se ho** tempo, **vengo**. (Condizione reale: *se + indicativo*.)
+- **Quando arrivo**, ti chiamo. / **Quando arriverò**, ti chiamerò. (Riferimento al futuro con *quando* in una frase temporale ordinaria.)
+
+Anche dopo **non sapere se**, il modo può variare secondo la costruzione e il registro:
+
+- **Non so se Marco è già arrivato.** (Indicativo possibile.)
+- **Non so se Marco sia già arrivato.** (Congiuntivo possibile, soprattutto in un registro più sorvegliato.)
+
+In italiano **non esiste un tempo distinto chiamato «futuro del congiuntivo»**. Questo non significa che il congiuntivo presente non possa riferirsi al futuro: *Spero che tu **venga** domani*.
+
+## 7. Il congiuntivo anche nelle frasi indipendenti
+
+Il congiuntivo si trova soprattutto nelle subordinate, ma può anche apparire in **frasi autonome** per esprimere un augurio o un'esortazione:
+
+- **Che tutto vada** bene!
+- **Viva** la musica!
+
+Una frase come **Magari fosse vero!** esprime un desiderio e usa il **congiuntivo imperfetto**, non il presente.
+
+Per **formare** i tempi (compresi presente e passato), leggere la lezione [Congiuntivo presente e passato: formazione e tempi](/teoria/congiuntivo-presente-e-passato).
+
+## 8. Ricorda
 
 1. **Pensare, credere, dubitare, sperare, volere** e molte espressioni di valutazione introducono spesso **che + congiuntivo**.
 2. **So che, sono sicuro che, è evidente che** in frasi affermative normalmente introducono l'**indicativo**.
 3. Alcuni verbi ammettono costruzioni alternative: *spero di riuscire*, *voglio riuscire*, *chiedo a Maria di aiutarmi*.
 4. Il congiuntivo non esprime soltanto fatti incerti: dipende anche dalla struttura grammaticale.
-5. Il tempo può cambiare: *penso che sia* / *penso che sia stato*.
+5. La forma verbale varia a seconda del tempo e del rapporto cronologico tra le azioni: vedi la lezione sulla formazione.
 
-### Continua con la seconda lezione
+### Continua il percorso
 
-Per capire **quando scegliere «che + congiuntivo» oppure «di + infinito»**, leggi [Che + congiuntivo o di + infinito](/teoria/congiuntivo-che-di-infinito).
+- Per **coniugare** i verbi regolari e irregolari, studiare i quattro tempi e il congiuntivo passato, leggi [Congiuntivo presente e passato: formazione e tempi](/teoria/congiuntivo-presente-e-passato).
+- Per scegliere **che + congiuntivo**, **di + infinito** o l'**infinito senza di**, leggi [Che + congiuntivo o di + infinito](/teoria/congiuntivo-che-di-infinito).
 
 ---
 

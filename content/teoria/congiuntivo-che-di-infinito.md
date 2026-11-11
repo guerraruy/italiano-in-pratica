@@ -119,46 +119,24 @@ Con *che + congiuntivo*, invece, il pronome precede di norma il verbo coniugato:
 - Spero **che tu ti abitui** presto.
 - Credo **che lei si ricordi** di noi.
 
-## 7. E se l'azione è già avvenuta?
+## 7. Se l'azione è già avvenuta: «che» oppure «di»?
 
-Se l'azione della subordinata è **precedente** alla principale, possiamo usare forme composte.
+Quando l'azione subordinata è **anteriore** a quella principale, la scelta della costruzione rimane importante. Confronta:
 
-### Congiuntivo passato
+| Soggetto diverso: «che + congiuntivo passato» | Stesso soggetto: «di + infinito passato» |
+|---|---|
+| Credo **che Maria abbia capito**. | Credo **di aver capito**. |
+| Sono felice **che Giulia sia arrivata**. | Sono felice **di essere arrivata**. (*Parla una donna.*) |
+| Temo **che Luca abbia perso** il treno. | Temo **di aver perso** il treno. |
 
-Si forma con **congiuntivo presente di avere o essere + participio passato**.
+Questa sezione serve a scegliere la **costruzione**, non a ripetere le tabelle dei tempi. Per la formazione di *abbia capito, sia arrivata* e delle altre forme composte, vedi [Congiuntivo presente e passato: formazione e tempi](/teoria/congiuntivo-presente-e-passato).
 
-- Penso **che lei abbia già finito** il lavoro.
-- Spero **che tu abbia ricevuto** il messaggio.
-- Sono felice **che Marco sia arrivato** in tempo.
+## 8. «Che» non significa sempre «congiuntivo»
 
-### Infinito passato
+- **So che** Luca **lavora** in centro. (Indicativo: conoscenza.)
+- **Penso che** Luca **lavori** in centro. (Congiuntivo: opinione.)
 
-Si forma con **avere o essere all'infinito + participio passato**.
-
-- Credo **di aver capito** la spiegazione.
-- Sono contenta **di aver concluso** il corso.
-- Penso **di essere arrivato** troppo presto. (*Forma maschile; «arrivata» se parla una donna.*)
-
-Confronta:
-
-- Credo **che Maria abbia capito**. (*Soggetto diverso.*)
-- Credo **di aver capito**. (*Stesso soggetto.*)
-
-## 8. Indicativo: quando non scegliere il congiuntivo
-
-Non tutte le frasi con **che** richiedono il congiuntivo. Le affermazioni di conoscenza o certezza usano normalmente l'**indicativo**:
-
-- **So che** Luca **lavora** in centro.
-- **Sono sicuro che** Giulia **ha** ragione.
-- **Dico che** il treno **parte** alle nove.
-- **È evidente che** il progetto **funziona**.
-
-Confronta:
-
-- **Penso che** Luca **lavori** in centro.
-- **Non sono sicuro che** Giulia **abbia** ragione.
-
-La scelta dipende dall'intenzione comunicativa e dalla costruzione, non semplicemente dalla presenza di *che*.
+Le categorie, le congiunzioni e gli altri usi sono spiegati in [Il congiuntivo: quando si usa](/teoria/congiuntivo-quando-si-usa).
 
 ## 9. Un metodo in tre domande
 
@@ -183,7 +161,7 @@ Esempi finali:
 - **Chiedere, raccomandare e permettere:** possono usare *di + infinito* anche quando la persona che compie l'azione non è il soggetto principale.
 - **Congiuntivo passato / infinito passato:** da usare quando l'azione è già avvenuta.
 
-Per ripassare prima i verbi e le espressioni, torna a [Il congiuntivo: quando si usa](/teoria/congiuntivo-quando-si-usa).
+Per ripassare **quando** si usa il congiuntivo, torna a [Il congiuntivo: quando si usa](/teoria/congiuntivo-quando-si-usa). Per studiare le **coniugazioni**, consulta [Congiuntivo presente e passato: formazione e tempi](/teoria/congiuntivo-presente-e-passato).
 
 Dopo aver studiato, apri nell'applicazione gli esercizi **«Congiuntivo — che o di + infinito»** tramite il collegamento **«Vai agli esercizi»** mostrato accanto alla lezione, se il gruppo è pubblicato.
 
