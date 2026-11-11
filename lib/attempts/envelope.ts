@@ -1,5 +1,6 @@
 import "server-only";
 import { createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
+import { deflateRawSync, inflateRawSync } from "node:zlib";
 import { z } from "zod";
 import type { PublicQuestion } from "@/lib/quiz/public-question";
 import type { AttemptFilters } from "./public-attempt";
@@ -59,7 +60,10 @@ export function issueAttempt(
       ...(question.type === "multiple-choice" ? { optionIds: question.options.map((option) => option.id) } : {}),
     })),
   });
-  const payload = Buffer.from(JSON.stringify(context)).toString("base64url");
+  // A 1,770-question pool otherwise exceeds the existing 64 KiB retry body.
+  // Keep old opaque v1 envelopes readable and compress only larger contexts.
+  const serialized = Buffer.from(JSON.stringify(context));
+  const payload = serialized.length > 32 * 1024 ? `z_${deflateRawSync(serialized).toString("base64url")}` : serialized.toString("base64url");
   return { context, envelope: `${payload}.${mac("iip-attempt-v1", payload).toString("base64url")}` };
 }
 
@@ -75,7 +79,13 @@ export function verifyAttempt(envelope: string, session: string | undefined, now
   const signature = Buffer.from(parts[1], "base64url");
   if (signature.toString("base64url") !== parts[1] || signature.length !== expected.length || !timingSafeEqual(expected, signature)) throw invalid();
   let context: AttemptContext;
-  try { context = envelopeSchema.parse(JSON.parse(Buffer.from(parts[0], "base64url").toString("utf8"))); }
+  try {
+    // Authenticate first. No unauthenticated compressed data is inflated.
+    const json = parts[0].startsWith("z_")
+      ? inflateRawSync(Buffer.from(parts[0].slice(2), "base64url"), { maxOutputLength: 2 * 1024 * 1024 })
+      : Buffer.from(parts[0], "base64url");
+    context = envelopeSchema.parse(JSON.parse(json.toString("utf8")));
+  }
   catch { throw invalid(); }
   if (context.createdAt > now || context.expiresAt <= now || context.expiresAt - context.createdAt !== ATTEMPT_LIFETIME_SECONDS
     || !timingSafeEqual(Buffer.from(context.sessionBinding, "hex"), Buffer.from(sessionBinding(session), "hex"))) throw invalid();

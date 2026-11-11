@@ -1,5 +1,6 @@
 import "server-only";
 
+import { subtopicIdentifier, subtopicOptions } from "@/lib/quiz/subtopics";
 import { Buffer } from "node:buffer";
 import { z } from "zod";
 import {
@@ -25,8 +26,10 @@ const text = z.string().refine((value) => value.trim().length > 0, "Inserisci un
 const identifier = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/, "Usa un identificatore con lettere ASCII, numeri, trattini o trattini bassi.");
 const slug = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Usa uno slug con lettere minuscole, numeri e trattini.");
 const filterText = text.refine((value) => value === value.trim(), "Rimuovi gli spazi iniziali e finali dal valore del filtro.");
+const comparableLabel = (label: string) => label.normalize("NFC").replace(/\s+/gu, " ").toLocaleLowerCase("it-IT");
 export const metadataSchemaV1 = z.strictObject({
   category: filterText.optional(),
+  subtopic: subtopicIdentifier.optional(),
   verb: filterText.optional(),
   tense: filterText.optional(),
   person: z.enum(CONJUGATION_PERSONS).optional(),
@@ -105,6 +108,7 @@ export function createQuizSchemaV1(maxQuestions: number = DEFAULT_IMPORT_LIMITS.
       key: z.enum(FILTER_KEYS),
       label: text,
       values: z.array(filterText).min(1, "Inserisci almeno un valore del filtro."),
+      labels: z.array(z.strictObject({ value: subtopicIdentifier, label: filterText })).optional(),
     })),
     questions: z.array(questionSchemaV1).min(1, "Inserisci almeno una domanda.").max(maxQuestions, `Il limite è di ${maxQuestions} domande per importazione.`),
   }).superRefine((quiz, ctx) => {
@@ -131,9 +135,23 @@ export function createQuizSchemaV1(maxQuestions: number = DEFAULT_IMPORT_LIMITS.
     quiz.filters.forEach((filter, filterIndex) => {
       if (keys.has(filter.key)) add(["filters", filterIndex, "key"], "Filtro duplicato.");
       keys.add(filter.key);
+      if (filter.labels !== undefined && filter.key !== "subtopic") add(["filters", filterIndex, "labels"], "Le etichette sono disponibili solo per i sottoargomenti.");
+      const labelled = new Set<string>();
+      const labels = new Set<string>();
+      filter.labels?.forEach((item, i) => {
+        if (labelled.has(item.value) || !filter.values.includes(item.value)) add(["filters", filterIndex, "labels", i, "value"], "Identificatore duplicato o assente dai valori del filtro.");
+        const label = comparableLabel(item.label);
+        if (labels.has(label)) add(["filters", filterIndex, "labels", i, "label"], "Etichetta ambigua: usa un nome distinto per ogni sottoargomento.");
+        labelled.add(item.value); labels.add(label);
+      });
+      if (filter.key === "subtopic") {
+        const effective = filter.values.map(value => filter.labels?.find(item => item.value === value)?.label ?? value.replaceAll("-", " "));
+        if (new Set(effective.map(comparableLabel)).size !== effective.length) add(["filters", filterIndex, "labels"], "Etichette dei sottoargomenti ambigue: usa nomi distinti.");
+      }
       const values = new Set<string>();
       filter.values.forEach((value, valueIndex) => {
         const path = ["filters", filterIndex, "values", valueIndex];
+        if (filter.key === "subtopic" && !subtopicIdentifier.safeParse(value).success) add(path, "Identificatore del sottoargomento non valido.");
         if (values.has(value)) add(path, "Valore del filtro duplicato.");
         values.add(value);
         if (filter.key === "person" && !CONJUGATION_PERSONS.some((person) => person === value)) add(path, "Persona della coniugazione non valida.");
@@ -141,9 +159,16 @@ export function createQuizSchemaV1(maxQuestions: number = DEFAULT_IMPORT_LIMITS.
       });
       quiz.questions.forEach((question, questionIndex) => {
         const value = question.metadata?.[filter.key];
+        if (filter.key === "subtopic" && value === undefined) return;
         if (value === undefined || !values.has(value)) add(["questions", questionIndex, "metadata", filter.key], "Specifica un valore presente nel filtro dichiarato.");
       });
     });
+    if (quiz.questions.some(question => question.metadata?.subtopic !== undefined)) {
+      const options = subtopicOptions(quiz.questions.map(question => question.metadata ?? {}), quiz.filters);
+      if (new Set(options.map(option => comparableLabel(option.label))).size !== options.length) {
+        add(["filters"], "Etichette dei sottoargomenti ambigue: usa nomi distinti anche da Senza sottoargomento.");
+      }
+    }
   });
 }
 
@@ -236,6 +261,7 @@ export function splitQuestionData(question: ImportedQuestion): { publicQuestion:
     id: question.id,
     prompt: question.prompt,
     ...(metadata ? { metadata: {
+      ...(metadata.subtopic !== undefined ? { subtopic: metadata.subtopic } : {}),
       ...(metadata.category !== undefined ? { category: metadata.category } : {}),
       ...(metadata.verb !== undefined ? { verb: metadata.verb } : {}),
       ...(metadata.tense !== undefined ? { tense: metadata.tense } : {}),

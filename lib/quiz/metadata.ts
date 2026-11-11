@@ -31,10 +31,11 @@ export const PRONOUN_VARIANTS = { ...LEGACY_PRONOUN_VARIANTS, loro: "loro" } as 
 
 export type QuestionMetadata = {
   category?: string;
+  subtopic?: string;
   verb?: string;
   tense?: string;
   person?: (typeof CONJUGATION_PERSONS)[number];
   pronounVariant?: keyof typeof PRONOUN_VARIANTS;
 };
 
-export const FILTER_KEYS = ["category", "verb", "tense", "person", "pronounVariant"] as const;
+export const FILTER_KEYS = ["category", "verb", "tense", "person", "pronounVariant", "subtopic"] as const;

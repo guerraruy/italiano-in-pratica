@@ -1,3 +1,4 @@
+import { subtopicValue } from "./subtopics";
 import { sampleCombinationCounts, type AttemptSize } from "./attempt-size";
 import { conjugationParadigm } from "./conjugation-paradigm";
 import { FILTER_KEYS, PRONOUN_CATEGORIES, LEGACY_PRONOUN_VARIANTS, type QuestionMetadata } from "./metadata";
@@ -16,7 +17,7 @@ export type ShuffleSettings = { shuffleQuestions: boolean; shuffleOptions: boole
 export function filterQuestions(questions: readonly PublicQuestion[], filters: QuestionFilters = {}): PublicQuestion[] {
   return questions.filter((question) => FILTER_KEYS.every((key) => {
     const values: readonly string[] | undefined = filters[key];
-    const value = question.metadata?.[key];
+    const value = key === "subtopic" ? subtopicValue(question.metadata) : question.metadata?.[key];
     return values === undefined || (value !== undefined && values.includes(value));
   }));
 }
@@ -54,9 +55,13 @@ export function selectQuestions(
   for (const key of Object.keys(filters)) {
     if (!FILTER_KEYS.some((allowed) => allowed === key)) throw new Error("Filtro non supportato.");
   }
+  if (filters.subtopic !== undefined && (!questions.some(q => q.metadata?.subtopic !== undefined)
+    || questions.some(q => q.metadata?.verb !== undefined || (q.metadata?.category && Object.hasOwn(PRONOUN_CATEGORIES, q.metadata.category))))) {
+    throw new Error("I sottoargomenti non sono disponibili per questa raccolta.");
+  }
   for (const key of FILTER_KEYS) {
     const values = filters[key];
-    if (values?.some((value) => !questions.some((question) => question.metadata?.[key] === value))) {
+    if (values?.some((value) => !questions.some((question) => (key === "subtopic" ? subtopicValue(question.metadata) : question.metadata?.[key]) === value))) {
       throw new Error("Il filtro contiene un valore non disponibile nella raccolta.");
     }
   }

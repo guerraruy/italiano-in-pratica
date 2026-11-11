@@ -7,6 +7,17 @@ export const practiceIt = {
     fallback: "La durata scelta non è disponibile con i nuovi filtri. È stata selezionata una durata disponibile (24, poi 12, altrimenti tutte).",
     expected: (count: number) => count === 1 ? "1 domanda prevista" : `${count} domande previste`,
   },
+  subtopics: {
+    title: "Seleziona i sottoargomenti", searchLabel: "Cerca un sottoargomento", search: "Cerca un sottoargomento...",
+    clear: "Cancella ricerca", clearButton: "Cancella", selectedOnly: "Solo selezionati", list: "Sottoargomenti disponibili",
+    bulkHelp: "Seleziona tutti e Deseleziona tutti agiscono sull’intero elenco, anche durante la ricerca.",
+    cancel: "Chiudi senza confermare", cancelButton: "Annulla",
+    confirm: (count: number) => `Conferma selezione (${count})`,
+    results: (count: number) => `${count} sottoargomenti mostrati`,
+    noResults: "Nessun sottoargomento trovato. Prova un’altra ricerca.",
+    noSelectedResults: "Nessun sottoargomento selezionato corrisponde alla ricerca.",
+    empty: "Seleziona almeno un sottoargomento per iniziare il test.",
+  },
   verbs: {
     title: "Seleziona i verbi", searchLabel: "Cerca un verbo", search: "Cerca un verbo...",
     clear: "Cancella ricerca", clearButton: "Cancella", selectedOnly: "Solo selezionati", list: "Verbi disponibili",
@@ -21,7 +32,8 @@ export const practiceIt = {
   pronounTypes: "Tipi di pronomi", selectAll: "Seleziona tutti", deselectAll: "Deseleziona tutti",
   incompleteConjugation: "Una o più combinazioni di verbo e tempo non sono complete. Cambia verbo o tempo, oppure scegli un altro gruppo.",
   noConjugation: "Seleziona almeno un verbo e un tempo verbale per iniziare il test.",
-  selected: (key: string, count: number, total: number) => key === "verb"
+  selected: (key: string, count: number, total: number) => key === "subtopic"
+    ? `${count} ${count === 1 ? "sottoargomento selezionato" : "sottoargomenti selezionati"} su ${total}` : key === "verb"
     ? `${count} ${count === 1 ? "verbo selezionato" : "verbi selezionati"} su ${total}`
     : `${count} ${count === 1 ? "tempo selezionato" : "tempi selezionati"} su ${total}`,
   instructionsConjugation: "Scegli i verbi e i tempi che vuoi esercitare.",

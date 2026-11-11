@@ -1,4 +1,5 @@
 import "server-only";
+import { subtopicIdentifier, UNSUBDIVIDED } from "@/lib/quiz/subtopics";
 import { z } from "zod";
 import { CONJUGATION_PERSONS, PRONOUN_VARIANTS } from "@/lib/quiz/metadata";
 import { EXERCISE_FAMILIES } from "@/lib/quiz/exercise-family";
@@ -10,6 +11,7 @@ const values = <T extends z.ZodType>(schema: T) => z.array(schema).refine((items
 export const selectionFiltersSchema = z.strictObject({
   family: z.array(z.enum(EXERCISE_FAMILIES)).length(1).optional(),
   category: values(value).optional(),
+  subtopic: values(z.union([subtopicIdentifier, z.literal(UNSUBDIVIDED)])).optional(),
   verb: values(value).optional(),
   tense: values(value).optional(),
   person: values(z.enum(CONJUGATION_PERSONS)).optional(),

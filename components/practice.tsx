@@ -40,7 +40,7 @@ export function Practice({ editionId, subject, categoryHref = "/", children }: {
   const emptySelection = subject?.controls.some((control) => control.multiple && (selection[control.key] as string[]).length === 0);
   const invalidSelection = subject?.id === "conjugation" ? t.incompleteConjugation : t.selection;
   const selectionError = !subject ? t.subjectUnavailable : configuration ? ""
-    : emptySelection ? (subject.id === "conjugation" ? t.noConjugation : t.noTypes) : invalidSelection;
+    : emptySelection ? (subject.id === "conjugation" ? t.noConjugation : subject.controls.some(c => c.key === "subtopic") ? t.subtopics.empty : t.noTypes) : invalidSelection;
 
   function applySelection(next: PracticeSelection) {
     const sizes = availableAttemptSizes(practiceConfiguration(subject, next)?.combinationSizes ?? []);
@@ -138,7 +138,7 @@ export function Practice({ editionId, subject, categoryHref = "/", children }: {
       <fieldset disabled={busy} className="grid min-w-0 gap-4 sm:grid-cols-2">
         <legend className="sr-only">{t.configure}</legend>
         {subject?.controls.map((control) => <div key={control.key} className={subject.id === "conjugation" ? "min-w-0" : "min-w-0 sm:col-span-2"}>
-          {subject.id === "conjugation" && control.key === "verb" && control.multiple ? <VerbMultiSelector control={control} values={selection[control.key] as string[]}
+          {(control.key === "subtopic" || (subject.id === "conjugation" && control.key === "verb")) && control.multiple ? <VerbMultiSelector control={control} values={selection[control.key] as string[]}
             onChange={(values) => { applySelection({ ...selection, [control.key]: values }); }} /> : control.multiple ? <MultiSelectFilter control={control} values={selection[control.key] as string[]}
             compact={subject.id === "conjugation"} onChange={(values) => { applySelection({ ...selection, [control.key]: values }); }} />
             : control.options.length === 1 ? <p><span className="font-semibold">{control.label}: </span>{control.options[0].label}</p> : <><label htmlFor={`filter-${control.key}`} className="block font-semibold">{control.label}</label>

@@ -1,3 +1,4 @@
+import { importReport } from "@/lib/admin/subtopic-import";
 import { AdminIncrementalAudit } from "@/components/admin-incremental-audit";
 import { revisionsIt } from "@/lib/strings/revisions-it";
 import { AdminPublication } from "@/components/admin-publication";
@@ -32,6 +33,9 @@ export default async function PreviewPage({ params }: { params: Promise<{ id: st
     <Link href={`/admin/versioni/${preview.editionId}/revisioni`} className="action-secondary">{revisionsIt.title}</Link>
     {preview.audit.sourceRevisionId && <Link href={`/admin/revisioni/${preview.audit.sourceRevisionId}`} className="action-secondary">{revisionsIt.source}</Link>}
     <p>{t.draft} {preview.revisionNumber} · {t.questions}: {data.questions.length}</p>
+    {data.questions.some(q => q.metadata?.subtopic !== undefined) && <section aria-label="Sottoargomenti" className="rounded-xl border border-stone-300 p-4">
+      <h3 className="font-semibold">Sottoargomenti</h3><ul>{importReport(data, false).subtopics.map(item => <li key={item.value}>{item.label}: {item.count} domande</li>)}</ul>
+    </section>}
     {warnings.length ? <section className="space-y-3 rounded-xl border border-amber-700 p-4" aria-label={t.warning}>
       <h3 className="font-bold">{t.warning}</h3><ul>{warnings.map((issue, i) => <li key={i}><code>{issue.path}</code>: {issue.message}</li>)}</ul>
     </section> : <p>{t.ready}</p>}

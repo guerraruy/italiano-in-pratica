@@ -17,7 +17,7 @@ export async function getPracticeSetup(slug: string, number: number) {
   if (editionError) throw fail();
   if (!edition) return null;
   const { data: revision, error: revisionError } = await client.from("published_revisions")
-    .select("settings").eq("id", edition.active_revision_id).maybeSingle();
+    .select("settings,filters").eq("id", edition.active_revision_id).maybeSingle();
   if (revisionError || !revision) throw fail();
   const metadata: QuestionMetadata[] = [];
   for (let offset = 0; ; offset += 1000) {
@@ -28,6 +28,6 @@ export async function getPracticeSetup(slug: string, number: number) {
     if (data.length < 1000) break;
   }
   if (metadata.some((item) => primaryCategory(item) !== quiz.primary_category)) throw fail();
-  const { subjects } = getPracticeFilters(metadata, revision.settings);
+  const { subjects } = getPracticeFilters(metadata, revision.settings, revision.filters);
   return { editionId: edition.id as string, subject: subjects.length === 1 ? subjects[0] : null };
 }

@@ -1,4 +1,5 @@
 import "server-only";
+import { subtopicOptions } from "@/lib/quiz/subtopics";
 import type { AttemptFilters, PracticeSubject, PracticeControl } from "@/lib/attempts/public-attempt";
 import { exerciseFamily } from "@/lib/quiz/exercise-family";
 import { PRONOUN_SUBJECTS, type QuestionMetadata } from "@/lib/quiz/metadata";
@@ -8,7 +9,7 @@ import { selectAttemptQuestions } from "@/lib/attempts/selection";
 import { practiceIt as t } from "@/lib/strings/practice-it";
 
 /** Counts and valid configurations only; never serialize the question pool. */
-export function getPracticeFilters(metadata: QuestionMetadata[], settings: ShuffleSettings = { shuffleQuestions: false, shuffleOptions: false }): { subjects: PracticeSubject[] } {
+export function getPracticeFilters(metadata: QuestionMetadata[], settings: ShuffleSettings = { shuffleQuestions: false, shuffleOptions: false }, filters: Parameters<typeof subtopicOptions>[1] = []): { subjects: PracticeSubject[] } {
   const questions = metadata.map((item, index) => ({ id: String(index), type: "text-input" as const, prompt: "", metadata: item }));
   const subjects: PracticeSubject[] = [];
   const groups = new Map<string, { family: ReturnType<typeof exerciseFamily>; category?: string; metadata: QuestionMetadata[] }>();
@@ -27,6 +28,9 @@ export function getPracticeFilters(metadata: QuestionMetadata[], settings: Shuff
     const categories = Object.keys(PRONOUN_SUBJECTS).filter((category) => group.metadata.some((item) => item.category === category));
     if (group.family === "pronouns") controls.push({ key: "category", label: t.pronounTypes, multiple: true,
       options: categories.map((value) => ({ value, label: categoryLabel(value) })) });
+    if (group.family === "grammar" && group.metadata.some(item => item.subtopic !== undefined)) controls.push({
+      key: "subtopic", label: "Sottoargomenti", multiple: true, options: subtopicOptions(group.metadata, filters),
+    });
     let combinations: Record<string, string>[] = [{}];
     if (group.family === "conjugation") {
       // Disjoint complete pairs: the browser adds counts, never candidate questions.
@@ -44,6 +48,7 @@ export function getPracticeFilters(metadata: QuestionMetadata[], settings: Shuff
       } else if (group.family === "pronouns") {
         filters.category = [values.category];
       } else if (group.category) filters.category = [group.category];
+      if (values.subtopic !== undefined) filters.subtopic = [values.subtopic];
       try {
         const selected = selectAttemptQuestions(questions, filters, { ...settings, shuffleQuestions: false, shuffleOptions: false }, { random: () => 0 });
         selections.push({ values, filters, count: selected.length });

@@ -38,3 +38,6 @@ supabase/.branches/
 # Logs and OS metadata
 *.log
 .DS_Store
+
+# Owner-provided read-only import-validation files; never commit educational payloads.
+/tmp/import-validation/

@@ -4,7 +4,7 @@ import { guardAbuse } from "@/lib/abuse/limits";
 import { NextRequest, NextResponse } from "next/server";
 import { AuthorizationError, requireAdmin } from "@/lib/auth/authorization";
 import { authError, authHeaders, validAuthOrigin } from "@/lib/auth/http";
-import { ImportError, saveImport } from "@/lib/admin/import";
+import { ImportError, saveImport, previewImport } from "@/lib/admin/import";
 import { DEFAULT_IMPORT_LIMITS } from "@/lib/validation/import-schema";
 import { adminIt } from "@/lib/strings/admin-it";
 import { importIt as t } from "@/lib/strings/import-it";
@@ -32,8 +32,11 @@ export async function POST(request: NextRequest) {
     let raw: string;
     try { raw = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(Buffer.concat(chunks)); }
     catch { throw new ImportError(t.invalid); }
-    const result = await saveImport(raw, request.headers.get("x-import-action"), request.headers.get("x-import-source"));
-    return NextResponse.json(result, { status: result.success ? 201 : 422, headers: authHeaders });
+    const conversion = request.headers.has("x-import-category") ? { destination: request.headers.get("x-import-category")!, confirmed: request.headers.get("x-import-convert") === "confirmed" } : undefined;
+    const result = request.headers.get("x-import-preview") === "true"
+      ? await previewImport(raw, request.headers.get("x-import-action"), request.headers.get("x-import-source"), conversion)
+      : await saveImport(raw, request.headers.get("x-import-action"), request.headers.get("x-import-source"), { conversion, token: request.headers.get("x-import-preview-token") });
+    return NextResponse.json(result, { status: result.success ? ("preview" in result ? 200 : 201) : 422, headers: authHeaders });
   } catch (error) {
     if (error instanceof RequestInputError) return inputErrorResponse(error);
     if (error instanceof AuthorizationError) return authError(error.status === 401 ? adminIt.expired : error.status === 403 ? adminIt.denied : adminIt.unavailable, error.status);

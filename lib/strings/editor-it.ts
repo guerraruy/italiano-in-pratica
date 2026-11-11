@@ -9,6 +9,7 @@ export const editorIt = {
   addChoice: "Aggiungi domanda a scelta multipla", addText: "Aggiungi domanda a risposta scritta", remove: "Rimuovi domanda",
   question: "Domanda", identifier: "Identificatore", choice: "Scelta multipla", text: "Risposta scritta",
   filters: "Filtri", filter: "Filtro", label: "Etichetta", values: "Valori (uno per riga)", addFilter: "Aggiungi filtro", removeFilter: "Rimuovi filtro",
+  subtopic: "Sottoargomento",
   category: "Categoria", verb: "Verbo", tense: "Tempo verbale", person: "Persona", pronounVariant: "Variante del pronome", none: "Non specificato",
   conflict: "La bozza è stata modificata o non è più modificabile. Apri di nuovo l’anteprima per caricare il contenuto aggiornato. Le modifiche in questo modulo non sono state salvate.",
   identity: "Mantieni il test, il gruppo e la categoria originali della bozza.",

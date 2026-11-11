@@ -22,6 +22,11 @@ export function mergeIncremental(base: QuizImportV1, raw: string) {
     if (existing) {
       if (existing.label !== filter.label) errors.push({ path: `filters[${input.data.filters.indexOf(filter)}].label`, message: t.filters });
       existing.values = [...new Set([...existing.values, ...filter.values])];
+      for (const item of filter.labels ?? []) {
+        const previous = existing.labels?.find(label => label.value === item.value);
+        if (previous && previous.label !== item.label) errors.push({ path: `filters[${input.data.filters.indexOf(filter)}].labels`, message: "Etichette dei sottoargomenti in conflitto." });
+        else if (!previous) { existing.labels ??= []; existing.labels.push(structuredClone(item)); }
+      }
     } else filters.push(structuredClone(filter));
   }
   const questions = [...base.questions, ...input.data.questions];

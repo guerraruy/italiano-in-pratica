@@ -8,6 +8,7 @@ import { practiceIt as t } from "@/lib/strings/practice-it";
 export function VerbMultiSelector({ control, values, onChange }: {
   control: PracticeControl; values: string[]; onChange: (values: string[]) => void;
 }) {
+  const copy = control.key === "subtopic" ? t.subtopics : t.verbs;
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -26,7 +27,7 @@ export function VerbMultiSelector({ control, values, onChange }: {
   const needle = query.trim().toLocaleLowerCase("it-IT");
   const results = options.filter(option => (!selectedOnly || selected.has(option.value))
     && option.label.toLocaleLowerCase("it-IT").includes(needle));
-  const summary = t.selected("verb", applied.length, options.length);
+  const summary = t.selected(control.key, applied.length, options.length);
 
   useEffect(() => {
     if (!open) return;
@@ -75,25 +76,25 @@ export function VerbMultiSelector({ control, values, onChange }: {
       <div className="verb-selector-content">
       <div className="min-h-0 p-4 pb-2">
         <div className="flex items-center justify-between gap-2">
-          <h2 id={`${id}-title`} className="text-xl font-semibold text-primary-ink">{t.verbs.title}</h2>
-          <button type="button" className="action-secondary shrink-0 px-3" aria-label={t.verbs.cancel} onClick={close}>×</button>
+          <h2 id={`${id}-title`} className="text-xl font-semibold text-primary-ink">{copy.title}</h2>
+          <button type="button" className="action-secondary shrink-0 px-3" aria-label={copy.cancel} onClick={close}>×</button>
         </div>
-        <label htmlFor={`${id}-search`} className="mt-3 block font-semibold">{t.verbs.searchLabel}</label>
+        <label htmlFor={`${id}-search`} className="mt-3 block font-semibold">{copy.searchLabel}</label>
         <div className="mt-1 flex gap-2">
-          <input ref={search} id={`${id}-search`} type="search" placeholder={t.verbs.search} value={query}
+          <input ref={search} id={`${id}-search`} type="search" placeholder={copy.search} value={query}
             className="min-h-11 w-full min-w-0 rounded-lg border border-stone-500 px-3" autoComplete="off"
             onChange={event => setQuery(event.target.value)} />
-          <button type="button" className="action-secondary shrink-0 px-3" aria-label={t.verbs.clear} disabled={!query} onClick={() => { setQuery(""); search.current?.focus(); }}>{t.verbs.clearButton}</button>
+          <button type="button" className="action-secondary shrink-0 px-3" aria-label={copy.clear} disabled={!query} onClick={() => { setQuery(""); search.current?.focus(); }}>{copy.clearButton}</button>
         </div>
-        <p id={`${id}-help`} className="mt-2 text-sm text-stone-600">{t.verbs.bulkHelp}</p>
+        <p id={`${id}-help`} className="mt-2 text-sm text-stone-600">{copy.bulkHelp}</p>
         <div className="mt-2 flex flex-wrap gap-2">
           <button type="button" className="action-secondary px-3 py-2" onClick={() => setDraft(options.map(option => option.value))}>{t.selectAll}</button>
           <button type="button" className="action-secondary px-3 py-2" onClick={() => setDraft([])}>{t.deselectAll}</button>
-          <button ref={selectedView} type="button" className="action-secondary px-3 py-2 aria-pressed:border-primary aria-pressed:bg-primary-soft" aria-pressed={selectedOnly} onClick={() => setSelectedOnly(!selectedOnly)}>{t.verbs.selectedOnly}</button>
+          <button ref={selectedView} type="button" className="action-secondary px-3 py-2 aria-pressed:border-primary aria-pressed:bg-primary-soft" aria-pressed={selectedOnly} onClick={() => setSelectedOnly(!selectedOnly)}>{copy.selectedOnly}</button>
         </div>
-        <p role="status" aria-atomic="true" className="mt-2 text-sm font-medium">{t.selected("verb", selected.size, options.length)} · {t.verbs.results(results.length)}</p>
+        <p role="status" aria-atomic="true" className="mt-2 text-sm font-medium">{t.selected(control.key, selected.size, options.length)} · {copy.results(results.length)}</p>
       </div>
-      <div className="min-h-0 overflow-y-auto overscroll-contain px-4 py-2" role="group" aria-label={t.verbs.list}>
+      <div className="min-h-0 overflow-y-auto overscroll-contain px-4 py-2" role="group" aria-label={copy.list}>
         {results.length ? results.map(({ value, label }) => <label key={value} className="mb-2 flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border border-stone-500 p-3 has-checked:border-primary has-checked:bg-primary-soft">
           <input type="checkbox" className="h-5 w-5 shrink-0 accent-primary" checked={selected.has(value)}
             onChange={event => {
@@ -102,16 +103,16 @@ export function VerbMultiSelector({ control, values, onChange }: {
               if (selectedOnly && !event.target.checked) selectedView.current?.focus();
             }} />
           <span className="min-w-0 break-words">{label}</span>
-        </label>) : <p className="py-4 text-stone-600">{selectedOnly ? t.verbs.noSelectedResults : t.verbs.noResults}</p>}
+        </label>) : <p className="py-4 text-stone-600">{selectedOnly ? copy.noSelectedResults : copy.noResults}</p>}
       </div>
       </div>
       <div className="verb-selector-footer border-t border-stone-200 p-4">
-        {selected.size === 0 && <p className="mb-2 text-sm text-red-800">{t.verbs.empty}</p>}
+        {selected.size === 0 && <p className="mb-2 text-sm text-red-800">{copy.empty}</p>}
         <div className="flex flex-col gap-2 sm:flex-row">
-          <button type="button" className="action-secondary flex-1" onClick={close}>{t.verbs.cancelButton}</button>
+          <button type="button" className="action-secondary flex-1" onClick={close}>{copy.cancelButton}</button>
           <button type="button" className="action-primary grow" onClick={() => {
             onChange(control.options.filter(option => selected.has(option.value)).map(option => option.value)); close();
-          }}>{t.verbs.confirm(selected.size)}</button>
+          }}>{copy.confirm(selected.size)}</button>
         </div>
       </div>
     </dialog>
