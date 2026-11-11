@@ -5,6 +5,7 @@ import type { ExerciseFamily } from "@/lib/quiz/exercise-family";
 export type AttemptFilters = { [Key in keyof QuestionMetadata]?: NonNullable<QuestionMetadata[Key]>[] } & { family?: ExerciseFamily[] };
 export type PracticeControl = { key: string; label: string; multiple?: boolean; options: { value: string; label: string }[] };
 export type PracticeSubject = {
+  independentSize?: boolean;
   id: string; label: string; controls: PracticeControl[];
   selections: { values: Record<string, string>; filters: AttemptFilters; count: number }[];
 };

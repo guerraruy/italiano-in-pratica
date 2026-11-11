@@ -9,6 +9,7 @@ import { attemptSizeSchema, selectionFiltersSchema } from "./validation";
 import { AttemptError, attemptMessages } from "./errors";
 
 export const ATTEMPT_LIFETIME_SECONDS = 2 * 60 * 60;
+const MAX_CONTEXT_BYTES = 2 * 1024 * 1024;
 export const SESSION_COOKIE = process.env.NODE_ENV === "production" ? "__Host-iip-session" : "iip-session";
 export const SESSION_COOKIE_OPTIONS = {
   httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "strict" as const, path: "/",
@@ -63,6 +64,9 @@ export function issueAttempt(
   // A 1,770-question pool otherwise exceeds the existing 64 KiB retry body.
   // Keep old opaque v1 envelopes readable and compress only larger contexts.
   const serialized = Buffer.from(JSON.stringify(context));
+  // Compression can hide an oversized context behind a small retry request.
+  // Never issue an envelope that the bounded verifier cannot read.
+  if (serialized.length > MAX_CONTEXT_BYTES) throw new AttemptError(attemptMessages.invalid, 413);
   const payload = serialized.length > 32 * 1024 ? `z_${deflateRawSync(serialized).toString("base64url")}` : serialized.toString("base64url");
   return { context, envelope: `${payload}.${mac("iip-attempt-v1", payload).toString("base64url")}` };
 }
@@ -82,7 +86,7 @@ export function verifyAttempt(envelope: string, session: string | undefined, now
   try {
     // Authenticate first. No unauthenticated compressed data is inflated.
     const json = parts[0].startsWith("z_")
-      ? inflateRawSync(Buffer.from(parts[0].slice(2), "base64url"), { maxOutputLength: 2 * 1024 * 1024 })
+      ? inflateRawSync(Buffer.from(parts[0].slice(2), "base64url"), { maxOutputLength: MAX_CONTEXT_BYTES })
       : Buffer.from(parts[0], "base64url");
     context = envelopeSchema.parse(JSON.parse(json.toString("utf8")));
   }

@@ -59,6 +59,11 @@ export async function startAttempt(client: Awaited<ReturnType<typeof createClien
   catch { throw new AttemptError(attemptMessages.selection); }
   if (expectedCount !== undefined && selected.length !== expectedCount) throw new AttemptError(attemptMessages.selection);
   const { envelope, context } = issueAttempt(edition.id, revision.id, filters, selected, session, undefined, learnerId, attemptSize);
+  // A large All selection must still fit the established start/retry cap.
+  // Refuse explicitly rather than silently shrinking the learner’s selection.
+  if (Buffer.byteLength(JSON.stringify({ editionId, filters, previousEnvelope: envelope, attemptSize, expectedCount: selected.length })) > 64 * 1024) {
+    throw new AttemptError(attemptMessages.invalid, 413);
+  }
   return {
     ...(attemptSize !== undefined ? { attemptSize } : {}),
     envelope, attemptId: context.attemptId,

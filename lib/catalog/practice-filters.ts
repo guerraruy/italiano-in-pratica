@@ -1,4 +1,5 @@
 import "server-only";
+import { supportsIndependentSize } from "@/lib/quiz/independent-size";
 import { subtopicOptions } from "@/lib/quiz/subtopics";
 import type { AttemptFilters, PracticeSubject, PracticeControl } from "@/lib/attempts/public-attempt";
 import { exerciseFamily } from "@/lib/quiz/exercise-family";
@@ -54,7 +55,7 @@ export function getPracticeFilters(metadata: QuestionMetadata[], settings: Shuff
         selections.push({ values, filters, count: selected.length });
       } catch { /* Missing/partial groups are not offered as valid starts. */ }
     }
-    subjects.push({ id, label: group.family === "grammar" ? categoryLabel(group.category!) : t.families[group.family], controls, selections });
+    subjects.push({ independentSize: supportsIndependentSize(group.metadata, settings.questionSelection), id, label: group.family === "grammar" ? categoryLabel(group.category!) : t.families[group.family], controls, selections });
   }
   return { subjects };
 }

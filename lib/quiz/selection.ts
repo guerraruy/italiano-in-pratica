@@ -1,3 +1,5 @@
+import { supportsIndependentSize } from "./independent-size";
+import { ATTEMPT_SIZES } from "./attempt-size";
 import { subtopicValue } from "./subtopics";
 import { sampleCombinationCounts, type AttemptSize } from "./attempt-size";
 import { conjugationParadigm } from "./conjugation-paradigm";
@@ -50,6 +52,8 @@ export function selectQuestions(
     attemptSize?: AttemptSize;
   } = {},
 ): PublicQuestion[] {
+  if (!ATTEMPT_SIZES.includes(attemptSize)) throw new Error("Numero di domande non valido.");
+  const independent = supportsIndependentSize(questions.map(q => q.metadata), settings.questionSelection);
   const policy = settings.questionSelection ?? "one-per-slot";
   if (policy !== "one-per-slot" && policy !== "all-questions") throw new Error("Selezione delle domande non supportata.");
   for (const key of Object.keys(filters)) {
@@ -120,7 +124,12 @@ export function selectQuestions(
   for (const group of pronouns.values()) sampleSlots(group, "pronounVariant", Object.keys(LEGACY_PRONOUN_VARIANTS));
 
   let bounded = selected;
-  if (attemptSize !== "all") {
+  if (attemptSize !== "all" && independent) {
+    // Fisher–Yates then take k is uniform without replacement. If question
+    // shuffling is disabled, retain source order within the randomly chosen set.
+    const ids = new Set(shuffle(selected, random).slice(0, attemptSize).map(q => q.id));
+    bounded = selected.filter(q => ids.has(q.id));
+  } else if (attemptSize !== "all") {
     // Validate the entire filtered coverage above before narrowing. No incomplete
     // or wholly absent pair may disappear behind a shorter requested size.
     if (conjugations.size === 0 || pronouns.size > 0 || selected.some(q => !q.metadata?.verb || !q.metadata.tense)) {

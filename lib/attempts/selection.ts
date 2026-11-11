@@ -1,4 +1,5 @@
 import "server-only";
+import { supportsIndependentSize } from "@/lib/quiz/independent-size";
 import { exerciseFamily } from "@/lib/quiz/exercise-family";
 import { selectQuestions } from "@/lib/quiz/selection";
 import type { AttemptFilters } from "./public-attempt";
@@ -9,8 +10,10 @@ export function selectAttemptQuestions(
   settings: Parameters<typeof selectQuestions>[2], options?: Parameters<typeof selectQuestions>[3],
 ) {
   const { family, ...metadataFilters } = filters;
-  if (options?.attemptSize !== undefined && ((family && family[0] !== "conjugation")
-    || questions.some(q => exerciseFamily(q.metadata) !== "conjugation"))) throw new Error("La durata è disponibile solo per le coniugazioni.");
+  if (options?.attemptSize !== undefined && !supportsIndependentSize(questions.map(q => q.metadata), settings.questionSelection)
+    && ((family && family[0] !== "conjugation") || questions.some(q => exerciseFamily(q.metadata) !== "conjugation"))) {
+    throw new Error("Il numero di domande non è configurabile per questa raccolta.");
+  }
   if (metadataFilters.subtopic !== undefined && questions.some(q => exerciseFamily(q.metadata) !== "grammar")) throw new Error("I sottoargomenti sono disponibili solo per gli esercizi generali.");
   if (!family) return selectQuestions(questions, metadataFilters, settings, options);
   const kind = family[0];
