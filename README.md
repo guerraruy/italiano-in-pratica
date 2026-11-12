@@ -423,6 +423,19 @@ Practice focuses the text field after initial start, Next/Previous, Enter, revie
 Focused tests: `npm run test:unit -- quiz-interface question-prompt question-controls abandon-attempt results practice-filters`. The canonical full gate remains `npm run test:local`, with integration and browser suites on its separate synthetic project. `quiz-interface.spec.ts` captures 360/390/768/1280/1536px and reduced-motion views, including shorter mobile viewports as a keyboard-occlusion approximation. Physical mobile virtual keyboards/Safari and full assistive-technology verification remain separate manual limits.
 
 
+## Leggibilità delle domande (S-UI-01)
+
+Il campo `prompt` resta testo semplice nel JSON v1. Puoi aggiungere una nota finale con il separatore esatto `\nNota: ` (nel JSON `\n` rappresenta un ritorno a capo):
+
+```text
+Il responsabile telefonerà ___ sei mesi.
+Nota: Il momento è nel futuro rispetto a ora.
+```
+
+Durante il test e nelle anteprime riservate all’amministratore, la frase principale mantiene il carattere ampio; la nota appare sotto, separata da spazio, in carattere più piccolo e colore discreto leggibile. Le righe interne di frase e nota restano visibili, comprese le trasformazioni CI/NE con freccia. Solo l’ultimo separatore esatto con frase e nota non vuote viene interpretato: `Nota:` in una frase, `Indizio:`, marcatori diversi e note vuote restano integralmente nel testo. Nessun prefisso educativo viene eliminato da questa convenzione; le precedenti presentazioni specifiche per pronomi/coniugazioni restano disponibili. La legenda **Scegli una sola risposta.** resta accessibile agli screen reader, senza occupare spazio visibile sopra i radio.
+
+Le correzioni e la cronologia mantengono il prompt originale completo. Nessuna modifica a domande archiviate, risposte, valutazione, schema JSON, database o configurazione firmata. Test mirati: `npm run test:unit -- prompt-presentation question-prompt`, `npm run test:local -- integration prompt-presentation` e `npm run test:local -- e2e prompt-presentation`. Le fixture dei test completi sono sintetiche e isolate. Alla revisione finale il file del proprietario è stato trovato in sola lettura con estensione doppia, `tmp/import-validation/preposizioni_1770_ENUNCIATI_ESSENZIALI_NOTE_SEPARATE_NUOVA_BOZZA.json.json`: contiene 1.770 domande (1.097 a scelta multipla e 673 scritte), 460 note e 22 categorie precedenti. Il parser diretto rifiuta correttamente le categorie multiple; la funzione esistente di conversione in sottoargomenti, eseguita solo in memoria con destinazione `preposizioni`, supera la validazione di pubblicazione senza avvisi e conserva tutti i campi educativi. Tutti i prompt si ricompongono esattamente dopo la separazione, comprese le trasformazioni CI/NE. Il file non è stato rinominato, modificato, importato o pubblicato. Un eventuale import futuro richiede il normale flusso esplicito **Converti categorie precedenti in sottoargomenti**, con revisione e autorizzazione separate.
+
 ## PM3-07 — Multi-Select Conjugation Filters and UI Refinements
 
 Conjugation preparation uses the existing multi-value filter model with compact native disclosures and checkboxes. All available verbs/tenses begin selected; each control announces its selected count and provides **Seleziona tutti / Deseleziona tutti**. Expanded options scroll within a bounded list. Values come from the group's published question metadata, never a hardcoded curriculum. The descriptive public group name remains the heading; the category is smaller context. Configured names are preserved verbatim, with the existing family/group-number fallback only for unnamed generic legacy titles. No group is renamed.

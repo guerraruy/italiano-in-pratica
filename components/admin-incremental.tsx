@@ -93,7 +93,7 @@ export function AdminIncremental({ id }: { id: string }) {
       <button type="button" className="action-primary" disabled={pending} onClick={() => void submit("confirm")}>{t.confirm}</button>
       <button type="button" className="action-secondary" disabled={pending} onClick={reset}>{t.cancel}</button>
       <details><summary className="min-h-11 cursor-pointer">Esamina le nuove domande e risposte</summary><ol className="space-y-6">{preview.additions.map(q => <li key={q.id}>
-        <h3 className="font-bold">{q.prompt}</h3><p>ID: {q.id}</p><AdminPreviewQuestion question={q} />
+        <p>ID: {q.id}</p><AdminPreviewQuestion question={q} />
         <p>Risposta corretta: {q.type === "text-input" ? q.acceptedAnswers.join(" / ") : q.options.find(o => o.id === q.correctOptionId)?.text}</p>
         {q.explanation && <p>{q.explanation}</p>}
       </li>)}</ol></details>

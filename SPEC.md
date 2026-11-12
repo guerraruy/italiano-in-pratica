@@ -149,6 +149,9 @@ Sample Italian labels (illustrative): `Tutti i test`, `Scegli un test`, `Gruppo 
 
 Additional types such as matching, sentence ordering and multi-blank exercises are **out of MVP**. Keep the data contract extendable but do not implement them yet.
 
+**Question readability (S-UI-01):** The existing plain-text `prompt` may end with a secondary note introduced by the exact newline marker `\nNota: `. Display the main text prominently and the note underneath in smaller, subdued but accessible text, before answer controls. The final exact marker separates the note only when both parts contain non-whitespace text; preserve both parts verbatim, including internal newlines, Italian punctuation, accents and apostrophes. Ordinary newlines (including CI/NE sentence → transformation exercises), inline `Nota:`, legacy `Indizio:` and malformed/empty markers remain authored text. This is a presentation convention, with no new schema field/version, grading rule or content rewrite. Student questions and protected admin previews share this presentation; completed/historical corrections retain the original full prompt. Existing specialized pronoun/conjugation presentation is preserved. The generated single-choice instruction is visually hidden while the native radio fieldset/legend and prompt description remain accessible. Never remove educational instructions or interpret prompt/note text as HTML or executable Markdown.
+
+
 ### 5.2 Filters, selection and randomization
 
 - Quiz JSON defines available question-level metadata (e.g. `category`, `verb`, `tense`, `person`) and selectable filters.

@@ -1,3 +1,5 @@
+import { PromptNote, PromptText } from "@/components/prompt-text";
+import { splitQuestionPrompt } from "@/lib/quiz/prompt-presentation";
 import { CONJUGATION_PERSONS, LEGACY_PRONOUN_VARIANTS } from "@/lib/quiz/metadata";
 import type { PublicQuestion } from "@/lib/quiz/public-question";
 import { practiceIt as t } from "@/lib/strings/practice-it";
@@ -26,7 +28,9 @@ function conjugationContext(prompt: string, verb: string, tense: string, person:
   return capitalize(context);
 }
 
-export function QuestionPrompt({ question }: { question: PublicQuestion }) {
+export function QuestionPrompt({ question, promptId = "question-prompt" }: { question: PublicQuestion; promptId?: string }) {
+  const { main, note } = splitQuestionPrompt(question.prompt);
+  const secondaryNote = note !== null ? <PromptNote note={note} /> : null;
   const { category, pronounVariant, verb, tense, person } = question.metadata ?? {};
   const type = category && Object.hasOwn(identificationTypes, category)
     ? identificationTypes[category as keyof typeof identificationTypes] : undefined;
@@ -34,23 +38,23 @@ export function QuestionPrompt({ question }: { question: PublicQuestion }) {
     ? LEGACY_PRONOUN_VARIANTS[pronounVariant as keyof typeof LEGACY_PRONOUN_VARIANTS] : undefined;
   const typed = question.type === "text-input";
   const identification = typed && type && variant && [variant, `«${variant}»`]
-    .some((target) => question.prompt === `Scrivi il pronome ${type} per ${target}.`);
+    .some((target) => main === `Scrivi il pronome ${type} per ${target}.`);
   const conjugation = typed && verb && tense && person && CONJUGATION_PERSONS.includes(person);
   const prefix = "Completa la frase: ";
-  const sentence = question.prompt.slice(prefix.length);
+  const sentence = main.slice(prefix.length);
   // Metadata alone cannot distinguish exercise intent. Limit shortening to this exact
   // pronoun instruction + one blank + complete, capitalized sentence template.
-  const completion = typed && type && variant && question.prompt.startsWith(prefix)
+  const completion = typed && type && variant && main.startsWith(prefix)
     && /^\p{Lu}/u.test(sentence) && /[.!?]$/u.test(sentence) && hasSingleBlank(sentence)
     && !sentence.includes("Completa la frase:");
 
-  if (!identification && !conjugation && !completion) return <p id="question-prompt" className="mt-5 text-xl leading-relaxed break-words">{question.prompt}</p>;
+  if (!identification && !conjugation && !completion) return <PromptText prompt={question.prompt} id={promptId} />;
 
-  const context = conjugation ? conjugationContext(question.prompt, verb, tense, person) : null;
+  const context = conjugation ? conjugationContext(main, verb, tense, person) : null;
   return <div className="mt-5">
     {/* Recognized originals already name the metadata; add a summary only for unfamiliar wording. */}
-    <div id="question-prompt" className="sr-only">
-      {conjugation && context === question.prompt && <p>{t.conjugationDescription(verb, tense, person)}</p>}
+    <div id={promptId} className="sr-only">
+      {conjugation && context === main && <p>{t.conjugationDescription(verb, tense, person)}</p>}
       <p>{question.prompt}</p>
     </div>
     <div aria-hidden="true">
@@ -64,8 +68,9 @@ export function QuestionPrompt({ question }: { question: PublicQuestion }) {
             <dd className="mt-1 text-xl font-semibold break-words text-primary-ink">{value}</dd>
           </div>)}
         </dl>
-        {context !== null && <p className="mt-4 text-xl leading-relaxed break-words">{context}</p>}
-      </> : <p className="text-xl leading-relaxed break-words">{sentence}</p>}
+        {context !== null && <p className="mt-4 whitespace-pre-wrap text-xl leading-relaxed break-words">{context}</p>}
+      </> : <p className="whitespace-pre-wrap text-xl leading-relaxed break-words">{sentence}</p>}
+      {secondaryNote}
     </div>
   </div>;
 }

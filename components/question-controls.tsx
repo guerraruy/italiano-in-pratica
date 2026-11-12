@@ -7,8 +7,8 @@ export function QuestionControls({ question, answer, onChange, disabled = false,
   position?: number; promptId?: string; inputRef?: Ref<HTMLInputElement>; onAdvance?: () => void;
 }) {
   if (question.type === "multiple-choice") return <fieldset disabled={disabled} aria-describedby={promptId} className="mt-5 min-w-0">
-    <legend className="text-stone-600">{t.choice}</legend>
-    <div className="mt-3 grid gap-3">{question.options.map((option) => <label key={option.id}
+    <legend className="sr-only">{t.choice}</legend>
+    <div className="grid gap-3">{question.options.map((option) => <label key={option.id}
       className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border-2 p-4 ${answer === option.id ? "border-primary bg-primary-soft" : "border-stone-300 bg-white"}`}>
       <input className="mt-1 h-5 w-5 shrink-0 accent-primary" type="radio" name={question.id}
         value={option.id} checked={answer === option.id} onChange={() => onChange(option.id)} />

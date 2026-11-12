@@ -45,8 +45,7 @@ export default async function PreviewPage({ params }: { params: Promise<{ id: st
       <dt className="font-bold">{t.fingerprint}</dt><dd className="break-all">{preview.fingerprint}</dd></dl>
     <AdminIncrementalAudit imports={preview.audit.incrementalImports} />
     <ol className="space-y-6">{data.questions.map((question, index) => <li key={question.id} className="rounded-xl border border-stone-300 bg-white p-5">
-      <h3 className="text-xl font-bold">{index + 1}. {question.prompt}</h3>
-      <AdminPreviewQuestion question={splitQuestionData(question).publicQuestion} />
+      <AdminPreviewQuestion question={splitQuestionData(question).publicQuestion} position={index + 1} />
       <dl className="mt-5 space-y-2"><dt className="font-bold">{t.answers}</dt><dd>{question.type === "multiple-choice" ? question.options.find((option) => option.id === question.correctOptionId)!.text : question.acceptedAnswers.join(" / ")}</dd>
         {question.explanation && <><dt className="font-bold">{t.explanation}</dt><dd>{question.explanation}</dd></>}
       </dl>

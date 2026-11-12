@@ -93,7 +93,6 @@ export function AdminImport() {
       <ul className="max-h-64 overflow-y-auto">{preview.report.subtopics.map(item => <li key={item.value} className="break-words">{item.label}: {item.count} domande <code>({item.value})</code></li>)}</ul>
       <p>Domanda {questionIndex + 1} di {preview.data.questions.length}</p>
       <pre className="whitespace-pre-wrap break-all">{JSON.stringify(preview.data.questions[questionIndex].metadata)}</pre>
-      <h3 className="break-words font-semibold">{preview.data.questions[questionIndex].prompt}</h3>
       <AdminPreviewQuestion key={preview.data.questions[questionIndex].id} question={preview.data.questions[questionIndex]} />
       <p>Risposte corrette: {answerText(preview.data.questions[questionIndex])}</p>
       <p>{preview.data.questions[questionIndex].explanation}</p>
