@@ -3,6 +3,7 @@
 ## Source of truth and scope
 
 - Read `SPEC.md` before working; do not modify it unless explicitly instructed. Before any implementation task, also read `AGENTS.md` and `IMPLEMENTATION_PLAN.md` in full.
+- Read only documentation sections relevant to the authorized task, except mandatory project instructions and the full-document reads required above. Reuse current findings; avoid redundant repository scans, repeated validation, and excessive logs. Avoid unnecessary subagents and parallel investigations.
 - Document authority: `SPEC.md` defines product requirements; `AGENTS.md` defines development and execution rules; `IMPLEMENTATION_PLAN.md` defines task definitions, dependencies, acceptance criteria, progress, and implementation order.
 - If these documents conflict, report the conflict before proceeding with affected work; never silently choose a different product behavior.
 - Use the specification for detailed behavior, roles, JSON contract, milestones, and FR/AC acceptance criteria. Do not duplicate or silently change its requirements.
@@ -63,13 +64,16 @@
 
 ## Testing and validation
 
-- When implementing features, add appropriate Vitest/React Testing Library unit/component tests, authorization/RLS integration tests, and Playwright end-to-end tests. Prioritize filtering, completeness, randomization/retry, normalization, scoring, revision preservation, import validation, authentication, and authorization.
-- Test negative permission cases, cross-user isolation, manipulated client grading data, and answer-key absence from pre-submission browser responses/payloads. Verify guest flows and account-status restrictions.
-- Test key flows at 360px, 390px, 768px, and desktop widths, including admin workflows. Check no horizontal overflow/clipped controls, roughly 44 × 44 CSS px primary touch targets, and approximately 16px form input text.
-- Verify Italian-only UI, associated labels, semantic controls/headings, visible keyboard focus, screen-reader validation/results announcements, reduced motion, and contrast aiming at WCAG 2.2 AA.
+- During implementation, run only tests relevant to modified code and its affected behavior. Do not automatically run `npm run test:local` after every change. Run the full suite once for significant changes when justified by risk, or when explicitly requested; repeat it only if new changes or unresolved evidence justify another run. Preserve mandatory checks in the approved task plan; if they conflict with this policy, report the conflict before proceeding rather than silently omitting them.
+- For an isolated failure, rerun the specific failing test before repeating a suite. After relevant checks pass, avoid repeated validation unless new changes, failures, or unresolved risks require it.
+- When implementing features, add appropriate tests at the affected layers: Vitest/React Testing Library unit/component tests, authorization/RLS integration tests, and Playwright end-to-end tests. Prioritize filtering, completeness, randomization/retry, normalization, scoring, revision preservation, import validation, authentication, and authorization.
+- Preserve rigorous isolated testing for database migrations, security, authorization, and data integrity changes, including relevant negative permission cases, cross-user isolation, manipulated client grading data, and answer-key absence from pre-submission browser responses/payloads. Verify guest flows and account-status restrictions when affected. Never weaken security controls or existing assertions, or disable tests, to save time.
+- Preserve everyday LOCAL Supabase and its data. Use disposable isolated resources for mutation tests; never reset, reseed, restore, or mutate everyday LOCAL as part of testing. Installing a reviewed migration into everyday LOCAL requires separate explicit authorization and is not a test mutation.
+- For UI changes, test affected key flows at 360px, 390px, 768px, and desktop widths, including affected admin workflows. Check no horizontal overflow/clipped controls, roughly 44 × 44 CSS px primary touch targets, and approximately 16px form input text. Avoid unrelated database integrity checks for UI changes; changes that also affect persistence, security, or authorization still require the relevant isolated checks above.
+- For affected interfaces, verify Italian-only UI, associated labels, semantic controls/headings, visible keyboard focus, screen-reader validation/results announcements, reduced motion, and contrast aiming at WCAG 2.2 AA.
 - Run checks relevant to the approved change using tooling actually present. Never claim unexecuted tests passed; report exact validation commands, outcomes, and checks blocked or omitted with reasons.
 
 ## Execution and reporting
 
 - Do not commit, push, deploy, create infrastructure resources, or incur paid API usage without explicit authorization. Do not interpret a specification milestone as authorization for those actions.
-- At task completion, report changed files, validation results, material assumptions, and unresolved issues. Stop at the approved scope and wait for further instructions.
+- At task completion, report changed files, validation results, material assumptions, and unresolved issues concisely. Include test counts, failures, and limitations alongside the exact commands and outcomes; state when no tests were run and why. Stop at the approved scope and wait for further instructions.
