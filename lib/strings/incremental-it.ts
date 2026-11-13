@@ -1,4 +1,5 @@
 export const incrementalIt = {
+  polarity: { affirmative: "Affermativo", negative: "Negativo" },
   action: "Aggiungi domande da JSON",
   title: "Importazione incrementale",
   help: "Aggiungi solo nuove domande. Titolo, impostazioni e categoria del gruppo restano quelli della bozza. La pubblicazione richiede un’azione separata.",

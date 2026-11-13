@@ -1,8 +1,8 @@
 import { supportsIndependentSize } from "./independent-size";
 import { ATTEMPT_SIZES } from "./attempt-size";
 import { subtopicValue } from "./subtopics";
-import { sampleCombinationCounts, type AttemptSize } from "./attempt-size";
-import { conjugationParadigm } from "./conjugation-paradigm";
+import { sampleCombinationCounts, sampleWholeCombinations, type AttemptSize } from "./attempt-size";
+import { conjugationParadigm, conjugationPolarities, supportsConjugation, conjugationKey } from "./conjugation-paradigm";
 import { FILTER_KEYS, PRONOUN_CATEGORIES, LEGACY_PRONOUN_VARIANTS, type QuestionMetadata } from "./metadata";
 import type { PublicQuestion } from "./public-question";
 import { randomIndex, shuffle, type RandomSource } from "./random";
@@ -20,6 +20,7 @@ export function filterQuestions(questions: readonly PublicQuestion[], filters: Q
   return questions.filter((question) => FILTER_KEYS.every((key) => {
     const values: readonly string[] | undefined = filters[key];
     const value = key === "subtopic" ? subtopicValue(question.metadata) : question.metadata?.[key];
+    if (key === "polarity" && question.metadata?.tense !== "imperativo") return values === undefined || values.length > 0;
     return values === undefined || (value !== undefined && values.includes(value));
   }));
 }
@@ -69,18 +70,19 @@ export function selectQuestions(
       throw new Error("Il filtro contiene un valore non disponibile nella raccolta.");
     }
   }
+  if (filters.polarity !== undefined && questions.some(q => !q.metadata?.verb || !q.metadata.tense)) throw new Error("La polarità è disponibile solo per le coniugazioni.");
   const eligible = filterQuestions(questions, filters);
   if (eligible.length === 0) throw new Error("Nessuna domanda disponibile per i filtri selezionati.");
 
   const conjugations = new Map<string, PublicQuestion[]>();
   const pronouns = new Map<string, PublicQuestion[]>();
   const selected: PublicQuestion[] = [];
-  const groupKey = (verb: string, tense: string) => JSON.stringify([verb, tense]);
+  const groupKey = conjugationKey;
   for (const question of eligible) {
     const metadata = question.metadata;
     let group: PublicQuestion[];
     if (metadata?.verb !== undefined && metadata.tense !== undefined) {
-      const key = groupKey(metadata.verb, metadata.tense);
+      const key = groupKey(metadata.verb, metadata.tense, metadata.polarity);
       group = conjugations.get(key) ?? [];
       conjugations.set(key, group);
     } else if (policy === "one-per-slot" && metadata?.category !== undefined && Object.hasOwn(PRONOUN_CATEGORIES, metadata.category)) {
@@ -98,7 +100,8 @@ export function selectQuestions(
     const verbs = filters.verb ?? [...new Set(eligible.flatMap((q) => q.metadata?.verb === undefined ? [] : [q.metadata.verb]))];
     const tenses = filters.tense ?? [...new Set(eligible.flatMap((q) => q.metadata?.tense === undefined ? [] : [q.metadata.tense]))];
     for (const verb of verbs) for (const tense of tenses) {
-      if (!conjugations.has(groupKey(verb, tense))) throw new Error(`La combinazione «${verb} / ${tense}» non è completa.`);
+      if (!supportsConjugation(verb, tense)) continue;
+      for (const polarity of conjugationPolarities(tense, filters.polarity)) if (!conjugations.has(groupKey(verb, tense, polarity))) throw new Error(`La combinazione «${verb} / ${tense}» non è completa.`);
     }
   }
   // A selected reserved category must not disappear behind another filter.
@@ -115,7 +118,12 @@ export function selectQuestions(
     }
   };
   for (const group of conjugations.values()) {
-    const paradigm = conjugationParadigm(group[0].metadata!.tense!);
+    const metadata = group[0].metadata!;
+    const paradigm = conjugationParadigm(metadata.tense!);
+    if (paradigm.id === "imperative-four-person" && (!supportsConjugation(metadata.verb!, metadata.tense!)
+      || !metadata.polarity || group.some(q => !(paradigm.persons as readonly string[]).includes(q.metadata?.person ?? "")))) {
+      throw new Error("Metadati dell’imperativo non validi.");
+    }
     if (paradigm.id === "impersonal-single-form") {
       if (group.length !== 1 || group[0].metadata?.person !== undefined) throw new Error("La forma impersonale richiede esattamente una domanda senza persona.");
       selected.push(group[0]);
@@ -135,13 +143,19 @@ export function selectQuestions(
     if (conjugations.size === 0 || pronouns.size > 0 || selected.some(q => !q.metadata?.verb || !q.metadata.tense)) {
       throw new Error("La durata è disponibile solo per le coniugazioni.");
     }
-    const personal: string[] = [], impersonal: string[] = [];
-    for (const [key, group] of conjugations) {
-      (conjugationParadigm(group[0].metadata!.tense!).requiredCount === 6 ? personal : impersonal).push(key);
+    const blocks = [...conjugations].map(([key, group]) => ({ key, size: conjugationParadigm(group[0].metadata!.tense!).requiredCount }));
+    if (blocks.some(b => b.size === 4)) {
+      const pairs = new Set(sampleWholeCombinations(shuffle(blocks, random), attemptSize, random).map(b => b.key));
+      bounded = selected.filter(q => pairs.has(groupKey(q.metadata!.verb!, q.metadata!.tense!, q.metadata!.polarity)));
+    } else {
+      const personal: string[] = [], impersonal: string[] = [];
+      for (const [key, group] of conjugations) {
+        (conjugationParadigm(group[0].metadata!.tense!).requiredCount === 6 ? personal : impersonal).push(key);
+      }
+      const counts = sampleCombinationCounts(personal.length, impersonal.length, attemptSize, random);
+      const pairs = new Set([...shuffle(personal, random).slice(0, counts.personal), ...shuffle(impersonal, random).slice(0, counts.impersonal)]);
+      bounded = selected.filter(q => pairs.has(groupKey(q.metadata!.verb!, q.metadata!.tense!, q.metadata!.polarity)));
     }
-    const counts = sampleCombinationCounts(personal.length, impersonal.length, attemptSize, random);
-    const pairs = new Set([...shuffle(personal, random).slice(0, counts.personal), ...shuffle(impersonal, random).slice(0, counts.impersonal)]);
-    bounded = selected.filter(q => pairs.has(groupKey(q.metadata!.verb!, q.metadata!.tense!)));
     if (bounded.length !== attemptSize) throw new Error("Numero di domande non disponibile.");
   }
   const ordered = settings.shuffleQuestions ? shuffle(bounded, random) : [...bounded];

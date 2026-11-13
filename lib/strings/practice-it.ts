@@ -57,6 +57,7 @@ export const practiceIt = {
   instructions: "Scegli gli esercizi, poi inizia il test.",
   selection: "Nessuna selezione completa disponibile. Cambia verbo o tempo, oppure i tipi di pronomi. Se non ci sono altre opzioni, torna al catalogo.",
   invalid: "Scegli un valore disponibile per ogni filtro.",
+  attemptCapacity: "Il test supera il limite di 5.000 domande. Seleziona meno verbi o tempi, oppure scegli un test da 12, 24 o 48 domande.",
   transportStart: "La selezione supera il limite tecnico del test. Scegli meno domande o meno sottoargomenti e riprova.",
   transportLimit: "Il test supera il limite di invio. Le risposte restano qui: puoi abbreviarle oppure tornare al catalogo e preparare un test con meno domande.",
   startError: "Non è stato possibile iniziare il test. Controlla la connessione e riprova.",

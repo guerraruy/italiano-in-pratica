@@ -1,3 +1,4 @@
+import { supportsConjugation, conjugationParadigm } from "@/lib/quiz/conjugation-paradigm";
 import type { AttemptFilters, PracticeSubject } from "@/lib/attempts/public-attempt";
 
 export type PracticeSelection = Record<string, string | string[]>;
@@ -17,8 +18,9 @@ export function practiceConfiguration(subject: PracticeSubject | null, selection
     return Array.isArray(selected) ? selected.includes(values[key]) : selected === values[key];
   }));
   // Require the entire Cartesian product, not merely one match per dimension.
-  const partitions = subject.controls.reduce((count, { key }) =>
-    count * (Array.isArray(selection[key]) ? selection[key].length : 1), 1);
+  const choices = subject.controls.reduce<Record<string, string>[]>((rows, { key }) => rows.flatMap(row =>
+    (Array.isArray(selection[key]) ? selection[key] : [selection[key]]).map(value => ({ ...row, [key]: value }))), [{}]);
+  const partitions = choices.filter(c => subject.id !== "conjugation" || supportsConjugation(c.verb, c.tense)).length;
   if (matches.length !== partitions) return undefined;
   if (!matches.length) return undefined;
   const filters: AttemptFilters = {};
@@ -26,5 +28,9 @@ export function practiceConfiguration(subject: PracticeSubject | null, selection
     const dimension = key as keyof AttemptFilters;
     Object.assign(filters, { [dimension]: [...new Set([...(filters[dimension] ?? []), ...values])] });
   }
-  return { filters, count: matches.reduce((sum, match) => sum + match.count, 0), ...(subject.id === "conjugation" ? { combinationSizes: matches.map(match => match.count) } : {}) };
+  return { filters, count: matches.reduce((sum, match) => sum + match.count, 0), ...(subject.id === "conjugation" ? { combinationSizes: matches.flatMap(match => {
+    const paradigm = conjugationParadigm(match.values.tense);
+    return paradigm.id === "imperative-four-person" && match.count === 2 * paradigm.requiredCount
+      ? [paradigm.requiredCount, paradigm.requiredCount] : [match.count];
+  }) } : {}) };
 }

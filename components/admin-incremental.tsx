@@ -84,7 +84,7 @@ export function AdminIncremental({ id }: { id: string }) {
       <p>{preview.draftId ? `${t.draft}: ${preview.targetNumber} (${preview.draftId})` : `${t.noDraft} ${preview.targetNumber}`}</p>
       <dl>{(["existing", "incoming", "total"] as const).map(key => <div key={key}><dt className="font-bold">{t[key]}</dt><dd>{preview.summary[key]}</dd></div>)}</dl>
       <p>{t.verbs}: {preview.summary.verbs.join(", ") || t.none}</p><p>{t.tenses}: {preview.summary.tenses.join(", ") || t.none}</p>
-      {!!preview.filters?.length && <div><h3 className="font-bold">{t.filtersPreview}</h3><ul>{preview.filters.map(f => <li key={f.key}>{f.label}: {f.values.map(v => f.key === "category" ? categoryLabel(v) : f.key === "pronounVariant" && Object.hasOwn(PRONOUN_VARIANTS, v) ? PRONOUN_VARIANTS[v as keyof typeof PRONOUN_VARIANTS] : v).join(", ")}</li>)}</ul></div>}
+      {!!preview.filters?.length && <div><h3 className="font-bold">{t.filtersPreview}</h3><ul>{preview.filters.map(f => <li key={f.key}>{f.label}: {f.values.map(v => f.key === "polarity" && (v === "affirmative" || v === "negative") ? t.polarity[v] : f.key === "category" ? categoryLabel(v) : f.key === "pronounVariant" && Object.hasOwn(PRONOUN_VARIANTS, v) ? PRONOUN_VARIANTS[v as keyof typeof PRONOUN_VARIANTS] : v).join(", ")}</li>)}</ul></div>}
       <p>{t.structure}</p><p>{t.merge}</p>
       {preview.coverage && <AdminConjugationCoverage coverage={preview.coverage} />}
       <p>{preview.publishable ? t.ready : t.incomplete}</p>

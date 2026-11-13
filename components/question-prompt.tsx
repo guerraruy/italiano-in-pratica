@@ -1,6 +1,6 @@
 import { PromptNote, PromptText } from "@/components/prompt-text";
 import { splitQuestionPrompt } from "@/lib/quiz/prompt-presentation";
-import { CONJUGATION_PERSONS, LEGACY_PRONOUN_VARIANTS } from "@/lib/quiz/metadata";
+import { ALL_CONJUGATION_PERSONS, LEGACY_PRONOUN_VARIANTS } from "@/lib/quiz/metadata";
 import type { PublicQuestion } from "@/lib/quiz/public-question";
 import { practiceIt as t } from "@/lib/strings/practice-it";
 
@@ -39,7 +39,7 @@ export function QuestionPrompt({ question, promptId = "question-prompt" }: { que
   const typed = question.type === "text-input";
   const identification = typed && type && variant && [variant, `«${variant}»`]
     .some((target) => main === `Scrivi il pronome ${type} per ${target}.`);
-  const conjugation = typed && verb && tense && person && CONJUGATION_PERSONS.includes(person);
+  const conjugation = typed && verb && tense && person && ALL_CONJUGATION_PERSONS.includes(person);
   const prefix = "Completa la frase: ";
   const sentence = main.slice(prefix.length);
   // Metadata alone cannot distinguish exercise intent. Limit shortening to this exact

@@ -46,7 +46,7 @@ export function Practice({ editionId, subject, categoryHref = "/", children }: {
   const unfinished = attempt !== null && result === null;
   const emptySelection = subject?.controls.some((control) => control.multiple && (selection[control.key] as string[]).length === 0);
   const invalidSelection = subject?.id === "conjugation" ? t.incompleteConjugation : independent ? t.independentSize.invalid : t.selection;
-  const selectionError = !subject ? t.subjectUnavailable : configuration ? ""
+  const selectionError = !subject ? t.subjectUnavailable : configuration ? actualCount > 5000 ? t.attemptCapacity : ""
     : emptySelection ? (subject.id === "conjugation" ? t.noConjugation : subject.controls.some(c => c.key === "subtopic") ? t.subtopics.empty : t.noTypes) : invalidSelection;
 
   function applySelection(next: PracticeSelection) {
@@ -152,7 +152,7 @@ export function Practice({ editionId, subject, categoryHref = "/", children }: {
               <select id={`filter-${control.key}`} value={selection[control.key] as string ?? ""} className="mt-2 min-h-12 w-full rounded-lg border border-stone-500 px-3 py-2"
                 onChange={(event) => { applySelection({ ...selection, [control.key]: event.target.value }); }}>
                 {control.options.map(({ value, label }) => <option key={value} value={value}
-                  disabled={!subject.selections.some(({ values }) => subject.controls.every(({ key }) => values[key] === (key === control.key ? value : selection[key])))}>{label}</option>)}
+                  disabled={!practiceConfiguration(subject, { ...selection, [control.key]: value })}>{label}</option>)}
               </select></>}
         </div>)}
       </fieldset>

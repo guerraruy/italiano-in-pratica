@@ -26,6 +26,10 @@ export function getPracticeFilters(metadata: QuestionMetadata[], settings: Shuff
       const values = [...new Set(group.metadata.map((item) => item[key]!))];
       controls.push({ key, label: t.filters[key], multiple: true, options: values.map((value) => ({ value, label: value })) });
     }
+    const hasImperative = group.family === "conjugation" && group.metadata.some(m => m.tense === "imperativo");
+    if (hasImperative) controls.push({ key: "polarity", label: "Forma dell’imperativo", options: [
+      { value: "both", label: "Entrambi" }, { value: "affirmative", label: "Affermativo" }, { value: "negative", label: "Negativo" },
+    ] });
     const categories = Object.keys(PRONOUN_SUBJECTS).filter((category) => group.metadata.some((item) => item.category === category));
     if (group.family === "pronouns") controls.push({ key: "category", label: t.pronounTypes, multiple: true,
       options: categories.map((value) => ({ value, label: categoryLabel(value) })) });
@@ -40,12 +44,14 @@ export function getPracticeFilters(metadata: QuestionMetadata[], settings: Shuff
     } else {
       for (const control of controls) combinations = combinations.flatMap((combination) => control.options.map(({ value }) => ({ ...combination, [control.key]: value })));
     }
+    if (hasImperative) combinations = combinations.flatMap(c => ["both", "affirmative", "negative"].map(polarity => ({ ...c, polarity })));
     const selections: PracticeSubject["selections"] = [];
     for (const values of combinations) {
       const filters: AttemptFilters = { family: [group.family] };
       if (group.family === "conjugation") {
         if (values.verb) filters.verb = [values.verb];
         if (values.tense) filters.tense = [values.tense];
+        if (values.polarity && values.polarity !== "both") filters.polarity = [values.polarity as "affirmative" | "negative"];
       } else if (group.family === "pronouns") {
         filters.category = [values.category];
       } else if (group.category) filters.category = [group.category];

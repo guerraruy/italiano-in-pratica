@@ -6,7 +6,7 @@ import { getGroupWorkingSource } from "@/lib/admin/incremental";
 import { ImportError } from "@/lib/admin/import";
 import { groupDisplayName } from "@/lib/catalog/catalog";
 import { primaryCategory } from "@/lib/quiz/exercise-family";
-import { CONJUGATION_PERSONS, type QuestionMetadata } from "@/lib/quiz/metadata";
+import { CONJUGATION_PERSONS, IMPERATIVE_PERSONS, type QuestionMetadata } from "@/lib/quiz/metadata";
 import { getConjugationCoverage } from "@/lib/quiz/conjugation-coverage";
 import { metadataSchemaV1, quizSchemaV1, DEFAULT_REVISION_LIMITS } from "@/lib/validation/import-schema";
 import { coverageIt as t } from "@/lib/strings/coverage-it";
@@ -68,11 +68,11 @@ export async function exportConjugationCoverage(id: string) {
     format: "italiano-in-pratica/conjugation-coverage" as const, formatVersion: 1 as const,
     group: { id, name: groupDisplayName({ title: source.group.quizTitle }, { number: source.group.number, title: revision.title, displayName: source.group.display_name }), category: "conjugation" as const },
     sourceRevision: { id: revision.id, number: revision.number, status: revision.status, updatedAt: revision.updated_at },
-    paradigm: coverage.combinations.every(c => c.paradigm === "personal-six-person") ? "personal-six-person" as const : coverage.combinations.every(c => c.paradigm === "impersonal-single-form") ? "impersonal-single-form" as const : "mixed" as const, requiredPersons: coverage.combinations.some(c => c.paradigm === "personal-six-person") ? [...CONJUGATION_PERSONS] : [],
+    paradigm: coverage.combinations.every(c => c.paradigm === "personal-six-person") ? "personal-six-person" as const : coverage.combinations.every(c => c.paradigm === "impersonal-single-form") ? "impersonal-single-form" as const : coverage.combinations.every(c => c.paradigm === "imperative-four-person") ? "imperative-four-person" as const : "mixed" as const, requiredPersons: coverage.combinations.some(c => c.paradigm === "personal-six-person") ? [...CONJUGATION_PERSONS, ...(coverage.combinations.some(c => c.paradigm === "imperative-four-person") ? ["Lei"] : [])] : coverage.combinations.some(c => c.paradigm === "imperative-four-person") ? [...IMPERATIVE_PERSONS] : [],
     coverageScope: "observed-and-advertised-combinations" as const,
     advertisedFilters: { verbs: revision.filters.find(f => f.key === "verb")?.values ?? [], tenses: revision.filters.find(f => f.key === "tense")?.values ?? [] },
     verbs: coverage.verbs, tenses: coverage.tenses,
-    combinations: coverage.combinations.map(c => ({ verb: c.verb, tense: c.tense, ...(c.paradigm === "impersonal-single-form" ? { paradigm: c.paradigm, requiredCount: c.requiredCount } : {}), personCounts: c.personCounts,
+    combinations: coverage.combinations.map(c => ({ verb: c.verb, tense: c.tense, ...(c.polarity ? { polarity: c.polarity } : {}), ...(c.paradigm !== "personal-six-person" ? { paradigm: c.paradigm, requiredCount: c.requiredCount } : {}), personCounts: c.personCounts,
       coveredPersons: c.coveredPersons, missingPersons: c.missingPersons, questionCount: c.questionCount, complete: c.complete })),
     questionCount: coverage.questionCount, coverageComplete: coverage.complete,
   };

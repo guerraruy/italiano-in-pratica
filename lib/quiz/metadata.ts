@@ -1,5 +1,9 @@
 export const CONJUGATION_PERSONS = ["io", "tu", "lui/lei", "noi", "voi", "loro"] as const;
 
+export const IMPERATIVE_PERSONS = ["tu", "Lei", "noi", "voi"] as const;
+export const ALL_CONJUGATION_PERSONS = [...CONJUGATION_PERSONS, "Lei"] as const;
+export const IMPERATIVE_POLARITIES = ["affirmative", "negative"] as const;
+
 // Original v1 subjects with eight-slot minimum coverage; see PRONOUN_SUBJECTS for the full taxonomy.
 export const PRONOUN_CATEGORIES = {
   "direct-unstressed": "Pronomi diretti atoni",
@@ -34,8 +38,9 @@ export type QuestionMetadata = {
   subtopic?: string;
   verb?: string;
   tense?: string;
-  person?: (typeof CONJUGATION_PERSONS)[number];
+  person?: (typeof ALL_CONJUGATION_PERSONS)[number];
+  polarity?: (typeof IMPERATIVE_POLARITIES)[number];
   pronounVariant?: keyof typeof PRONOUN_VARIANTS;
 };
 
-export const FILTER_KEYS = ["category", "verb", "tense", "person", "pronounVariant", "subtopic"] as const;
+export const FILTER_KEYS = ["category", "verb", "tense", "person", "pronounVariant", "subtopic", "polarity"] as const;

@@ -17,7 +17,7 @@ export function selectAttemptQuestions(
   if (metadataFilters.subtopic !== undefined && questions.some(q => exerciseFamily(q.metadata) !== "grammar")) throw new Error("I sottoargomenti sono disponibili solo per gli esercizi generali.");
   if (!family) return selectQuestions(questions, metadataFilters, settings, options);
   const kind = family[0];
-  const allowed = kind === "conjugation" ? ["verb", "tense"] : kind === "grammar" ? ["category", "subtopic"] : kind === "pronouns" ? ["category"] : [];
+  const allowed = kind === "conjugation" ? ["verb", "tense", "polarity"] : kind === "grammar" ? ["category", "subtopic"] : kind === "pronouns" ? ["category"] : [];
   if (family.length !== 1 || Object.keys(metadataFilters).some((key) => !allowed.includes(key))
     || (kind === "grammar" && metadataFilters.category?.length !== 1)) throw new Error("Scegli i filtri adatti all’argomento.");
   return selectQuestions(questions.filter((question) => exerciseFamily(question.metadata) === kind), metadataFilters, settings, options);

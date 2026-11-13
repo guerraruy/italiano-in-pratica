@@ -4,14 +4,15 @@ import { subtopicIdentifier, subtopicOptions } from "@/lib/quiz/subtopics";
 import { Buffer } from "node:buffer";
 import { z } from "zod";
 import {
-  CONJUGATION_PERSONS,
+  ALL_CONJUGATION_PERSONS,
+  IMPERATIVE_POLARITIES,
   FILTER_KEYS,
   PRONOUN_CATEGORIES,
   PRONOUN_SUBJECTS,
   LEGACY_PRONOUN_VARIANTS,
   PRONOUN_VARIANTS,
 } from "@/lib/quiz/metadata";
-import { conjugationParadigm } from "@/lib/quiz/conjugation-paradigm";
+import { conjugationParadigm, supportsConjugation } from "@/lib/quiz/conjugation-paradigm";
 import { getConjugationCoverage } from "@/lib/quiz/conjugation-coverage";
 import { primaryCategory } from "@/lib/quiz/exercise-family";
 import type { PublicQuestion } from "@/lib/quiz/public-question";
@@ -34,14 +35,21 @@ export const metadataSchemaV1 = z.strictObject({
   subtopic: subtopicIdentifier.optional(),
   verb: filterText.optional(),
   tense: filterText.optional(),
-  person: z.enum(CONJUGATION_PERSONS).optional(),
+  person: z.enum(ALL_CONJUGATION_PERSONS).optional(),
+  polarity: z.enum(IMPERATIVE_POLARITIES).optional(),
   pronounVariant: z.enum(Object.keys(PRONOUN_VARIANTS) as [keyof typeof PRONOUN_VARIANTS, ...Array<keyof typeof PRONOUN_VARIANTS>]).optional(),
 }).superRefine((metadata, ctx) => {
-  const conjugation = [metadata.verb, metadata.tense, metadata.person].some((value) => value !== undefined);
+  const conjugation = [metadata.verb, metadata.tense, metadata.person, metadata.polarity].some((value) => value !== undefined);
   if (conjugation) {
     for (const key of ["verb", "tense"] as const) {
       if (metadata[key] === undefined) ctx.addIssue({ code: "custom", path: [key], message: "Per una coniugazione specifica verbo e tempo o forma verbale." });
     }
+    const paradigm = conjugationParadigm(metadata.tense ?? "");
+    if (metadata.person !== undefined && !(paradigm.persons as readonly string[]).includes(metadata.person)) ctx.addIssue({ code: "custom", path: ["person"], message: "Persona non ammessa per questo paradigma verbale." });
+    if (metadata.tense === "imperativo") {
+      if (metadata.polarity === undefined) ctx.addIssue({ code: "custom", path: ["polarity"], message: "Specifica affirmative o negative per l’imperativo." });
+      if (metadata.verb && !supportsConjugation(metadata.verb, metadata.tense)) ctx.addIssue({ code: "custom", path: ["verb"], message: "Questo verbo non è disponibile all’imperativo." });
+    } else if (metadata.polarity !== undefined) ctx.addIssue({ code: "custom", path: ["polarity"], message: "La polarità è ammessa solo per l’imperativo." });
     const impersonal = metadata.tense !== undefined && conjugationParadigm(metadata.tense).id === "impersonal-single-form";
     if (impersonal && metadata.person !== undefined) ctx.addIssue({ code: "custom", path: ["person"], message: "Questa forma impersonale non ammette una persona: ometti person." });
     if (!impersonal && metadata.person === undefined) ctx.addIssue({ code: "custom", path: ["person"], message: "Per una coniugazione personale specifica la persona." });
@@ -156,12 +164,13 @@ export function createQuizSchemaV1(maxQuestions: number = DEFAULT_IMPORT_LIMITS.
         if (filter.key === "subtopic" && !subtopicIdentifier.safeParse(value).success) add(path, "Identificatore del sottoargomento non valido.");
         if (values.has(value)) add(path, "Valore del filtro duplicato.");
         values.add(value);
-        if (filter.key === "person" && !CONJUGATION_PERSONS.some((person) => person === value)) add(path, "Persona della coniugazione non valida.");
+        if (filter.key === "person" && !ALL_CONJUGATION_PERSONS.some((person) => person === value)) add(path, "Persona della coniugazione non valida.");
+        if (filter.key === "polarity" && !IMPERATIVE_POLARITIES.some(p => p === value)) add(path, "Polarità dell’imperativo non valida.");
         if (filter.key === "pronounVariant" && !Object.hasOwn(PRONOUN_VARIANTS, value)) add(path, "Variante del pronome non valida.");
       });
       quiz.questions.forEach((question, questionIndex) => {
         const value = question.metadata?.[filter.key];
-        if (filter.key === "subtopic" && value === undefined) return;
+        if ((filter.key === "subtopic" || (filter.key === "polarity" && question.metadata?.tense !== "imperativo")) && value === undefined) return;
         if (value === undefined || !values.has(value)) add(["questions", questionIndex, "metadata", filter.key], "Specifica un valore presente nel filtro dichiarato.");
       });
     });
@@ -189,12 +198,12 @@ function formatPath(path: readonly PropertyKey[]): string {
 function completenessIssues(quiz: QuizImportV1): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
   const add = (path: Path, message: string) => issues.push({ path: formatPath(path), message });
-  for (const { verb, tense, path, missingPersons, paradigm, questionCount } of getConjugationCoverage(quiz).combinations) {
+  for (const { verb, tense, polarity, path, missingPersons, paradigm, questionCount } of getConjugationCoverage(quiz).combinations) {
     if (paradigm === "impersonal-single-form" && questionCount !== 1) {
       add(path, `La combinazione «${verb} / ${tense}» richiede esattamente una domanda impersonale; presenti: ${questionCount}.`);
     }
     for (const person of missingPersons) {
-      add(path, `La combinazione «${verb} / ${tense}» richiede almeno una domanda per «${person}»; nessuna presente.`);
+      add(path, `La combinazione «${verb} / ${tense}${polarity ? ` / ${polarity === "affirmative" ? "Affermativo" : "Negativo"}` : ""}» richiede almeno una domanda per «${person}»; nessuna presente.`);
     }
   }
   for (const [category, label] of Object.entries(PRONOUN_CATEGORIES)) {
@@ -268,6 +277,7 @@ export function splitQuestionData(question: ImportedQuestion): { publicQuestion:
       ...(metadata.verb !== undefined ? { verb: metadata.verb } : {}),
       ...(metadata.tense !== undefined ? { tense: metadata.tense } : {}),
       ...(metadata.person !== undefined ? { person: metadata.person } : {}),
+      ...(metadata.polarity !== undefined ? { polarity: metadata.polarity } : {}),
       ...(metadata.pronounVariant !== undefined ? { pronounVariant: metadata.pronounVariant } : {}),
     } } : {}),
   };

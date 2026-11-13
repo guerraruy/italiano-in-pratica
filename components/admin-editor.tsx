@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import type { QuizImportV1, ImportedQuestion } from "@/lib/validation/import-schema";
 import { conjugationParadigm } from "@/lib/quiz/conjugation-paradigm";
-import { FILTER_KEYS, CONJUGATION_PERSONS, PRONOUN_VARIANTS } from "@/lib/quiz/metadata";
+import { FILTER_KEYS, IMPERATIVE_POLARITIES, PRONOUN_VARIANTS } from "@/lib/quiz/metadata";
 import { editorIt as t } from "@/lib/strings/editor-it";
 import { adminIt } from "@/lib/strings/admin-it";
 
@@ -91,8 +91,9 @@ export function AdminEditor({ id, version, initial }: { id: string; version: str
           const path = `${prefix}.metadata.${key}`;
           const value = question.metadata?.[key] ?? "";
           const updateMetadata = (value: string) => { const metadata = { ...question.metadata }; if (value === "") delete metadata[key]; else Object.assign(metadata, { [key]: value }); update({ ...question, metadata }); };
-          if (key !== "person" && key !== "pronounVariant") return field(path, t[key], value, updateMetadata);
-          const options = key === "person" ? CONJUGATION_PERSONS.map((v) => [v, v]) : Object.entries(PRONOUN_VARIANTS);
+          if (key === "polarity" && question.metadata?.tense !== "imperativo" && question.metadata?.polarity === undefined) return null;
+          if (key !== "person" && key !== "pronounVariant" && key !== "polarity") return field(path, t[key], value, updateMetadata);
+          const options = key === "person" ? (conjugationParadigm(question.metadata?.tense ?? "").persons as readonly string[]).map((v) => [v, v]) : key === "polarity" ? IMPERATIVE_POLARITIES.map(v => [v, v === "affirmative" ? "Affermativo" : "Negativo"]) : Object.entries(PRONOUN_VARIANTS);
           return <div key={key} className="space-y-2"><label htmlFor={path} className="block font-semibold">{t[key]}</label><select id={path} className={control} value={value} onChange={(e) => updateMetadata(e.target.value)}><option value="">{t.none}</option>{options.map(([id, text]) => <option key={id} value={id}>{text}</option>)}</select></div>;
         })}
         <button type="button" className="action-secondary" disabled={data.questions.length === 1} onClick={() => { change({ ...data, questions: data.questions.filter((_, i) => i !== selected) }); setSelected(Math.max(0, selected - 1)); }}>{t.remove}</button>
