@@ -6,7 +6,7 @@ import { requireAdmin } from "@/lib/auth/authorization";
 import { validAuthOrigin } from "@/lib/auth/http";
 import { saveDraft } from "@/lib/admin/editor";
 import { editorIt } from "@/lib/strings/editor-it";
-import { DEFAULT_IMPORT_LIMITS } from "@/lib/validation/import-schema";
+import { DEFAULT_REVISION_LIMITS } from "@/lib/validation/import-schema";
 import { NextResponse } from "next/server";
 import { getDraftPreview, ImportError } from "@/lib/admin/import";
 import { AuthorizationError } from "@/lib/auth/authorization";
@@ -38,7 +38,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
         const { done, value } = await reader.read();
         if (done) break;
         size += value.byteLength;
-        if (size > DEFAULT_IMPORT_LIMITS.maxBytes) { await reader.cancel(); throw new ImportError(t.tooLarge, 413); }
+        if (size > DEFAULT_REVISION_LIMITS.maxBytes) { await reader.cancel(); throw new ImportError(t.tooLarge, 413); }
         chunks.push(value);
       }
     } finally { reader.releaseLock(); }

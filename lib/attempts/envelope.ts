@@ -51,6 +51,7 @@ export function issueAttempt(
   learnerId?: string,
   attemptSize?: AttemptSize,
 ): { envelope: string; context: AttemptContext } {
+  if (questions.length > 5000) throw new AttemptError(attemptMessages.capacity, 413);
   if (!isAnonymousSession(session)) throw new AttemptError(attemptMessages.envelope);
   const context = envelopeSchema.parse({
     version: 1, attemptId: randomUUID(), editionId, revisionId, filters,

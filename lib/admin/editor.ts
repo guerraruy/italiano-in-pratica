@@ -2,14 +2,14 @@ import "server-only";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth/authorization";
 import { ImportError } from "@/lib/admin/import";
-import { validateQuizJson } from "@/lib/validation/import-schema";
+import { validateRevisionJson } from "@/lib/validation/import-schema";
 import { editorIt as t } from "@/lib/strings/editor-it";
 
 export async function saveDraft(id: string, version: unknown, raw: string) {
   const { client } = await requireAdmin();
   if (!z.uuid().safeParse(id).success || typeof version !== "string" ||
       !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,6})?(?:Z|[+-]\d\d:\d\d)$/.test(version)) throw new ImportError(t.invalid);
-  const result = validateQuizJson(raw, { mode: "draft" });
+  const result = validateRevisionJson(raw, { mode: "draft" });
   if (!result.success) return result;
   const { error } = await client.rpc("save_quiz_draft", { revision_id: id, expected_version: version, document: result.data });
   if (error) {

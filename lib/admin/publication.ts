@@ -2,7 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth/authorization";
 import { getDraftPreview, ImportError } from "@/lib/admin/import";
-import { validateQuizJson } from "@/lib/validation/import-schema";
+import { validateRevisionJson } from "@/lib/validation/import-schema";
 import { publicationIt as t } from "@/lib/strings/publication-it";
 
 const inputSchema = z.object({
@@ -24,7 +24,7 @@ export async function publishDraft(id: string, input: unknown) {
   // Always reconstruct and validate the stored snapshot, never client content or
   // the earlier preview's warning count. The RPC compares this exact document
   // again under locks before changing either publication field.
-  const result = validateQuizJson(JSON.stringify(preview.data), { mode: "publish" });
+  const result = validateRevisionJson(JSON.stringify(preview.data), { mode: "publish" });
   if (!result.success) return result;
   const { error } = await client.rpc("publish_quiz_draft", {
     revision_id: id, expected_version: preview.version,

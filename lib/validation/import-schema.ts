@@ -17,6 +17,8 @@ import { primaryCategory } from "@/lib/quiz/exercise-family";
 import type { PublicQuestion } from "@/lib/quiz/public-question";
 
 export const DEFAULT_IMPORT_LIMITS = { maxBytes: 2 * 1024 * 1024, maxQuestions: 5000 } as const;
+// Complete snapshots have a separate count budget; upload and byte budgets stay unchanged.
+export const DEFAULT_REVISION_LIMITS = { maxBytes: 2 * 1024 * 1024, maxQuestions: 6000 } as const;
 export type ImportLimits = { maxBytes: number; maxQuestions: number };
 type Path = (string | number)[];
 export type ValidationIssue = { path: string; message: string };
@@ -278,4 +280,9 @@ export function splitQuestionData(question: ImportedQuestion): { publicQuestion:
     publicQuestion: { ...base, type: question.type },
     protectedAnswer: { ...privateBase, type: question.type, acceptedAnswers: [...question.acceptedAnswers] },
   };
+}
+
+/** Stored/edited/merged snapshots only; incoming files always use validateQuizJson. */
+export function validateRevisionJson(json: string, options: { mode: "draft" | "publish" }): ImportValidationResult {
+  return validateQuizJson(json, { ...options, limits: DEFAULT_REVISION_LIMITS });
 }

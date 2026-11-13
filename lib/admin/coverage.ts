@@ -8,7 +8,7 @@ import { groupDisplayName } from "@/lib/catalog/catalog";
 import { primaryCategory } from "@/lib/quiz/exercise-family";
 import { CONJUGATION_PERSONS, type QuestionMetadata } from "@/lib/quiz/metadata";
 import { getConjugationCoverage } from "@/lib/quiz/conjugation-coverage";
-import { metadataSchemaV1, quizSchemaV1, DEFAULT_IMPORT_LIMITS } from "@/lib/validation/import-schema";
+import { metadataSchemaV1, quizSchemaV1, DEFAULT_REVISION_LIMITS } from "@/lib/validation/import-schema";
 import { coverageIt as t } from "@/lib/strings/coverage-it";
 
 /** Local development diagnostics only: callers pass codes/paths, never stored content. */
@@ -50,7 +50,7 @@ export async function exportConjugationCoverage(id: string) {
       if (primaryCategory(metadata.data) !== "conjugation") unavailable("question-category");
       questions.push({ metadata: metadata.data });
     }
-    if (questions.length > DEFAULT_IMPORT_LIMITS.maxQuestions) unavailable("question-limit");
+    if (questions.length > DEFAULT_REVISION_LIMITS.maxQuestions) unavailable("question-limit");
     if (rows.length < 1000) break;
   }
   if (!questions.length) unavailable("empty-source");

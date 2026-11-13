@@ -1,7 +1,7 @@
 import "server-only";
 import { compareConjugationCoverage } from "@/lib/quiz/conjugation-coverage";
 import { primaryCategory } from "@/lib/quiz/exercise-family";
-import { validateQuizJson, type QuizImportV1, type ValidationIssue } from "@/lib/validation/import-schema";
+import { validateQuizJson, validateRevisionJson, type QuizImportV1, type ValidationIssue } from "@/lib/validation/import-schema";
 import { incrementalIt as t } from "@/lib/strings/incremental-it";
 
 /** Pure append proposal; both input and merged documents use the trusted v1 validator. */
@@ -36,9 +36,9 @@ export function mergeIncremental(base: QuizImportV1, raw: string) {
     if (value !== undefined && !filter.values.includes(value)) filter.values.push(value);
   }
   if (errors.length) return { success: false as const, stage: "merge" as const, errors, warnings: [] };
-  const merged = validateQuizJson(JSON.stringify({ ...base, filters, questions }), { mode: "draft" });
+  const merged = validateRevisionJson(JSON.stringify({ ...base, filters, questions }), { mode: "draft" });
   if (!merged.success) return { ...merged, stage: "merge" as const };
-  const publication = validateQuizJson(JSON.stringify(merged.data), { mode: "publish" });
+  const publication = validateRevisionJson(JSON.stringify(merged.data), { mode: "publish" });
   const prompts = new Set(base.questions.map(q => q.prompt.trim().toLocaleLowerCase("it-IT")));
   const similarities = input.data.questions.filter(q => prompts.has(q.prompt.trim().toLocaleLowerCase("it-IT")))
     .map(q => ({ path: `questions.${q.id}`, message: `Il testo di «${q.id}» coincide con una domanda esistente. Verifica la possibile duplicazione; entrambe saranno conservate.` }));

@@ -5,7 +5,7 @@ import { primaryCategory } from "@/lib/quiz/exercise-family";
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth/authorization";
-import { validateQuizJson, type QuizImportV1 } from "@/lib/validation/import-schema";
+import { validateRevisionJson, type QuizImportV1 } from "@/lib/validation/import-schema";
 import { importIt as t } from "@/lib/strings/import-it";
 
 export class ImportError extends Error {
@@ -88,7 +88,7 @@ async function getRevisionPreview(id: string, status: "draft" | "published") {
   if (!edition || !quiz) throw new ImportError(t.previewFailed, 503);
   const questions: QuizImportV1["questions"] = [];
   const positions = new Map<string, number>();
-  // PostgREST caps rows at 1,000; page both stores for the 5,000-item contract.
+  // PostgREST caps rows at 1,000; page both stores for complete revision snapshots.
   for (let offset = 0; ; offset += 1000) {
     const [{ data: rows, error: questionError }, { data: keys, error: keyError }] = await Promise.all([
       client.from("revision_questions").select("question_id,position,type,prompt,metadata,options").eq("revision_id", id).order("question_id").range(offset, offset + 999),
@@ -108,7 +108,7 @@ async function getRevisionPreview(id: string, status: "draft" | "published") {
   }
   // Restore imported order after matching the two stores by stable ID.
   questions.sort((a, b) => positions.get(a.id)! - positions.get(b.id)!);
-  const result = validateQuizJson(JSON.stringify({ schemaVersion: 1,
+  const result = validateRevisionJson(JSON.stringify({ schemaVersion: 1,
     quiz: { slug: quiz.slug, title: quiz.title, ...(quiz.description === null ? {} : { description: quiz.description }), ...(quiz.level === null ? {} : { level: quiz.level }) },
     edition: { number: edition.number, title: revision.title, settings: revision.settings }, filters: revision.filters, questions,
   }), { mode: "draft" });
