@@ -23,11 +23,10 @@ async function start() {
   await screen.findByText("Domanda 1 di 2");
   return user;
 }
-async function fillAndReview(user: ReturnType<typeof userEvent.setup>) {
+async function fillAnswers(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole("radio", { name: "lo" }));
   await user.click(screen.getByRole("button", { name: "Successiva" }));
   await user.type(screen.getByLabelText(/^La tua risposta(?: alla domanda \d+)?$/), "È l'amica");
-  await user.click(screen.getByRole("button", { name: "Vai al riepilogo" }));
 }
 describe("question-controls", () => {
   it("preserves server option order, one selection, and plain imported text", () => {
@@ -69,26 +68,22 @@ describe("question-controls", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("combinazioni di verbo e tempo non sono complete");
     expect(fetcher).not.toHaveBeenCalled();
   });
-  it("navigates, preserves responses, announces progress, reviews and hands off only after explicit submission", async () => {
+  it("navigates, preserves responses, announces progress and hands off only after explicit submission", async () => {
     const fetcher = vi.fn().mockResolvedValueOnce(json(attempt, 201)).mockResolvedValueOnce(json({ total: 2, items: [] })); vi.stubGlobal("fetch", fetcher);
     render(<Practice editionId="edition" subject={genericSubjects[0]} />);
     const user = await start();
-    await user.click(screen.getByRole("button", { name: "Vai al riepilogo" }));
-    expect(screen.getByRole("button", { name: "Conferma e invia il test" })).toBeDisabled();
-    expect(screen.getAllByText("Da rispondere")).toHaveLength(2);
-    await user.click(screen.getByRole("button", { name: "Modifica: domanda 1" }));
-    await fillAndReview(user);
+    expect(screen.queryByRole("button", { name: "Correggi il test" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Controlla prima di inviare")).not.toBeInTheDocument();
+    await fillAnswers(user);
     expect(screen.getByRole("progressbar")).toHaveAttribute("value", "2");
-    await user.click(screen.getByRole("button", { name: "Modifica: domanda 2" }));
-    expect(screen.getByLabelText(/^La tua risposta(?: alla domanda \d+)?$/)).toHaveValue("È l'amica");
+    expect(screen.getByRole("textbox")).toHaveValue("È l'amica");
     await user.keyboard("{Enter}"); expect(fetcher).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole("heading", { name: "Controlla prima di inviare" })).toHaveFocus();
-    await user.click(screen.getByRole("button", { name: "Modifica: domanda 2" }));
+    expect(screen.getByRole("button", { name: "Correggi il test" })).toHaveFocus();
     await user.click(screen.getByRole("button", { name: "Precedente" }));
     expect(screen.getByRole("radio", { name: "lo" })).toBeChecked();
     expect(screen.getByRole("heading", { name: "Domanda 1 di 2" })).toHaveFocus();
-    await user.click(screen.getByRole("button", { name: "Vai al riepilogo" }));
-    await user.click(screen.getByRole("button", { name: "Conferma e invia il test" }));
+    await user.click(screen.getByRole("button", { name: "Successiva" }));
+    await user.click(screen.getByRole("button", { name: "Correggi il test" }));
     await screen.findByText("Test completato");
     expect(JSON.parse(fetcher.mock.calls[1][1].body)).toEqual({ envelope: attempt.envelope, answers: [{ questionId: "q1", answer: "a" }, { questionId: "q2", answer: "È l'amica" }] });
     expect(screen.queryByText(/Risposte corrette/)).not.toBeInTheDocument();
@@ -107,17 +102,17 @@ describe("question-controls", () => {
     let rejectRequest!: (error: Error) => void;
     const fetcher = vi.fn().mockResolvedValueOnce(json(attempt, 201)).mockImplementationOnce(() => new Promise((_resolve, reject) => { rejectRequest = reject; }));
     vi.stubGlobal("fetch", fetcher); render(<Practice editionId="edition" subject={genericSubjects[0]} />);
-    const user = await start(); await fillAndReview(user);
-    await user.click(screen.getByRole("button", { name: "Conferma e invia il test" }));
+    const user = await start(); await fillAnswers(user);
+    await user.click(screen.getByRole("button", { name: "Correggi il test" }));
     expect(screen.getByRole("button", { name: "Invio in corso…" })).toBeDisabled();
     expect(fetcher).toHaveBeenCalledTimes(2);
     rejectRequest(new Error("offline"));
     expect(await screen.findByRole("alert")).toHaveTextContent("Le risposte sono ancora qui");
-    expect(screen.getByText("La tua risposta: È l'amica")).toBeInTheDocument();
+    expect(screen.getByRole("textbox")).toHaveValue("È l'amica");
     fetcher.mockResolvedValueOnce(json({ error: "Il tentativo non è valido o è scaduto. Inizia un nuovo test." }, 400));
-    await user.click(screen.getByRole("button", { name: "Conferma e invia il test" }));
+    await user.click(screen.getByRole("button", { name: "Correggi il test" }));
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Dura due ore"));
-    expect(screen.getByRole("button", { name: "Conferma e invia il test" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Correggi il test" })).toBeDisabled();
   });
   it("treats prototype-like stable question IDs as unanswered and handles local expiry", async () => {
     const special = { ...attempt, expiresAt: Date.now() / 1000 - 1, questions: [{ id: "constructor", type: "text-input" as const, prompt: "Scrivi." }] };
@@ -128,9 +123,8 @@ describe("question-controls", () => {
     expect(screen.getByLabelText(/^La tua risposta(?: alla domanda \d+)?$/)).toHaveValue("");
     expect(screen.getByRole("alert")).toHaveTextContent("Dura due ore");
     await user.type(screen.getByLabelText(/^La tua risposta(?: alla domanda \d+)?$/), "risposta");
-    await user.click(screen.getByRole("button", { name: "Vai al riepilogo" }));
-    expect(screen.getByText("La tua risposta: risposta")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Conferma e invia il test" })).toBeDisabled();
+    expect(screen.getByRole("textbox")).toHaveValue("risposta");
+    expect(screen.getByRole("button", { name: "Correggi il test" })).toBeDisabled();
   });
   it("warns on unfinished reload and allows cancelling a link navigation", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(attempt, 201)));

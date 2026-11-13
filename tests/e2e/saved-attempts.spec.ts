@@ -14,8 +14,7 @@ async function begin(page:Page) {
 }
 async function finish(page:Page) {
   for(let i=0;i<2;i++) { await page.getByLabel(`La tua risposta alla domanda ${i+1}`,{exact:true}).fill("risposta errata"); if(i===0) await page.getByRole("button",{name:"Successiva",exact:true}).click(); }
-  await page.getByRole("button",{name:"Vai al riepilogo",exact:true}).click();
-  const response=page.waitForResponse("**/api/attempts/submit"); await page.getByRole("button",{name:"Conferma e invia il test",exact:true}).click();
+  const response=page.waitForResponse("**/api/attempts/submit"); await page.getByRole("button",{name:"Correggi il test",exact:true}).click();
   const r=await response; expect(r.status()).toBe(200); const result=await r.json();
   await expect(page.getByRole("heading",{name:"Correzioni",exact:true})).toBeVisible(); return result;
 }

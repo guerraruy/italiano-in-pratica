@@ -26,7 +26,7 @@ it("retries uncertain persistence with the identical envelope/answers, retaining
   vi.stubGlobal("fetch",fetcher); const user=userEvent.setup(); render(<Practice editionId="edition" subject={genericSubjects[0]} />);
   await user.click(screen.getByRole("button",{name:t.start})); await user.click(screen.getByRole("radio",{name:"gli"}));
   await user.click(screen.getByRole("button",{name:t.next})); await user.type(screen.getByLabelText(t.answerLabel(2)),"Sono andata");
-  await user.click(screen.getByRole("button",{name:t.review})); await user.click(screen.getByRole("button",{name:t.submit}));
+  await user.click(screen.getByRole("button",{name:t.submit}));
   await user.click(await screen.findByRole("button",{name:t.saveAgain}));
   expect(screen.getByRole("heading",{name:t.corrections})).toBeVisible(); expect(screen.queryByText("private")).toBeNull();
   await user.click(screen.getByRole("button",{name:t.saveAgain})); expect(await screen.findByText(t.persistence.saved)).toBeVisible();
@@ -49,7 +49,6 @@ it("expired saving retry retains corrections and makes no additional request", a
   await user.click(screen.getByRole("radio", { name: "gli" }));
   await user.click(screen.getByRole("button", { name: t.next }));
   await user.type(screen.getByLabelText(t.answerLabel(2)), "Sono andata");
-  await user.click(screen.getByRole("button", { name: t.review }));
   await user.click(screen.getByRole("button", { name: t.submit }));
   await screen.findByRole("button", { name: t.saveAgain });
   const now = vi.spyOn(Date, "now").mockReturnValue(attempt.expiresAt * 1000);

@@ -48,3 +48,26 @@ it("labels mutable family names as current context while keeping historical iden
   rerender(<HistoryFamilyContext group={{...renamed,title:"Titolo storico significativo"}}/>);
   expect(screen.queryByText(/Famiglia attuale/)).toBeNull();
 });
+
+it.each([[], [0], [1], [0,1]].map(missing=>({missing})))("reconstructs answered/unanswered history $missing without losing order or raw strings",async({missing})=>{
+  const items=[
+    {id:"choice",type:"multiple-choice",prompt:"Scegli.",position:0,options:[{id:"a",text:"lo"},{id:"b",text:"gli"}],option_order:["b","a"],answer:"a",correct:true,correct_answers:["a"],explanation:"Spiegazione scelta."},
+    {id:"typed",type:"text-input",prompt:"Scrivi.",position:1,options:null,option_order:null,answer:"È",correct:true,correct_answers:["è"],explanation:"Spiegazione scritta."},
+  ].map((item,i)=>missing.includes(i)?{...item,answer:i===0?"":" \t\u00a0\ufeff ",correct:false}:item);
+  const data={...row,correct_count:2-missing.length,items}; const original=structuredClone(data);
+  mocks.guard.mockResolvedValue({client:{rpc:mocks.rpc}});mocks.rpc.mockResolvedValue({data,error:null});
+  const detail=(await getHistoryDetail(id))!;
+  expect(detail.result).toMatchObject({total:2,attempted:2-missing.length,correct:2-missing.length,percentage:(2-missing.length)/2*100});
+  expect(detail.result.items.map(item=>item.answer)).toEqual(items.map(item=>item.answer));
+  expect(detail.questions.map(q=>q.id)).toEqual(["choice","typed"]);
+  expect(detail.questions[0]).toMatchObject({options:[{id:"b",text:"gli"},{id:"a",text:"lo"}]});expect(data).toEqual(original);
+});
+it.each(["blank-correct","foreign-answer","foreign-key","duplicate-order"])("rejects inconsistent saved history %s",async(kind)=>{
+  const item={id:"choice",type:"multiple-choice",prompt:"Scegli.",position:0,options:[{id:"a",text:"lo"},{id:"b",text:"gli"}],option_order:["a","b"],answer:"",correct:false,correct_answers:["a"],explanation:null};
+  if(kind==="blank-correct")item.correct=true;
+  if(kind==="foreign-answer")item.answer="foreign";
+  if(kind==="foreign-key")item.correct_answers=["foreign"];
+  if(kind==="duplicate-order")item.option_order=["a","a"];
+  mocks.guard.mockResolvedValue({client:{rpc:mocks.rpc}});mocks.rpc.mockResolvedValue({data:{...row,item_count:1,correct_count:item.correct?1:0,items:[item]},error:null});
+  await expect(getHistoryDetail(id)).rejects.toThrow("dati originali");
+});

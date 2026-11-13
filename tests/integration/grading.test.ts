@@ -121,13 +121,19 @@ describe("grading", () => {
     expect(first.correct).toBe(2); expect(first.percentage).toBe(2 / 3 * 100);
     expect(await (await request(input)).json()).toEqual(first);
   });
-  it("rejects missing, duplicate, foreign, blank, invalid options/types and excessive responses without keys", async () => {
+  it.each(["", " \t\n"])("grades explicit blank responses %j as incorrect without changing their bytes", async (blank) => {
+    const response = await request({ envelope: started.envelope, answers: answers().map(a => ({ ...a, answer: blank })) });
+    expect(response.status).toBe(200);
+    const result = await response.json();
+    expect(result).toMatchObject({ total: 3, attempted: 0, correct: 0, percentage: 0 });
+    expect(result.items.every((item: {answer: string; correct: boolean}) => item.answer === blank && !item.correct)).toBe(true);
+  });
+  it("rejects missing, duplicate, foreign, invalid options/types and excessive responses without keys", async () => {
     for (const submitted of [
       [], answers().slice(1), [...answers(), answers()[0]], [answers()[0], answers()[0], answers()[2]],
       [...answers(), { questionId: "foreign", answer: "a" }],
       answers().map((a) => a.questionId === "choice" ? { ...a, answer: "foreign" } : a),
       answers().map((a) => ({ ...a, questionId: "foreign" })),
-      answers().map((a) => ({ ...a, answer: " \t\n" })),
       answers().map((a) => ({ ...a, answer: null })), answers().map((a) => ({ ...a, answer: ["a"] })),
       answers().map((a) => ({ ...a, answer: "x".repeat(10001) })),
       answers().map((a) => ({ ...a, correct: true })),

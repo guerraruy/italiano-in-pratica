@@ -75,8 +75,7 @@ test("permanent group deletion: typed confirmation, keyboard dialog, stale previ
       else await study.getByRole("textbox").fill("risposta");
       if (index < attempt.questions.length - 1) await study.getByRole("button", { name: "Successiva" }).click();
     }
-    await study.getByRole("button", { name: "Vai al riepilogo" }).click();
-    await study.getByRole("button", { name: "Conferma e invia il test" }).click();
+    await study.getByRole("button", { name: "Correggi il test" }).click();
     await expect(study.getByRole("main").getByRole("alert")).toContainText("Il gruppo non è più disponibile");
     await expect(study.getByRole("heading", { name: "Correzioni" })).toHaveCount(0);
     const response = await guest.request.post("http://127.0.0.1:3100/api/attempts/submit", { headers: { origin: "http://127.0.0.1:3100" }, data: { envelope: attempt.envelope, answers: attempt.questions.map(q => ({ questionId: q.id, answer: q.type === "multiple-choice" ? q.options![0].id : "risposta" })) } });

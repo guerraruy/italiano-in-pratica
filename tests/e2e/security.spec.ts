@@ -122,9 +122,8 @@ test("security: actual public HTML, Flight, network, errors, static assets and c
     else await page.locator(`input[type=radio][value='${f.markers.option}']`).check();
     if (index < attempt.questions.length - 1) await page.getByRole("button", { name: "Successiva", exact: true }).click();
   }
-  await page.getByRole("button", { name: "Vai al riepilogo", exact: true }).click();
   const submitted = page.waitForResponse("**/api/attempts/submit");
-  await page.getByRole("button", { name: "Conferma e invia il test", exact: true }).click();
+  await page.getByRole("button", { name: "Correggi il test", exact: true }).click();
   const completed = await submitted; expect(completed.status()).toBe(200);
   const result = await completed.json(); expect(result).toMatchObject({ correct: 1, total: 2 });
   expect(JSON.stringify(result)).toContain(f.markers.accepted);

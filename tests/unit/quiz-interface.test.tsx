@@ -86,20 +86,17 @@ describe("quiz-interface", () => {
     expect(screen.getByText("3 / 3 risposte")).toBeInTheDocument();
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
-  it("final text Enter opens focused review, retains incomplete markers and requires explicit submission", async () => {
+  it("final text Enter focuses correction without submitting or opening review", async () => {
     const { user, fetcher } = await begin(questions.slice(0, 2));
     await user.click(screen.getByRole("button", { name: "Successiva" }));
     await user.type(screen.getByRole("textbox"), "lo{Enter}");
-    expect(screen.getByRole("heading", { name: "Controlla prima di inviare" })).toHaveFocus();
-    expect(screen.getByText("Da rispondere")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Conferma e invia il test" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Correggi il test" })).toHaveFocus();
+    expect(screen.queryByRole("heading", { name: "Controlla prima di inviare" })).not.toBeInTheDocument();
     expect(fetcher).toHaveBeenCalledTimes(1);
-    await user.click(screen.getByRole("button", { name: "Modifica: domanda 2" }));
-    expect(screen.getByRole("textbox")).toHaveFocus(); expect(screen.getByRole("textbox")).toHaveValue("lo");
     await user.click(screen.getByRole("button", { name: "Precedente" }));
-    const review = screen.getByRole("button", { name: "Vai al riepilogo" }); review.focus();
-    await user.keyboard("{Enter}");
-    expect(screen.getByRole("heading", { name: "Controlla prima di inviare" })).toHaveFocus();
+    expect(screen.getByRole("textbox")).toHaveValue("");
+    await user.click(screen.getByRole("button", { name: "Successiva" }));
+    expect(screen.getByRole("textbox")).toHaveValue("lo");
   });
   it("does not refocus or advance behind the abandonment dialog, then restores opener focus", async () => {
     HTMLDialogElement.prototype.showModal = function () { this.setAttribute("open", ""); };

@@ -40,15 +40,14 @@ test("error-states: start/grading failures retain answers and a real retry still
     await page.getByLabel(`La tua risposta alla domanda ${i}`, { exact: true }).fill("risposta sintetica");
     if (i === 1) await page.getByRole("button", { name: "Successiva", exact: true }).click();
   }
-  await page.getByRole("button", { name: "Vai al riepilogo" }).click();
   for (const status of [429, 503]) {
     await page.route("**/api/attempts/submit", r => r.fulfill({ status, json: { error: status === 429 ? "Hai effettuato troppe richieste. Riprova tra poco." : "Il servizio è temporaneamente non disponibile. Riprova tra poco." } }), { times: 1 });
-    await page.getByRole("button", { name: "Conferma e invia il test", exact: true }).click();
+    await page.getByRole("button", { name: "Correggi il test", exact: true }).click();
     await expect(page.getByRole("main").getByRole("alert")).toContainText(/riprova/i);
     await expect(page.getByRole("heading", { name: "Correzioni", exact: true })).toHaveCount(0);
     await bounds(page); await page.screenshot({ path: info.outputPath(`grading-${status}.png`), fullPage: true });
   }
-  await page.getByRole("button", { name: "Conferma e invia il test", exact: true }).click();
+  await page.getByRole("button", { name: "Correggi il test", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Correzioni", exact: true })).toBeVisible();
 });
 test("error-states: actual database user quota returns 429 without privilege or audit changes", async ({ page }) => {

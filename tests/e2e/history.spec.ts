@@ -16,7 +16,7 @@ test("history: two isolated devices see an actual new saved result and original 
     await login(b,user);await b.goto("/account/attivita");await expect(b.getByText("Non hai ancora completato esercizi con il tuo account.")).toBeVisible();
     await page.goto("/catalogo/articoli/1");const pending=page.waitForResponse("**/api/attempts/start");await page.getByRole("button",{name:"Inizia il test",exact:true}).click();const a=await (await pending).json();
     for(let i=0;i<2;i++) {await page.getByLabel(`La tua risposta alla domanda ${i+1}`,{exact:true}).fill("risposta personale");if(i===0)await page.getByRole("button",{name:"Successiva",exact:true}).click();}
-    await page.getByRole("button",{name:"Vai al riepilogo",exact:true}).click();await page.getByRole("button",{name:"Conferma e invia il test",exact:true}).click();await expect(page.getByText("Risultato salvato.",{exact:true})).toBeVisible();
+    await page.getByRole("button",{name:"Correggi il test",exact:true}).click();await expect(page.getByText("Risultato salvato.",{exact:true})).toBeVisible();
     await b.reload();await expect(b.locator(`a[href='/account/attivita/${a.attemptId}']`)).toBeVisible();
     await b.locator(`a[href='/account/attivita/${a.attemptId}']`).click();await expect(b.getByRole("heading",{name:"Dettaglio del tentativo",exact:true})).toBeVisible();
     await expect(b.getByRole("heading",{name:"Gruppo 1",exact:true})).toBeVisible();

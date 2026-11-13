@@ -16,7 +16,7 @@ async function bounds(page: Page) {
   }
 }
 
-test("quiz-interface: compact targets, keyboard answering, review and modal focus across viewports", async ({ page }, info) => {
+test("quiz-interface: compact targets, keyboard answering, direct completion and modal focus across viewports", async ({ page }, info) => {
   let submissions = 0;
   page.on("request", request => { if (request.url().endsWith("/api/attempts/submit")) submissions++; });
   await page.route("**/api/attempts/start", route => route.fulfill({ status: 201, json: {
@@ -92,16 +92,16 @@ test("quiz-interface: compact targets, keyboard answering, review and modal focu
   await page.getByRole("button", { name: "Successiva" }).click();
   const final = page.getByRole("textbox", { name: "La tua risposta alla domanda 4", exact: true });
   await expect(final).toBeFocused(); await final.fill("a noi"); await final.press("Enter");
-  await expect(page.getByRole("heading", { name: "Controlla prima di inviare" })).toBeFocused();
-  await expect(page.getByRole("button", { name: "Conferma e invia il test" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Correggi il test" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Correggi il test" })).toBeEnabled();
   await expect(page.getByRole("progressbar")).toHaveAttribute("value", "4");
   expect(submissions).toBe(0);
-  await page.getByRole("button", { name: "Modifica: domanda 1", exact: true }).click();
+  for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "Precedente" }).click();
   await expect(first).toHaveValue("È l'amica");
-  const review = page.getByRole("button", { name: "Vai al riepilogo" });
-  await review.focus(); await expect(review).toHaveCSS("outline-width", "3px");
-  await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { name: "Controlla prima di inviare" })).toBeFocused();
+  for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "Successiva" }).click();
+  await final.press("Enter");
+  await expect(page.getByRole("button", { name: "Correggi il test" })).toHaveCSS("outline-width", "3px");
+  await expect(page.getByRole("heading", { name: "Controlla prima di inviare" })).toHaveCount(0);
   expect(submissions).toBe(0);
 });
 
@@ -156,9 +156,12 @@ test("quiz-interface: structured conjugation targets, context extraction and saf
   await expect(visual.locator("dd").first()).toHaveText(items[3].metadata!.verb!);
   await bounds(page);
   await input.fill("andate"); await input.press("Enter");
-  await expect(page.getByRole("heading", { name: "Controlla prima di inviare" })).toBeFocused();
-  await expect(page.getByRole("button", { name: "Conferma e invia il test" })).toBeEnabled();
-  // Review retains the authored prompt, rather than persisting its shortened presentation.
-  await expect(page.getByText(items[0].prompt, { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Correggi il test" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Correggi il test" })).toBeEnabled();
+  // Returning retains the authored accessible prompt and answer; presentation
+  // shortening never rewrites the original question, with no review page.
+  for (let i = 0; i < items.length - 1; i++) await page.getByRole("button", { name: "Precedente" }).click();
+  await expect(input).toHaveAccessibleDescription(items[0].prompt);
+  await expect(input).toHaveValue("andate");
   expect(submissions).toBe(0);
 });

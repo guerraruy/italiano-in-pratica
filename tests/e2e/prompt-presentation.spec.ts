@@ -71,9 +71,9 @@ test("prompt presentation: published mixed questions, multiline notes, keyboard,
     if (q.id === "choice-note" || q.id === "ci-ne") {
       await page.screenshot({ path: info.outputPath(`${q.id}.png`), fullPage: true });
     }
-    await section.getByRole("button", { name: index === 4 ? "Vai al riepilogo" : "Successiva", exact: true }).click();
+    if (index < 4) await section.getByRole("button", { name: "Successiva", exact: true }).click();
   }
-  await page.getByRole("button", { name: "Conferma e invia il test" }).click();
+  await page.getByRole("button", { name: "Correggi il test" }).click();
   await expect(page.getByText("100%", { exact: true })).toBeVisible();
   await expect(page.getByText("5 risposte corrette su 5", { exact: true })).toBeVisible();
   for (const q of attempt.questions) expect(await page.getByText(q.prompt, { exact: true }).textContent()).toBe(q.prompt);

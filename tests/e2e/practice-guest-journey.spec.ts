@@ -30,9 +30,8 @@ test("practice guest-journey: real corrections for both editions and formats, fr
       await page.getByLabel(/^La tua risposta alla domanda \d+$/).fill(answers[question.metadata!.person!]!);
       if (index < 5) await page.getByRole("button", { name: "Successiva" }).click();
     }
-    await page.getByRole("button", { name: "Vai al riepilogo" }).click();
     const response = page.waitForResponse("**/api/attempts/submit");
-    await page.getByRole("button", { name: "Conferma e invia il test" }).click();
+    await page.getByRole("button", { name: "Correggi il test" }).click();
     const result: AttemptResult = await (await response).json();
     expect(result.correct).toBe(6);
     await expect(page.getByRole("heading", { name: "Test completato" })).toBeFocused();
@@ -75,9 +74,8 @@ test("practice guest-journey: real corrections for both editions and formats, fr
       await page.getByRole("radio").first().check();
       if (index < 7) await page.getByRole("button", { name: "Successiva" }).click();
     }
-    await page.getByRole("button", { name: "Vai al riepilogo" }).click();
     const choicesResponse = page.waitForResponse("**/api/attempts/submit");
-    await page.getByRole("button", { name: "Conferma e invia il test" }).click();
+    await page.getByRole("button", { name: "Correggi il test" }).click();
     expect((await choicesResponse).status()).toBe(200);
     await expect(page.getByRole("heading", { name: "Correzioni" })).toBeVisible();
     await expect(page.locator("h4")).toHaveCount(8);
@@ -104,8 +102,7 @@ test("practice guest-journey: 32 long corrections, alternatives, missing explana
     await page.getByLabel(/^La tua risposta alla domanda \d+$/).fill("risposta");
     if (i < 31) await page.getByRole("button", { name: "Successiva" }).click();
   }
-  await page.getByRole("button", { name: "Vai al riepilogo" }).click();
-  await page.getByRole("button", { name: "Conferma e invia il test" }).click();
+  await page.getByRole("button", { name: "Correggi il test" }).click();
   const heading = page.getByRole("heading", { name: "Test completato" });
   await expect(heading).toBeFocused();
   await expect(page.getByText("16 risposte corrette su 32")).toBeVisible();

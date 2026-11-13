@@ -1,4 +1,5 @@
 import "server-only";
+import { normalizeAnswer } from "@/lib/quiz/normalization";
 import { z } from "zod";
 import { requireApprovedLearner, AuthorizationError } from "@/lib/auth/authorization";
 import { PAGE_SIZE, summarySchema, progressSchema, timestamp } from "./model";
@@ -46,13 +47,13 @@ export async function getHistoryDetail(id:string) {
   const a=parsed.data;
   if(a.items.length!==a.item_count || a.correct_count>a.item_count || new Set(a.items.map(q=>q.id)).size!==a.items.length || a.items.filter(q=>q.correct).length!==a.correct_count)throw new HistoryError(t.inconsistent);
   const questions:PublicQuestion[]=a.items.map((q,i)=>{
-    if(q.position!==i)throw new HistoryError(t.inconsistent);
+    if(q.position!==i || (normalizeAnswer(q.answer)==="" && q.correct))throw new HistoryError(t.inconsistent);
     if(q.type==="text-input") { if(q.options!==null || q.option_order!==null)throw new HistoryError(t.inconsistent); return {id:q.id,type:q.type,prompt:q.prompt}; }
     const order=q.option_order;
-    if(!q.options || !order || new Set(order).size!==order.length || order.length!==q.options.length || new Set(q.options.map(o=>o.id)).size!==order.length || [...order,q.answer,...q.correct_answers].some(id=>!q.options!.some(o=>o.id===id)))throw new HistoryError(t.inconsistent);
+    if(!q.options || !order || new Set(order).size!==order.length || order.length!==q.options.length || new Set(q.options.map(o=>o.id)).size!==order.length || [...order,...q.correct_answers,...(normalizeAnswer(q.answer)===""?[]:[q.answer])].some(id=>!q.options!.some(o=>o.id===id)))throw new HistoryError(t.inconsistent);
     return {id:q.id,type:q.type,prompt:q.prompt,options:order.map(id=>q.options!.find(o=>o.id===id)!)};
   });
-  const result:AttemptResult={total:a.item_count,attempted:a.item_count,correct:a.correct_count,percentage:a.correct_count/a.item_count*100,items:a.items.map(q=>({questionId:q.id,type:q.type,answer:q.answer,correct:q.correct,correctAnswers:q.correct_answers,...(q.explanation?{explanation:q.explanation}:{})}))};
+  const result:AttemptResult={total:a.item_count,attempted:a.items.filter(q=>normalizeAnswer(q.answer)!=="").length,correct:a.correct_count,percentage:a.correct_count/a.item_count*100,items:a.items.map(q=>({questionId:q.id,type:q.type,answer:q.answer,correct:q.correct,correctAnswers:q.correct_answers,...(q.explanation?{explanation:q.explanation}:{})}))};
   return {summary:summarySchema.parse(aWithoutItems(a)),questions,result};
 }
 function aWithoutItems(a:z.infer<typeof detailSchema>) { const {items: _items,...summary}=a; void _items; return summary; }

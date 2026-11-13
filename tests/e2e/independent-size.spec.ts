@@ -24,9 +24,9 @@ async function finish(page:Page,a:PublicAttempt,data=fixture.data){
     const source=data.questions.find(item=>item.id===q.id)!;
     if(source.type==="text-input")await page.getByRole("textbox").fill(source.acceptedAnswers[0]);
     else await page.locator(`input[type=radio][value="${source.correctOptionId}"]`).check();
-    await page.getByRole("button",{name:index===a.questions.length-1?"Vai al riepilogo":"Successiva",exact:true}).click();
+    if(index<a.questions.length-1) await page.getByRole("button",{name:"Successiva",exact:true}).click();
   }
-  await page.getByRole("button",{name:"Conferma e invia il test"}).click();
+  await page.getByRole("button",{name:"Correggi il test"}).click();
   await expect(page.getByText(`${a.questions.length} ${a.questions.length===1?"risposta corretta":"risposte corrette"} su ${a.questions.length}`,{exact:true})).toBeVisible();
   await expect(page.getByText("100%",{exact:true})).toBeVisible();
 }

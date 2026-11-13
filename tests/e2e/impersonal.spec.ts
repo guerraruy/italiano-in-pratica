@@ -76,12 +76,12 @@ test("impersonal forms: append to existing conjugations, preview/edit/publish, g
     }
     await guest.screenshot({ path: info.outputPath("impersonal-question.png"), fullPage: true });
     await guest.getByRole("textbox").fill("risposta sintetica impersonale"); await guest.getByRole("textbox").press("Enter");
-    await guest.getByRole("button", { name: "Conferma e invia il test" }).click();
+    await guest.getByRole("button", { name: "Correggi il test" }).click();
     await expect(guest.getByText("1 risposta corretta su 1", { exact: true })).toBeVisible();
     await expect(guest.getByText("100%", { exact: true })).toBeVisible();
     const retried = guest.waitForResponse("**/api/attempts/start"); await guest.getByRole("button", { name: "Riprova", exact: true }).click();
     const retry: PublicAttempt = await (await retried).json(); expect(retry.attemptId).not.toBe(a.attemptId); expect(retry.questions).toEqual(a.questions);
-    await guest.getByRole("textbox").fill("errata"); await guest.getByRole("textbox").press("Enter"); await guest.getByRole("button", { name: "Conferma e invia il test" }).click();
+    await guest.getByRole("textbox").fill("errata"); await guest.getByRole("textbox").press("Enter"); await guest.getByRole("button", { name: "Correggi il test" }).click();
     await expect(guest.getByText("0%", { exact: true })).toBeVisible(); await expect(guest.getByText("Spiegazione impersonale sintetica protetta. Confermata.", { exact: true })).toBeVisible();
     await guest.screenshot({ path: info.outputPath("impersonal-results.png"), fullPage: true });
     await guest.goto(`/catalogo/${base.quiz.slug}/1`);
@@ -101,7 +101,7 @@ test("impersonal forms: append to existing conjugations, preview/edit/publish, g
     await expect(guest.getByText(/nella forma maschile singolare/)).toBeVisible();
     await guest.screenshot({ path: info.outputPath("impersonal-participle.png"), fullPage: true });
     await guest.getByRole("textbox").fill("risposta sintetica impersonale"); await guest.getByRole("textbox").press("Enter");
-    await guest.getByRole("button", { name: "Conferma e invia il test" }).click();
+    await guest.getByRole("button", { name: "Correggi il test" }).click();
     await expect(guest.getByText("100%", { exact: true })).toBeVisible();
   } finally { await context.close(); }
 });

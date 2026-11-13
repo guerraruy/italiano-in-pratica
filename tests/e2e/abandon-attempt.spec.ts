@@ -93,9 +93,9 @@ for (const { slug, category, data } of groups) {
     await checkAnswer();
     await trigger.click(); await cancel.click(); await expect(trigger).toBeFocused(); await checkAnswer();
     await page.getByRole("button", { name: "Precedente" }).click(); await checkAnswer();
-    await page.getByRole("button", { name: "Vai al riepilogo" }).click();
+    for (let i = 0; i < original.questions.length - 1; i++) await page.getByRole("button", { name: "Successiva" }).click();
     await trigger.click(); await cancel.click();
-    await expect(page.getByRole("heading", { name: "Controlla prima di inviare" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: `Domanda ${original.questions.length} di ${original.questions.length}` })).toBeVisible();
     await expect(page.getByRole("progressbar")).toHaveAttribute("value", "2");
     await trigger.click(); await confirm.click();
     await expect(page).toHaveURL(new RegExp(`${destination}$`));
@@ -122,9 +122,8 @@ for (const { slug, category, data } of groups) {
       else await page.getByLabel(/^La tua risposta alla domanda \d+$/).fill(key.acceptedAnswers![0]);
       if (index < fresh.questions.length - 1) await page.getByRole("button", { name: "Successiva" }).click();
     }
-    await page.getByRole("button", { name: "Vai al riepilogo" }).click();
     const graded = page.waitForResponse("**/api/attempts/submit");
-    await page.getByRole("button", { name: "Conferma e invia il test" }).click();
+    await page.getByRole("button", { name: "Correggi il test" }).click();
     expect((await graded).status()).toBe(200);
     await expect(page.getByRole("heading", { name: "Test completato" })).toBeFocused();
     await expect(page.getByText("100%", { exact: true })).toBeVisible();

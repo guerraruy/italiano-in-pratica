@@ -1,7 +1,9 @@
 import { randomUUID } from "node:crypto";
+import { readFileSync, readdirSync } from "node:fs";
+import { normalizeAnswer } from "@/lib/quiz/normalization";
 import { Client } from "pg";
 import { NextRequest } from "next/server";
-import { afterAll, beforeAll, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { openAdminAuthFixture } from "../fixtures/admin-auth";
 import { POST as start } from "@/app/api/attempts/start/route";
 import { POST as submit } from "@/app/api/attempts/submit/route";
@@ -22,9 +24,12 @@ let learner: Awaited<ReturnType<typeof fixture.identity>>;
 let other: typeof learner;
 const quiz = randomUUID(), edition = randomUUID(), revision = randomUUID(), nextRevision = randomUUID();
 const revisionIds: string[] = [revision, nextRevision];
-const session = newAnonymousSession();
+let session = newAnonymousSession();
 const headers = { origin: "http://localhost:3100", "content-type": "application/json", cookie: `${SESSION_COOKIE}=${session}` };
 const filters = { category: ["articoli"] };
+// Independent scenarios model separate browser sessions; keep production quotas
+// unchanged and preserve one cookie throughout each scenario/replay/retry.
+beforeEach(()=>{session=newAnonymousSession();headers.cookie=`${SESSION_COOKIE}=${session}`;});
 async function signIn(user: typeof learner) { const c = fixture.client(); expect((await c.auth.signInWithPassword(user)).error).toBeNull(); return c; }
 async function begin(previousEnvelope?: string): Promise<PublicAttempt> {
   const r = await start(new NextRequest("http://localhost:3100/api/attempts/start", { method: "POST", headers, body: JSON.stringify({ editionId: edition, filters, ...(previousEnvelope ? { previousEnvelope } : {}) }) }));
@@ -83,6 +88,40 @@ it("saves the trusted complete result, ownership, exact revision, raw answers an
   expect(stored.answers.map(row => ({ questionId: row.question_id, answer: row.response, correct: row.is_correct }))).toEqual(r.result.items.map((item: { questionId: string; answer: string; correct: boolean }) => ({ questionId: item.questionId, answer: item.answer, correct: item.correct })));
   for (const [i,q] of a.questions.entries()) expect(stored.answers[i]).toMatchObject({ revision_id: revision, position: i, option_order: q.type === "multiple-choice" ? q.options.map(o => o.id) : null });
   expect((await client.from("attempts").select("id").eq("id",a.attemptId)).data).toEqual([{ id: a.attemptId }]);
+});
+it.each([[], ["choice"], ["typed"], ["choice", "typed"]].map(missing=>({missing})))("saves and reconstructs every selected question with unanswered IDs $missing", async ({missing}) => {
+  const a = await begin();
+  const body = { envelope: a.envelope, answers: input(a).answers.map(item => missing.includes(item.questionId) ? { ...item, answer: item.questionId === "choice" ? "" : " \t\u00a0\ufeff " } : item) };
+  const r = await deliver(a, body);
+  expect(r.status).toBe(200); expect(r.result).toMatchObject({ total: 2, attempted: 2-missing.length, correct: 2-missing.length, percentage: (2-missing.length)/2*100, persistence: "saved" });
+  const stored = await rows(a.attemptId); expect(stored.attempt).toHaveLength(1); expect(stored.answers).toHaveLength(2);
+  expect(stored.answers.map(x => x.response)).toEqual(body.answers.map(x => x.answer));
+  const history = (await getHistoryDetail(a.attemptId))!;
+  const { persistence: _persistence, ...grade } = r.result; void _persistence;
+  expect(history.result).toEqual(grade);
+  expect(history.questions.map(q => q.id)).toEqual(a.questions.map(q => q.id));
+  for (const [i,q] of a.questions.entries()) expect(stored.answers[i].option_order).toEqual(q.type === "multiple-choice" ? q.options.map(o => o.id) : null);
+  expect((await deliver(a, body)).result).toEqual(r.result); expect(await rows(a.attemptId)).toEqual(stored);
+  const retry = await begin(a.envelope); expect(retry.attemptId).not.toBe(a.attemptId); expect(retry.filters).toEqual(a.filters);
+  expect((await deliver(retry)).result.persistence).toBe("saved"); expect(await rows(a.attemptId)).toEqual(stored);
+});
+it.each(["", ...[9,10,11,12,13,32,160,5760,...Array.from({length:11},(_,i)=>8192+i),8232,8233,8239,8287,12288,65279].map(code=>String.fromCodePoint(code))])("persists exact ECMAScript blank %j as unanswered for both formats", async blank => {
+  expect(normalizeAnswer(blank)).toBe(""); const a=await begin();
+  const body={envelope:a.envelope,answers:a.questions.map(q=>({questionId:q.id,answer:blank}))};
+  const r=await deliver(a,body); expect(r.result).toMatchObject({total:2,attempted:0,correct:0,percentage:0,persistence:"saved"});
+  expect((await rows(a.attemptId)).answers.map(x=>x.response)).toEqual([blank,blank]);
+  expect((await getHistoryDetail(a.attemptId))?.result).toMatchObject({attempted:0,correct:0,total:2});
+});
+it("keeps incomplete history pinned after a new active revision and rejects conflicting blank replay", async()=>{
+  const a=await begin(); const body={envelope:a.envelope,answers:input(a).answers.map(x=>x.questionId==="choice"?{...x,answer:""}:x)};
+  expect((await deliver(a,body)).result.persistence).toBe("saved"); const before=(await getHistoryDetail(a.attemptId))!;
+  try {
+    await fixture.db.query("update quiz_editions set active_revision_id=$1 where id=$2",[nextRevision,edition]);
+    expect(await getHistoryDetail(a.attemptId)).toEqual(before);
+    expect((await deliver(a,body)).result.persistence).toBe("saved");
+    expect((await deliver(a)).result.persistence).toBe("conflict");
+    expect(await getHistoryDetail(a.attemptId)).toEqual(before);
+  }finally{await fixture.db.query("update quiz_editions set active_revision_id=$1 where id=$2",[revision,edition]);}
 });
 it("duplicate HTTP deliveries, concurrent deliveries and a lost acknowledgment resolve to the same immutable rows", async () => {
   const a = await begin(); const deliveries = await Promise.all([deliver(a),deliver(a),deliver(a)]);
@@ -266,4 +305,100 @@ it("keeps answer keys absent from starts and grants only the scoped postgres-own
   expect((await client.from("revision_answer_keys").select("*")).data).toEqual([]);
   const fn=(await fixture.db.query("select p.prosecdef,p.proconfig,r.rolname from pg_proc p join pg_roles r on r.oid=p.proowner where p.oid='public.save_graded_attempt(uuid,uuid,uuid,uuid,jsonb,bigint,integer,integer,jsonb)'::regprocedure")).rows[0];
   expect(fn).toMatchObject({prosecdef:true,rolname:"postgres"}); expect(fn.proconfig).toContain('search_path=""');
+});
+
+it("preserves SQL integrity for blank-correct, invalid choices, forged membership, counts and option order",async()=>{
+  const a=await begin(), payload=await trustedPayload(a);
+  for(const extra of [
+    {graded_items:payload.graded_items.map(x=>({...x,answer:"",correct:true}))},
+    {graded_items:payload.graded_items.map(x=>({...x,answer:"\u00a0\ufeff",correct:true}))},
+    {graded_items:payload.graded_items.map(x=>x.optionOrder?{...x,answer:"foreign"}:x)},
+    {correct_items:0,graded_items:payload.graded_items.map(x=>({...x,answer:"",correct:false,questionId:"foreign"}))},
+    {correct_items:0,graded_items:payload.graded_items.map(x=>({...x,answer:"",correct:false,optionOrder:x.optionOrder?["fake","a"]:null}))},
+    {correct_items:1,graded_items:payload.graded_items.map(x=>({...x,answer:"",correct:false}))},
+    {correct_items:0,graded_items:payload.graded_items.map(x=>({...x,answer:null,correct:false}))},
+  ]) {expect((await createGradingClient().rpc("save_graded_attempt",{...payload,...extra})).error).not.toBeNull();expect(await rows(a.attemptId)).toEqual({attempt:[],answers:[]});}
+});
+it("retains erasure exclusion for otherwise valid incomplete saves",async()=>{
+  const a=await begin(), payload=await trustedPayload(a);
+  try {
+    await fixture.db.query("insert into private.account_erasure_requests(user_id) values($1)",[learner.id]);
+    const result=await createGradingClient().rpc("save_graded_attempt",{...payload,correct_items:0,graded_items:payload.graded_items.map(x=>({...x,answer:"",correct:false}))});
+    expect(result.error?.code).toBe("42501");expect(await rows(a.attemptId)).toEqual({attempt:[],answers:[]});
+    await expect(getHistoryDetail(a.attemptId)).rejects.toMatchObject({status:403});
+  }finally{await fixture.db.query("delete from private.account_erasure_requests where user_id=$1",[learner.id]);}
+});
+it("recovers an incomplete save after a transient failure and resolves concurrent duplicate deliveries",async()=>{
+  const a=await begin(), body={envelope:a.envelope,answers:input(a).answers.map(x=>x.questionId==="choice"?{...x,answer:""}:x)};
+  const grade=await submitAttempt(body,session), context=verifyAttempt(a.envelope,session);
+  const failing=fixture.client();vi.spyOn(failing,"rpc").mockRejectedValue(new Error("synthetic unavailable"));
+  expect(await persistAttempt(context,grade,async()=>client,()=>failing)).toBe("failed");expect(await rows(a.attemptId)).toEqual({attempt:[],answers:[]});
+  const results=await Promise.all([deliver(a,body),deliver(a,body)]);expect(results.every(r=>r.result.persistence==="saved")).toBe(true);
+  const stored=await rows(a.attemptId);expect(stored.attempt).toHaveLength(1);expect(stored.answers).toHaveLength(2);
+  expect((await deliver(a,body)).result.persistence).toBe("saved");expect(await rows(a.attemptId)).toEqual(stored);
+});
+it("upgrades the populated erasure-aware function without row/security changes and rolls back safely",async()=>{
+  const migration=readFileSync("supabase/migrations/20261112000000_incomplete_attempt_persistence.sql","utf8");
+  const old=readFileSync("supabase/migrations/20261104020000_account_erasure.sql","utf8").split("create or replace function public.save_graded_attempt(")[1].split("\nrevoke all")[0];
+  const signature="public.save_graded_attempt(uuid,uuid,uuid,uuid,jsonb,bigint,integer,integer,jsonb)";
+  const definition=async()=> (await fixture.db.query("select pg_get_functiondef(oid) definition,proowner,proacl::text,prosecdef,proconfig from pg_proc where oid=$1::regprocedure",[signature])).rows[0];
+  const state=async()=>{
+    const result=[];
+    for(const row of (await fixture.db.query("select schemaname,tablename from pg_tables where schemaname in ('public','private','auth','supabase_migrations') order by 1,2")).rows){
+      const q=(v:string)=>'"'+v.replaceAll('"','""')+'"';
+      const f=(await fixture.db.query(`select count(*)::int count,md5(coalesce(string_agg(to_jsonb(t)::text,E'\\n' order by to_jsonb(t)::text),'')) hash from ${q(row.schemaname)}.${q(row.tablename)} t`)).rows[0];result.push({...row,...f});
+    }return result;
+  };
+  const security=async()=> (await fixture.db.query("select md5(jsonb_build_object('policies',(select jsonb_agg(to_jsonb(p) order by oid) from pg_policy p),'constraints',(select jsonb_agg(to_jsonb(c) order by oid) from pg_constraint c),'relations',(select jsonb_agg(jsonb_build_array(oid,relowner,relacl,relrowsecurity,relforcerowsecurity) order by oid) from pg_class where relnamespace in ('public'::regnamespace,'private'::regnamespace)),'routines',(select jsonb_agg(jsonb_build_array(oid,proowner,proacl,prosrc,proconfig,prosecdef) order by oid) from pg_proc where pronamespace in ('public'::regnamespace,'private'::regnamespace) and oid<>$1::regprocedure))::text) hash",[signature])).rows[0].hash;
+  const a=await begin(),payload=await trustedPayload(a);payload.correct_items=0;payload.graded_items=payload.graded_items.map(x=>({...x,answer:"",correct:false}));
+  const probe=async(p=payload)=>{await fixture.db.query("savepoint rpc_probe");try{
+    await fixture.db.query("set local role service_role");
+    return await fixture.db.query("select public.save_graded_attempt($1,$2,$3,$4,$5::jsonb,$6,$7,$8,$9::jsonb) id",[p.learner_id,p.attempt_id,p.pinned_edition,p.pinned_revision,JSON.stringify(p.selected_filters),p.started_seconds,p.total_items,p.correct_items,JSON.stringify(p.graded_items)]).then(r=>({id:r.rows[0].id}),e=>({code:e.code}));
+  }finally{await fixture.db.query("rollback to savepoint rpc_probe");await fixture.db.query("release savepoint rpc_probe");}};
+  const initial=await definition();const initialRows=await state();
+  await fixture.db.query("begin");try{
+    await fixture.db.query("create or replace function public.save_graded_attempt("+old);
+    expect(await probe()).toEqual({code:"23514"});
+    const variants=["È"," È ","x"," \u200b ","\u0085","x".repeat(10001)].map(answer=>{
+      const graded_items=payload.graded_items.map(x=>({...x,answer:x.optionOrder?"a":answer,correct:x.optionOrder?true:normalizeAnswer(answer)==="è"}));
+      return {...payload,graded_items,correct_items:graded_items.filter(x=>x.correct).length};
+    });
+    const oldOutcomes=[];for(const variant of variants)oldOutcomes.push(await probe(variant));
+    const previous=await definition(),before=await state(),catalog=await security();
+    expect((await fixture.db.query("select count(*)::int n from attempts")).rows[0].n).toBeGreaterThan(0);
+    await fixture.db.query(migration);await fixture.db.query(migration);
+    const after=await definition();const {definition:_old,...oldMeta}=previous;const {definition:_new,...newMeta}=after;void _old;void _new;
+    expect(newMeta).toEqual(oldMeta);expect(await state()).toEqual(before);expect(await security()).toBe(catalog);
+    expect(await probe()).toEqual({id:a.attemptId});
+    const newOutcomes=[];for(const variant of variants)newOutcomes.push(await probe(variant));expect(newOutcomes).toEqual(oldOutcomes);
+  }finally{await fixture.db.query("rollback");}
+  expect(await definition()).toEqual(initial);expect(await state()).toEqual(initialRows);
+  const versions=(await fixture.db.query("select version from supabase_migrations.schema_migrations order by version")).rows.map(x=>x.version);
+  expect(versions).toEqual(readdirSync("supabase/migrations").filter(x=>x.endsWith('.sql')).map(x=>x.split('_')[0]).sort());
+});
+
+it.each(["pending","rejected","suspended","unverified"])("denies incomplete persistence for live %s eligibility",async(status)=>{
+  const a=await begin(),payload=await trustedPayload(a);const body={envelope:a.envelope,answers:a.questions.map(q=>({questionId:q.id,answer:""}))};
+  const verified=(await fixture.db.query("select email_confirmed_at from auth.users where id=$1",[learner.id])).rows[0].email_confirmed_at;
+  try{
+    if(status==="unverified")await fixture.db.query("update auth.users set email_confirmed_at=null where id=$1",[learner.id]);
+    else await fixture.db.query("update profiles set approval_status=$1 where id=$2",[status,learner.id]);
+    expect((await createGradingClient().rpc("save_graded_attempt",{...payload,correct_items:0,graded_items:payload.graded_items.map(x=>({...x,answer:"",correct:false}))})).error?.code).toBe("42501");
+    expect((await deliver(a,body)).result).toMatchObject({total:2,attempted:0,correct:0,persistence:"ineligible"});
+    expect(await rows(a.attemptId)).toEqual({attempt:[],answers:[]});
+    await expect(getHistoryDetail(a.attemptId)).rejects.toMatchObject({status:403});
+  }finally{
+    await fixture.db.query("update auth.users set email_confirmed_at=$1 where id=$2",[verified,learner.id]);
+    await fixture.db.query("update profiles set approval_status='approved' where id=$1",[learner.id]);
+  }
+});
+it.each(["conjugation","pronouns"])("saves partial %s attempts through the same signed grading/history workflow",async(family)=>{
+  const group=(await fixture.db.query("select e.id from quiz_editions e join quizzes q on q.id=e.quiz_id where q.slug=$1 and e.number=1",[family==="conjugation"?"ripasso-sintetico":"pronomi"])).rows[0].id;
+  const selected=family==="conjugation"?{family:["conjugation"],verb:["andare"],tense:["presente"]}:{family:["pronouns"],category:["direct-unstressed"]};
+  const r=await start(new NextRequest("http://localhost:3100/api/attempts/start",{method:"POST",headers,body:JSON.stringify({editionId:group,filters:selected})}));expect(r.status).toBe(201);const a:PublicAttempt=await r.json();
+  expect(a.questions).toHaveLength(family==="conjugation"?6:8);
+  const keys=(await fixture.db.query("select question_id,accepted_answers,correct_option_id from revision_answer_keys where revision_id=$1",[a.revisionId])).rows;
+  const body={envelope:a.envelope,answers:a.questions.map((q,i)=>{const key=keys.find(x=>x.question_id===q.id);return {questionId:q.id,answer:i===0?"":q.type==="text-input"?key.accepted_answers[0]:key.correct_option_id};})};
+  const result=await deliver(a,body);expect(result.status).toBe(200);expect(result.result).toMatchObject({total:a.questions.length,correct:a.questions.length-1,attempted:a.questions.length-1,persistence:"saved"});
+  const detail=(await getHistoryDetail(a.attemptId))!;expect(detail.result.items).toEqual(result.result.items);expect(detail.result.attempted).toBe(a.questions.length-1);
 });

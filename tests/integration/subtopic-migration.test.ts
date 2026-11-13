@@ -74,8 +74,9 @@ afterEach(async () => { await db.query("rollback"); });
 it("replays the entire established migration chain with a validated six-key constraint", async () => {
   const expected = readdirSync("supabase/migrations").filter(name => name.endsWith(".sql")).map(name => name.split("_")[0]).sort();
   expect((await db.query("select version from supabase_migrations.schema_migrations order by version")).rows.map(row => row.version)).toEqual(expected);
-  expect(expected).toHaveLength(24);
-  expect(expected.at(-1)).toBe("20261109000000");
+  expect(expected).toHaveLength(25);
+  expect(expected.at(-2)).toBe("20261109000000");
+  expect(expected.at(-1)).toBe("20261112000000");
   expect(await definition()).toMatchObject({ convalidated: true, definition: expect.stringContaining("subtopic") });
   expect(await probe({ category: "articoli", subtopic: "preposizioni-articolate" })).toEqual({ accepted: true, metadata: { category: "articoli", subtopic: "preposizioni-articolate" } });
 });

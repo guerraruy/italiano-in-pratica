@@ -19,8 +19,7 @@ async function completed() {
   await user.click(screen.getByRole("radio", { name: "gli" }));
   await user.click(screen.getByRole("button", { name: "Successiva" }));
   await user.type(screen.getByLabelText(/^La tua risposta(?: alla domanda \d+)?$/), "Sono andata");
-  await user.click(screen.getByRole("button", { name: "Vai al riepilogo" }));
-  await user.click(screen.getByRole("button", { name: "Conferma e invia il test" }));
+  await user.click(screen.getByRole("button", { name: "Correggi il test" }));
   await screen.findByRole("heading", { name: "Test completato" });
   return user;
 }
@@ -38,6 +37,18 @@ describe("results", () => {
   });
   it.each([0, 50, 100])("formats boundary/integer percentage %s without decimal noise", (percentage) => {
     show({ ...result, percentage }); expect(screen.getByText(`${percentage}%`)).toBeInTheDocument();
+  });
+  it.each(["", " \t "])("renders missing choice/text answers %j after grading while keeping key validation strict", (blank) => {
+    const dto = { ...result, attempted: 0, correct: 0, percentage: 0, items: result.items.map(item => ({ ...item, answer: blank, correct: false })) };
+    const { rerender } = show(dto);
+    expect(screen.getByRole("heading", { name: "Correzioni" })).toBeVisible();
+    expect(screen.getAllByText("Nessuna risposta")).toHaveLength(2);
+    expect(screen.getByText("Risposte inviate: 0 su 2")).toBeVisible();
+    expect(dto.items.every(item => item.answer === blank)).toBe(true);
+    const bad = { ...dto, items: dto.items.map(item => item.type === "multiple-choice" ? { ...item, correctAnswers: ["foreign"] } : item) };
+    rerender(<Results attempt={attempt} result={bad} busy={false} error="" onRetry={vi.fn()} />);
+    expect(screen.queryByRole("heading", { name: "Correzioni" })).toBeNull();
+    expect(screen.getByRole("alert")).toHaveTextContent("Non è stato possibile visualizzare");
   });
   it("matches original question order, resolves choice labels, preserves alternatives and omits absent explanations", () => {
     show({ ...result, items: [...result.items].reverse() });

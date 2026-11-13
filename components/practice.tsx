@@ -30,7 +30,6 @@ export function Practice({ editionId, subject, categoryHref = "/", children }: {
   const [attempt, setAttempt] = useState<PublicAttempt | null>(null);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [index, setIndex] = useState(0);
-  const [review, setReview] = useState(false);
   const [busy, setBusy] = useState(false);
   const [savingAgain, setSavingAgain] = useState(false);
   const [error, setError] = useState("");
@@ -40,6 +39,10 @@ export function Practice({ editionId, subject, categoryHref = "/", children }: {
   const locked = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const answerInput = useRef<HTMLInputElement>(null);
+  const submitButton = useRef<HTMLButtonElement>(null);
+  const incompleteDialog = useRef<HTMLDialogElement>(null);
+  const continueButton = useRef<HTMLButtonElement>(null);
+  const confirmButton = useRef<HTMLButtonElement>(null);
   const unfinished = attempt !== null && result === null;
   const emptySelection = subject?.controls.some((control) => control.multiple && (selection[control.key] as string[]).length === 0);
   const invalidSelection = subject?.id === "conjugation" ? t.incompleteConjugation : independent ? t.independentSize.invalid : t.selection;
@@ -59,6 +62,7 @@ export function Practice({ editionId, subject, categoryHref = "/", children }: {
     const beforeUnload = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
     const onLink = (event: MouseEvent) => {
       const anchor = (event.target as Element).closest?.("a[href]");
+      if (anchor && locked.current) { event.preventDefault(); event.stopPropagation(); return; }
       if (anchor && !anchor.getAttribute("href")?.startsWith("#") && !window.confirm(t.leave)) {
         event.preventDefault(); event.stopPropagation();
       }
@@ -78,9 +82,9 @@ export function Practice({ editionId, subject, categoryHref = "/", children }: {
 
   useEffect(() => {
     if (!attempt || document.querySelector("dialog[open]")) return;
-    if (!review && !result && attempt.questions[index].type === "text-input") answerInput.current?.focus();
+    if (!result && attempt.questions[index].type === "text-input") answerInput.current?.focus();
     else heading.current?.focus();
-  }, [index, review, attempt, result]);
+  }, [index, attempt, result]);
 
   async function start(retry = false) {
     if (locked.current || (attempt && !retry)) return;
@@ -92,7 +96,7 @@ export function Practice({ editionId, subject, categoryHref = "/", children }: {
           : { editionId, filters: configuration!.filters, ...(subject?.id === "conjugation" || independent ? { attemptSize: effectiveSize, expectedCount: actualCount } : {}) }) });
       if (!response.ok) { setError(response.status === 413 ? t.transportStart : response.status === 429 ? abuseIt.limited : retry ? t.retryError : response.status === 400 ? invalidSelection : t.startError); return; }
       const data: PublicAttempt = await response.json();
-      setAnswers({}); setIndex(0); setReview(false); setExpired(false); setResult(null);
+      setAnswers({}); setIndex(0); setExpired(false); setResult(null);
       setAttempt(data);
     } catch { setError(retry ? t.retryError : t.startError); }
     finally { locked.current = false; setBusy(false); }
@@ -107,13 +111,12 @@ export function Practice({ editionId, subject, categoryHref = "/", children }: {
   async function submit(saveAgain = false) {
     if (saveAgain && attempt && Date.now() >= attempt.expiresAt * 1000) { setError(t.saveExpired); return; }
     if (!attempt || locked.current || (result && !saveAgain) || expired) return;
-    if (count !== attempt.questions.length) { setError(t.incomplete); return; }
     if (Date.now() >= attempt.expiresAt * 1000) { setExpired(true); return; }
     locked.current = true; setBusy(true); setError("");
     setSavingAgain(saveAgain);
     try {
       const response = await fetch("/api/attempts/submit", { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ envelope: attempt.envelope, answers: attempt.questions.map((question) => ({ questionId: question.id, answer: answers[question.id] })) }) });
+        body: JSON.stringify({ envelope: attempt.envelope, answers: attempt.questions.map((question) => ({ questionId: question.id, answer: answerFor(question.id) })) }) });
       if (!response.ok) {
         const data = await response.json();
         if (response.status === 400 && data.error === "Il tentativo non è valido o è scaduto. Inizia un nuovo test.") {
@@ -130,7 +133,7 @@ export function Practice({ editionId, subject, categoryHref = "/", children }: {
 
   const navigation = <>
     {unfinished ? <AbandonAttempt href={categoryHref} disabled={busy} onAbandon={() => {
-      setAnswers({}); setAttempt(null); setIndex(0); setReview(false); setError(""); setExpired(false);
+      setAnswers({}); setAttempt(null); setIndex(0); setError(""); setExpired(false);
     }} /> : <Link className="action-secondary mb-8" href={categoryHref}>{it.catalog.backCategory}</Link>}
     {children}
   </>;
@@ -183,40 +186,76 @@ export function Practice({ editionId, subject, categoryHref = "/", children }: {
   </section></>;
 
   const question = attempt.questions[index];
-  const openReview = () => { setReview(true); setError(""); };
+  const requestSubmission = () => {
+    if (busy || locked.current || expired || document.querySelector("dialog[open]")) return;
+    setError("");
+    if (count === attempt.questions.length) void submit();
+    else if (incompleteDialog.current) {
+      incompleteDialog.current.returnValue = "";
+      incompleteDialog.current.showModal(); continueButton.current?.focus();
+    }
+  };
   const advance = () => {
     if (busy || locked.current || document.querySelector("dialog[open]")) return;
     if (index < attempt.questions.length - 1) setIndex(index + 1);
-    else openReview();
+    else submitButton.current?.focus();
   };
   return <>{navigation}<section className="mt-6 rounded-2xl border border-stone-200 bg-white p-5 sm:p-6" aria-labelledby="practice-title" aria-busy={busy}>
     <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-      <h2 id="practice-title" ref={heading} tabIndex={-1} className={`${review ? "text-2xl " : ""}font-semibold text-primary-ink`}>
-        {review ? t.reviewTitle : t.question(index + 1, attempt.questions.length)}
+      <h2 id="practice-title" ref={heading} tabIndex={-1} className="font-semibold text-primary-ink">
+        {t.question(index + 1, attempt.questions.length)}
       </h2>
       <p className="text-sm text-stone-600" role="status">{t.progress(count, attempt.questions.length)}</p>
     </div>
     <progress className="mt-2 block h-2 w-full accent-primary" value={count} max={attempt.questions.length} aria-label="Risposte inserite" />
     {expired && <p role="alert" className="mt-4 font-medium text-red-800">{t.expired}</p>}
     {error && <p role="alert" className="mt-4 font-medium text-red-800">{error}</p>}
-    {review ? <>
-      <ol className="mt-5 grid gap-4">{attempt.questions.map((item, position) => <li key={item.id} className="rounded-xl border border-stone-300 p-4">
-        <p className="font-semibold">{t.question(position + 1, attempt.questions.length)}</p><p className="mt-2 break-words">{item.prompt}</p>
-        <p className="mt-2 break-words">{valid(item) ? `${t.answer}: ${item.type === "multiple-choice" ? item.options.find((option) => option.id === answerFor(item.id))?.text : answerFor(item.id)}` : t.unanswered}</p>
-        <button type="button" className="action-secondary mt-3" disabled={busy} aria-label={`${t.edit}: domanda ${position + 1}`} onClick={() => { setIndex(position); setReview(false); setError(""); }}>{t.edit}</button>
-      </li>)}</ol>
-      {count < attempt.questions.length && <p className="mt-5 font-medium">{t.incomplete}</p>}
-      <button type="button" className="action-primary mt-5 w-full" disabled={busy || expired || count !== attempt.questions.length} onClick={() => void submit()}>{busy ? t.submitting : t.submit}</button>
-    </> : <>
-      <QuestionPrompt question={question} />
-      <QuestionControls key={question.id} question={question} position={index + 1} promptId="question-prompt" inputRef={answerInput}
-        answer={answerFor(question.id)} onChange={(value) => setAnswers({ ...answers, [question.id]: value })} onAdvance={advance} />
-      <div className="mt-5 flex flex-wrap gap-3">
-        <button type="button" className="action-secondary flex-1" disabled={index === 0} onClick={() => setIndex(index - 1)}>{t.previous}</button>
-        <button type="button" className="action-primary flex-1" onClick={advance}>{index < attempt.questions.length - 1 ? t.next : t.review}</button>
+    <QuestionPrompt question={question} />
+    <QuestionControls key={question.id} question={question} position={index + 1} promptId="question-prompt" inputRef={answerInput}
+      disabled={busy} answer={answerFor(question.id)} onChange={(value) => {
+        if (!locked.current && !document.querySelector("dialog[open]")) setAnswers({ ...answers, [question.id]: value });
+      }} onAdvance={advance} />
+    <div className="mt-5 flex flex-wrap gap-3">
+      <button type="button" className="action-secondary flex-1" disabled={busy || index === 0} onClick={() => {
+        if (!locked.current && !document.querySelector("dialog[open]")) setIndex(index - 1);
+      }}>{t.previous}</button>
+      {index < attempt.questions.length - 1
+        ? <button type="button" className="action-primary flex-1" disabled={busy} onClick={advance}>{t.next}</button>
+        : <button ref={submitButton} type="button" className="action-primary flex-1" disabled={busy || expired} onClick={requestSubmission}>{busy ? t.submitting : t.submit}</button>}
+    </div>
+    <dialog ref={incompleteDialog} aria-labelledby="incomplete-title" aria-describedby="incomplete-description"
+      className="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-xl border border-stone-300 bg-white p-5 text-stone-900 backdrop:bg-black/60 [overflow-wrap:anywhere]"
+      onClose={() => {
+        if (incompleteDialog.current?.returnValue !== "continue" && incompleteDialog.current?.returnValue !== "submit") submitButton.current?.focus();
+      }}
+      onKeyDown={(event) => {
+        if (event.key !== "Tab") return;
+        if (event.shiftKey && document.activeElement === continueButton.current) {
+          event.preventDefault(); confirmButton.current?.focus();
+        } else if (!event.shiftKey && document.activeElement === confirmButton.current) {
+          event.preventDefault(); continueButton.current?.focus();
+        }
+      }}>
+      <h2 id="incomplete-title" className="text-2xl font-semibold">{t.missingAnswers(attempt.questions.length - count)}</h2>
+      <p id="incomplete-description" className="mt-4">{t.missingDescription}</p>
+      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+        <button ref={continueButton} type="button" className="action-secondary" onClick={() => {
+          incompleteDialog.current?.close("continue");
+          const first = attempt.questions.findIndex((item) => !valid(item));
+          if (first >= 0) {
+            setIndex(first);
+            if (first === index) {
+              if (question.type === "text-input") answerInput.current?.focus();
+              else heading.current?.focus();
+            }
+          }
+        }}>{t.continueTest}</button>
+        <button ref={confirmButton} type="button" className="action-primary" disabled={busy || expired} onClick={() => {
+          if (locked.current) return;
+          incompleteDialog.current?.close("submit"); void submit();
+        }}>{t.submitAnyway}</button>
       </div>
-      {index < attempt.questions.length - 1 && <button type="button" className="mt-2 inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-medium text-primary-ink underline underline-offset-4 hover:bg-primary-soft" onClick={openReview}>{t.review}</button>}
-    </>}
+    </dialog>
     <span className="sr-only" role="status">{busy ? t.submitting : ""}</span>
   </section></>;
 }

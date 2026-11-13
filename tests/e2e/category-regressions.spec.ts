@@ -40,9 +40,8 @@ async function complete(page: Page, attempt: PublicAttempt, fixture: Fixture) {
     } else await page.getByLabel(/^La tua risposta alla domanda \d+$/).fill(key.acceptedAnswers![0]);
     if (index < attempt.questions.length - 1) await page.getByRole("button", { name: "Successiva", exact: true }).click();
   }
-  await page.getByRole("button", { name: "Vai al riepilogo" }).click();
   const pending = page.waitForResponse("**/api/attempts/submit");
-  await page.getByRole("button", { name: "Conferma e invia il test" }).click();
+  await page.getByRole("button", { name: "Correggi il test" }).click();
   const response = await pending;
   expect(response.status()).toBe(200);
   expect(await response.json()).toMatchObject({ total: attempt.questions.length, correct: attempt.questions.length, percentage: 100 });

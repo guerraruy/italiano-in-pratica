@@ -35,10 +35,17 @@ async function fillText(page: Page, total: number) {
     await page.getByLabel(/^La tua risposta alla domanda \d+$/).fill("È l'amica");
     if (index < total - 1) await page.getByRole("button", { name: "Successiva" }).click();
   }
-  await page.getByRole("button", { name: "Vai al riepilogo" }).click();
 }
 
-test("practice: anonymous six-question typed attempt, keyboard, review and real grading handoff", async ({ page }, info) => {
+async function preservedText(page: Page, total: number) {
+  for (let index = total - 1; index >= 0; index--) {
+    await expect(page.getByRole("textbox")).toHaveValue("È l'amica");
+    if (index > 0) await page.getByRole("button", { name: "Precedente" }).click();
+  }
+  for (let index = 0; index < total - 1; index++) await page.getByRole("button", { name: "Successiva" }).click();
+}
+
+test("practice: anonymous six-question typed attempt, keyboard, direct submission and real grading handoff", async ({ page }, info) => {
   const payloads: Promise<string>[] = [];
   const dataPayloads: Promise<string>[] = [];
   const submissions: unknown[] = [];
@@ -63,10 +70,8 @@ test("practice: anonymous six-question typed attempt, keyboard, review and real 
   expect(new Set(started.questions.map((q) => q.metadata?.person)).size).toBe(6);
   await expect(page.getByRole("textbox", { name: "La tua risposta alla domanda 1", exact: true })).toBeFocused();
   await expect(page.getByRole("progressbar")).toHaveAttribute("value", "0");
-  await page.getByRole("button", { name: "Vai al riepilogo" }).click();
-  await expect(page.getByRole("button", { name: "Conferma e invia il test" })).toBeDisabled();
-  await expect(page.getByText("Da rispondere", { exact: true })).toHaveCount(6);
-  await page.getByRole("button", { name: "Modifica: domanda 1", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Vai al riepilogo" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Successiva" })).toBeVisible();
   const input = page.getByLabel(/^La tua risposta alla domanda \d+$/);
   await input.fill("È l'amica"); await input.press("Enter");
   expect(submissions).toHaveLength(0);
@@ -82,12 +87,12 @@ test("practice: anonymous six-question typed attempt, keyboard, review and real 
   await fillText(page, 6);
   await expect(page.getByRole("progressbar")).toHaveAttribute("value", "6");
   await layout(page);
-  await page.evaluate(() => scrollTo(0, 0)); await page.screenshot({ path: info.outputPath("review.png"), fullPage: true });
+  await page.evaluate(() => scrollTo(0, 0)); await page.screenshot({ path: info.outputPath("final-question.png"), fullPage: true });
   expect((await Promise.all(dataPayloads)).join("\n")).not.toContain("explanation");
   const beforeSubmit = (await Promise.all(payloads)).join("\n");
   for (const marker of ["acceptedAnswers", "accepted_answers", "correctOptionId", "correct_option_id", "local-fixture:", "Forma del presente indicativo di andare.", "import_fingerprint", "get_attempt_grading_items", "IIP_PRACTICE_SIGNING_CANARY"]) expect(beforeSubmit).not.toContain(marker);
   const submitted = page.waitForResponse("**/api/attempts/submit");
-  await page.getByRole("button", { name: "Conferma e invia il test" }).click();
+  await page.getByRole("button", { name: "Correggi il test" }).click();
   expect((await submitted).status()).toBe(200);
   await expect(page.getByRole("heading", { name: "Test completato" })).toBeFocused();
   expect(submissions).toEqual([{ envelope: started.envelope, answers: started.questions.map((q) => ({ questionId: q.id, answer: "È l'amica" })) }]);
@@ -119,8 +124,7 @@ test("practice: eight pronouns, ordered single choices, answer preservation and 
     await page.getByRole("radio").first().check();
     if (index < 7) await page.getByRole("button", { name: "Successiva" }).click();
   }
-  await page.getByRole("button", { name: "Vai al riepilogo" }).click();
-  await expect(page.getByRole("button", { name: "Conferma e invia il test" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Correggi il test" })).toBeEnabled();
 });
 
 test("practice: fixed category preparation and network/expiry errors retain answers", async ({ page }, info) => {
@@ -151,15 +155,15 @@ test("practice: fixed category preparation and network/expiry errors retain answ
   await page.unroute("**/api/attempts/start");
   await begin(page); await fillText(page, 6);
   await page.route("**/api/attempts/submit", (route) => route.abort());
-  await page.getByRole("button", { name: "Conferma e invia il test" }).click();
+  await page.getByRole("button", { name: "Correggi il test" }).click();
   await expect(page.locator("main").getByRole("alert")).toContainText("Le risposte sono ancora qui");
-  await expect(page.getByText("La tua risposta: È l'amica", { exact: true })).toHaveCount(6);
+  await preservedText(page, 6);
   await page.unroute("**/api/attempts/submit");
   await page.route("**/api/attempts/submit", (route) => route.fulfill({ status: 400, json: { error: "Il tentativo non è valido o è scaduto. Inizia un nuovo test." } }));
-  await page.getByRole("button", { name: "Conferma e invia il test" }).click();
+  await page.getByRole("button", { name: "Correggi il test" }).click();
   await expect(page.locator("main").getByRole("alert")).toContainText("Dura due ore");
-  await expect(page.getByRole("button", { name: "Conferma e invia il test" })).toBeDisabled();
-  await expect(page.getByText("La tua risposta: È l'amica", { exact: true })).toHaveCount(6);
+  await expect(page.getByRole("button", { name: "Correggi il test" })).toBeDisabled();
+  await preservedText(page, 6);
 });
 
 

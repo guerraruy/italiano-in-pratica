@@ -1,3 +1,4 @@
+import { normalizeAnswer } from "@/lib/quiz/normalization";
 import Link from "next/link";
 import { Corrections } from "./corrections";
 import { useEffect, useRef } from "react";
@@ -13,8 +14,10 @@ export function Results({ attempt, result, busy, savingAgain = false, error, onR
   useEffect(() => { heading.current?.focus(); }, []);
   const items = attempt?.questions.map((question) => ({ question, item: result.items?.find((item) => item.questionId === question.id) }));
   const available = items && items.length > 0 && items.length === result.total && items.every(({ question, item }) =>
-    item && item.type === question.type && item.correctAnswers?.length > 0 &&
-    (question.type !== "multiple-choice" || [item.answer, ...item.correctAnswers].every((id) => question.options.some((option) => option.id === id))))
+    item && typeof item.answer === "string" && item.type === question.type && item.correctAnswers?.length > 0 &&
+    (question.type !== "multiple-choice" || (
+      (normalizeAnswer(item.answer) === "" || question.options.some((option) => option.id === item.answer))
+      && item.correctAnswers.every((id) => question.options.some((option) => option.id === id)))))
     && Number.isFinite(result.percentage) && Number.isFinite(result.correct) && Number.isFinite(result.attempted);
   return <section className="mt-8 min-w-0 rounded-2xl border border-stone-200 bg-white p-5 [overflow-wrap:anywhere] sm:p-8" aria-labelledby="results-title">
     <h2 id="results-title" ref={heading} tabIndex={-1} className="text-2xl font-semibold text-primary-ink">{t.completed}</h2>
@@ -24,6 +27,7 @@ export function Results({ attempt, result, busy, savingAgain = false, error, onR
         <p className="mt-2 text-3xl font-semibold">{new Intl.NumberFormat("it-IT", { maximumFractionDigits: 1 }).format(result.percentage)}%</p>
         <p className="mt-2 text-stone-700">{t.incorrectCount(result.total - result.correct)}</p>
         <p className="mt-2 text-stone-700">{t.attemptedCount(result.attempted, result.total)}</p>
+        {result.attempted < result.total && <p className="mt-2 text-stone-700">{t.unansweredCount(result.total - result.attempted)}</p>}
       </div>
       {result.persistence && result.persistence !== "not-saved" && <p role="status" className="mt-4 font-medium">{t.persistence[result.persistence]}</p>}
       {result.persistence !== "saved" && <p className="mt-4 text-stone-600">{t.resultsLimits}</p>}

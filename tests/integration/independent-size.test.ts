@@ -87,7 +87,10 @@ it("grades 1,770 mixed questions via existing bounded transport and rejects mani
     const body=JSON.stringify({envelope:a.envelope,answers:answersFor(a,large.data)});expect(Buffer.byteLength(body)).toBeLessThanOrEqual(2*1024*1024);
     const parsed=await readAttemptInput(new NextRequest("http://127.0.0.1:3100/api/attempts/submit",{method:"POST",headers:{"Content-Type":"application/json"},body}),2*1024*1024);
     expect(await submitAttempt(parsed,session)).toMatchObject({correct:1770,total:1770,percentage:100});
-    for(const bad of [{...JSON.parse(body),answers:[]},{...JSON.parse(body),answers:answersFor(a,large.data).map(item=>({...item,questionId:"forged"}))},{...JSON.parse(body),score:100},{...JSON.parse(body),answers:answersFor(a,large.data).map(item=>({...item,answer:""}))}]) await expect(submitAttempt(bad,session)).rejects.toThrow();
+    for(const bad of [{...JSON.parse(body),answers:[]},{...JSON.parse(body),answers:answersFor(a,large.data).map(item=>({...item,questionId:"forged"}))},{...JSON.parse(body),score:100},{...JSON.parse(body),answers:answersFor(a,large.data).map(item=>({...item,answer:null}))}]) await expect(submitAttempt(bad,session)).rejects.toThrow();
+    const blank = await submitAttempt({...JSON.parse(body),answers:answersFor(a,large.data).map(item=>({...item,answer:""}))},session);
+    expect(blank).toMatchObject({correct:0,total:1770,attempted:0,percentage:0});
+    expect(blank.items.every(item=>item.answer==="" && !item.correct)).toBe(true);
     await expect(submitAttempt({...JSON.parse(body),answers:answersFor(a,large.data).map(item=>({...item,answer:"opzione-forgiata"}))},session)).rejects.toThrow();
     await expect(submitAttempt(parsed,newAnonymousSession())).rejects.toThrow();
     await expect(readAttemptInput(new NextRequest("http://127.0.0.1:3100/api/attempts/submit",{method:"POST",headers:{"Content-Type":"application/json"},body:" ".repeat(65537)}))).rejects.toMatchObject({status:413});

@@ -64,9 +64,9 @@ test("subtopics: responsive search, all/none, keyboard/cancel, published union, 
     const original = data.questions.find(q => q.id === question.id)!;
     if (original.type === "text-input") await page.getByRole("textbox").fill(original.acceptedAnswers[0]);
     else await page.locator(`input[type=radio][value="${original.correctOptionId}"]`).check();
-    await page.getByRole("button", { name: index === attempt.questions.length - 1 ? "Vai al riepilogo" : "Successiva", exact: true }).click();
+    if (index < attempt.questions.length - 1) await page.getByRole("button", { name: "Successiva", exact: true }).click();
   }
-  await page.getByRole("button", { name: "Conferma e invia il test" }).click(); await expect(page.getByText("2 risposte corrette su 2", { exact: true })).toBeVisible(); await expect(page.getByText("100%", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Correggi il test" }).click(); await expect(page.getByText("2 risposte corrette su 2", { exact: true })).toBeVisible(); await expect(page.getByText("100%", { exact: true })).toBeVisible();
   const again = page.waitForResponse("**/api/attempts/start"); await page.getByRole("button", { name: "Riprova", exact: true }).click(); const retry: PublicAttempt = await (await again).json(); expect(retry.filters).toEqual(attempt.filters); expect(retry.attemptId).not.toBe(attempt.attemptId); expect(retry.questions.map(q => q.id)).not.toEqual(attempt.questions.map(q => q.id));
 });
 

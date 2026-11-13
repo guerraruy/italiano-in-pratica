@@ -59,7 +59,7 @@ test("PM3-07: compact accessible filters, Cartesian counts, soft boxes, grading 
   await page.evaluate(() => scrollTo(0, 0));
   await page.screenshot({ path: info.outputPath("metadata-boxes.png"), fullPage: true });
   for (let i = 0; i < 24; i++) { await page.getByRole("textbox").fill("risposta sintetica"); await page.getByRole("textbox").press("Enter"); }
-  await page.getByRole("button", { name: "Conferma e invia il test" }).click();
+  await page.getByRole("button", { name: "Correggi il test" }).click();
   await expect(page.getByText("24 risposte corrette su 24", { exact: true })).toBeVisible();
   const next = page.waitForResponse("**/api/attempts/start"); await page.getByRole("button", { name: "Riprova" }).click();
   const retry: PublicAttempt = await (await next).json();

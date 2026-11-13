@@ -96,8 +96,7 @@ test("account-approval: verified queue, confirmations, active session suspension
     await learner.getByLabel("La tua risposta alla domanda 1", { exact: true }).fill("uno");
     await learner.getByRole("button", { name: "Successiva", exact: true }).click();
     await learner.getByLabel("La tua risposta alla domanda 2", { exact: true }).fill("uno");
-    await learner.getByRole("button", { name: "Vai al riepilogo" }).click();
-    await learner.getByRole("button", { name: "Conferma e invia il test" }).click();
+    await learner.getByRole("button", { name: "Correggi il test" }).click();
     await expect(learner.getByRole("heading", { name: "Correzioni", exact: true })).toBeVisible();
     await learner.getByRole("button", { name: "Riprova", exact: true }).click();
     await expect(learner.getByLabel("La tua risposta alla domanda 1", { exact: true })).toHaveValue("");

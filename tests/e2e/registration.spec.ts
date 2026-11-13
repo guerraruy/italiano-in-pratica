@@ -35,8 +35,7 @@ async function practice(page: Page) {
     await page.getByLabel(/^La tua risposta alla domanda \d+$/).fill("risposta sintetica");
     if (index < 5) await page.getByRole("button", { name: "Successiva", exact: true }).click();
   }
-  await page.getByRole("button", { name: "Vai al riepilogo" }).click();
-  await page.getByRole("button", { name: "Conferma e invia il test" }).click();
+  await page.getByRole("button", { name: "Correggi il test" }).click();
   await expect(page.getByRole("heading", { name: "Correzioni", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Riprova", exact: true }).click();
   await expect(page.getByLabel("La tua risposta alla domanda 1", { exact: true })).toHaveValue("");

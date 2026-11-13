@@ -10,7 +10,7 @@ import { createGradingClient } from "@/lib/supabase/grading";
 
 const responseSchema = z.strictObject({
   questionId: z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/),
-  answer: z.string().max(10000).refine((value) => normalizeAnswer(value) !== ""),
+  answer: z.string().max(10000),
 });
 const submissionSchema = z.strictObject({
   envelope: z.string().min(1), answers: z.array(responseSchema).min(1).max(5000),
@@ -33,11 +33,11 @@ export async function submitAttempt(input: unknown, session: string | undefined,
   const responses = new Map(answers.map((answer) => [answer.questionId, answer.answer]));
   if (answers.length !== context.items.length || responses.size !== answers.length
     || context.items.some((item) => !responses.has(item.questionId)
-      || (item.optionIds && !item.optionIds.includes(responses.get(item.questionId)!)))) {
+      || (item.optionIds && normalizeAnswer(responses.get(item.questionId)!) !== "" && !item.optionIds.includes(responses.get(item.questionId)!)))) {
     throw new AttemptError(attemptMessages.submission);
   }
   // Invalid input still consumes the route IP quota, but cannot exhaust a
-  // legitimate attempt's retry allowance before complete-answer validation.
+  // legitimate attempt's retry allowance before exact membership/option validation.
   await beforeGrading?.(context);
   const serviceError = () => new AttemptError(attemptMessages.gradingService, 503);
   // Only verified context IDs reach the privileged projection; never use the
