@@ -41,3 +41,4 @@ supabase/.branches/
 
 # Owner-provided read-only import-validation files; never commit educational payloads.
 /tmp/import-validation/
+/tmp/s-conj-audit-01/
