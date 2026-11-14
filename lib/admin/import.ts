@@ -1,4 +1,5 @@
 import "server-only";
+import { applyPromptProposals, promptProposals, PROMPT_RULE_VERSION } from "@/lib/quiz/prompt-normalization";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { prepareSubtopicImport, type ImportConversion } from "./subtopic-import";
 import { primaryCategory } from "@/lib/quiz/exercise-family";
@@ -14,31 +15,37 @@ export class ImportError extends Error {
 export const importAction = z.enum(["new-edition", "draft-revision"]);
 export const importSource = z.enum(["paste", "file"]);
 
-function previewToken(raw: string, action: unknown, source: unknown, conversion: ImportConversion | undefined, expires: number) {
+function previewToken(raw: string, action: unknown, source: unknown, conversion: ImportConversion | undefined, expires: number, simplify = false) {
   const key = process.env.ATTEMPT_SIGNING_SECRET;
   if (!key || !/^[a-f0-9]{64}$/i.test(key)) throw new ImportError(t.unavailable, 503);
-  return `${expires}.${createHmac("sha256", Buffer.from(key, "hex")).update("iip-import-preview-v1\0").update(JSON.stringify([raw, action, source, conversion ?? null, expires])).digest("hex")}`;
+  return `${expires}.${createHmac("sha256", Buffer.from(key, "hex")).update("iip-import-preview-v1\0").update(JSON.stringify([raw, action, source, conversion ?? null, expires, simplify, PROMPT_RULE_VERSION])).digest("hex")}`;
 }
-async function processImport(raw: string, action: unknown, source: unknown, options: { preview?: boolean; conversion?: ImportConversion; token?: string | null } = {}) {
+async function processImport(raw: string, action: unknown, source: unknown, options: { preview?: boolean; conversion?: ImportConversion; token?: string | null; simplify?: boolean } = {}) {
   const { client } = await requireAdmin();
   const parsedAction = importAction.safeParse(action);
   const parsedSource = importSource.safeParse(source);
   if (!parsedAction.success || !parsedSource.success) throw new ImportError(t.invalid);
-  const validated = prepareSubtopicImport(raw, options.conversion);
+  let validated = prepareSubtopicImport(raw, options.conversion);
   if (!validated.success) return validated;
-  const needsPreview = validated.data.questions.some(q => q.metadata?.subtopic !== undefined);
+  const proposals = promptProposals(validated.data.questions);
+  const needsPreview = options.simplify || validated.data.questions.some(q => q.metadata?.subtopic !== undefined);
   if (needsPreview || options.preview) {
     const { data: target, error: targetError } = await client.from("quizzes").select("primary_category").eq("slug", validated.data.quiz.slug).maybeSingle();
     if (targetError) throw new ImportError(t.unavailable, 503);
     if (target && target.primary_category !== primaryCategory(validated.data.questions[0].metadata)) throw new ImportError(t.metadata, 409, "conversion.destination");
   }
+  if (options.simplify) {
+    const transformed = validateRevisionJson(JSON.stringify(applyPromptProposals(validated.data)), { mode: "draft" });
+    if (!transformed.success) return transformed;
+    validated = { ...validated, data: transformed.data, warnings: transformed.warnings };
+  }
   if (options.preview) return { success: true as const, preview: true as const, data: validated.data, report: validated.report,
-    warnings: validated.warnings, token: previewToken(raw, action, source, options.conversion, Math.floor(Date.now() / 1000) + 600) };
+    warnings: validated.warnings, proposals, simplified: options.simplify ?? false, token: previewToken(raw, action, source, options.conversion, Math.floor(Date.now() / 1000) + 600, options.simplify) };
   if (needsPreview) {
     const token = options.token ?? "";
     const expires = Number(token.split(".")[0]);
     if (!/^\d{10}\.[a-f0-9]{64}$/.test(token) || expires <= Date.now() / 1000 || expires > Date.now() / 1000 + 600
-      || !timingSafeEqual(Buffer.from(token), Buffer.from(previewToken(raw, action, source, options.conversion, expires)))) throw new ImportError("Apri una nuova anteprima e conferma i sottoargomenti prima di salvare.", 422);
+      || !timingSafeEqual(Buffer.from(token), Buffer.from(previewToken(raw, action, source, options.conversion, expires, options.simplify)))) throw new ImportError("Apri una nuova anteprima e conferma le scelte di importazione prima di salvare.", 422);
   }
   const { data, error } = await client.rpc("import_quiz_draft", {
     document: validated.data, import_action: parsedAction.data, origin: parsedSource.data,
@@ -56,13 +63,13 @@ async function processImport(raw: string, action: unknown, source: unknown, opti
   return { success: true as const, id: id.data, warnings: validated.warnings };
 }
 
-export async function saveImport(raw: string, action: unknown, source: unknown, options: { conversion?: ImportConversion; token?: string | null } = {}) {
+export async function saveImport(raw: string, action: unknown, source: unknown, options: { conversion?: ImportConversion; token?: string | null; simplify?: boolean } = {}) {
   const result = await processImport(raw, action, source, options);
   if (result.success && "preview" in result) throw new ImportError(t.unavailable, 503);
   return result;
 }
-export async function previewImport(raw: string, action: unknown, source: unknown, conversion?: ImportConversion) {
-  const result = await processImport(raw, action, source, { preview: true, conversion });
+export async function previewImport(raw: string, action: unknown, source: unknown, conversion?: ImportConversion, simplify = false) {
+  const result = await processImport(raw, action, source, { preview: true, conversion, simplify });
   if (result.success && !("preview" in result)) throw new ImportError(t.unavailable, 503);
   return result;
 }

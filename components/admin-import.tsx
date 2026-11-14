@@ -1,4 +1,6 @@
 "use client";
+import { PromptReview } from "@/components/prompt-review";
+import type { PromptProposal } from "@/lib/quiz/prompt-normalization";
 import { abuseIt } from "@/lib/strings/abuse-it";
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
@@ -18,8 +20,9 @@ export function AdminImport() {
   const router = useRouter();
   const formElement = useRef<HTMLFormElement>(null);
   const previewing = useRef(false);
+  const [simplify, setSimplify] = useState(false);
   const [convert, setConvert] = useState(false);
-  const [preview, setPreview] = useState<{ data: QuizImportV1; report: ReturnType<typeof importReport>; token: string } | null>(null);
+  const [preview, setPreview] = useState<{ data: QuizImportV1; report: ReturnType<typeof importReport>; token: string; proposals?: PromptProposal[]; simplified?: boolean } | null>(null);
   const [detected, setDetected] = useState<{ label: string; count: number }[]>([]);
   const [questionIndex, setQuestionIndex] = useState(0);
   const locked = useRef(false);
@@ -38,7 +41,7 @@ export function AdminImport() {
       if (source === "file" && (file as File).size > 2097152) throw new ImportFeedback(t.tooLarge);
       const raw = source === "file" ? file as File : String(form.get("json") ?? "");
       const response = await fetch("/api/admin/import", { method: "POST", headers: {
-        "Content-Type": "application/json", "X-Import-Action": String(form.get("action")), "X-Import-Source": source,
+        "Content-Type": "application/json", "X-Import-Prompts": simplify ? "simplify" : "preserve", "X-Import-Action": String(form.get("action")), "X-Import-Source": source,
         ...(previewing.current ? { "X-Import-Preview": "true" } : {}),
         ...(convert ? { "X-Import-Category": String(form.get("destination") ?? ""), "X-Import-Convert": form.get("confirm-conversion") === "on" ? "confirmed" : "" } : {}),
         ...(preview ? { "X-Import-Preview-Token": preview.token } : {}),
@@ -75,6 +78,8 @@ export function AdminImport() {
         <label className="flex min-h-12 items-center gap-3"><input type="checkbox" name="confirm-conversion" className="h-11 w-11 shrink-0" disabled={pending} />Confermo che tutte le categorie originali sono sottoargomenti della categoria di destinazione</label>
         <p>La conversione cambia solo category e aggiunge subtopic. Risposte, spiegazioni e domande restano conservate. Controlla l’anteprima prima di salvare.</p>
       </>}
+      <label className="flex min-h-12 items-center gap-3"><input type="checkbox" className="h-11 w-11 shrink-0" checked={simplify} disabled={pending} onChange={event => setSimplify(event.target.checked)} />Propongo di semplificare le istruzioni ridondanti</label>
+      <p>I testi originali sono conservati per impostazione predefinita. Se selezioni la semplificazione, apri l’anteprima e controlla le modifiche prima di salvare. Le istruzioni ambigue restano invariate.</p>
       <button type="button" className="action-secondary" disabled={pending} onClick={() => {
         if (!formElement.current?.checkValidity()) { formElement.current?.reportValidity(); return; }
         previewing.current = true; formElement.current.requestSubmit();
@@ -91,6 +96,7 @@ export function AdminImport() {
       <p>{preview.report.total} domande · {preview.report.subtopicCount} sottoargomenti</p>
       <p>{preview.report.converted ? "Conversione confermata: le categorie originali diventano sottoargomenti." : "Nessuna conversione necessaria."}</p>
       <ul className="max-h-64 overflow-y-auto">{preview.report.subtopics.map(item => <li key={item.value} className="break-words">{item.label}: {item.count} domande <code>({item.value})</code></li>)}</ul>
+      <PromptReview proposals={preview.proposals ?? []} applied={preview.simplified} />
       <p>Domanda {questionIndex + 1} di {preview.data.questions.length}</p>
       <pre className="whitespace-pre-wrap break-all">{JSON.stringify(preview.data.questions[questionIndex].metadata)}</pre>
       <AdminPreviewQuestion key={preview.data.questions[questionIndex].id} question={preview.data.questions[questionIndex]} />
@@ -102,6 +108,6 @@ export function AdminImport() {
     {issues.length > 0 && <div role="alert" className="space-y-2 rounded-xl border border-red-700 p-4"><ul className="space-y-2">
       {issues.map((issue, i) => <li key={i} className="break-words"><code>{issue.path}</code>: {issue.message}</li>)}
     </ul></div>}
-    <button type="submit" className="action-primary" disabled={pending}>{pending ? t.saving : t.save}</button>
+    <button type="submit" className="action-primary" disabled={pending || (simplify && !preview)}>{pending ? t.saving : t.save}</button>
   </form>;
 }

@@ -28,7 +28,7 @@ function conjugationContext(prompt: string, verb: string, tense: string, person:
   return capitalize(context);
 }
 
-export function QuestionPrompt({ question, promptId = "question-prompt" }: { question: PublicQuestion; promptId?: string }) {
+export function QuestionPrompt({ question, promptId = "question-prompt", heading = false, position }: { question: PublicQuestion; promptId?: string; heading?: boolean; position?: number }) {
   const { main, note } = splitQuestionPrompt(question.prompt);
   const secondaryNote = note !== null ? <PromptNote note={note} /> : null;
   const { category, pronounVariant, verb, tense, person } = question.metadata ?? {};
@@ -48,16 +48,18 @@ export function QuestionPrompt({ question, promptId = "question-prompt" }: { que
     && /^\p{Lu}/u.test(sentence) && /[.!?]$/u.test(sentence) && hasSingleBlank(sentence)
     && !sentence.includes("Completa la frase:");
 
-  if (!identification && !conjugation && !completion) return <PromptText prompt={question.prompt} id={promptId} />;
+  if (!identification && !conjugation && !completion) return <PromptText prompt={question.prompt} id={promptId} heading={heading} position={position} />;
 
   const context = conjugation ? conjugationContext(main, verb, tense, person) : null;
+  const Main = heading ? "h3" : "p";
   return <div className="mt-5">
     {/* Recognized originals already name the metadata; add a summary only for unfamiliar wording. */}
     <div id={promptId} className="sr-only">
       {conjugation && context === main && <p>{t.conjugationDescription(verb, tense, person)}</p>}
-      <p>{question.prompt}</p>
+      <Main>{position !== undefined && `${position}. `}{question.prompt}</Main>
     </div>
     <div aria-hidden="true">
+      {position !== undefined && <p className="mb-2 font-semibold">{position}.</p>}
       {identification ? <p className="flex flex-wrap items-baseline gap-x-3 gap-y-2 text-xl leading-relaxed">
         <strong className="font-semibold text-primary-ink">{type}</strong>
         <strong className="rounded-md bg-primary-soft px-2 py-1 font-semibold text-primary-ink">{variant}</strong>

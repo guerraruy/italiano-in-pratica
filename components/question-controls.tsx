@@ -17,8 +17,7 @@ export function QuestionControls({ question, answer, onChange, disabled = false,
   </fieldset>;
   return <div className="mt-5">
     <label htmlFor={`answer-${question.id}`} className={position ? "sr-only" : "block font-semibold"}>{position ? t.answerLabel(position) : t.answer}</label>
-    {!position && <p id={`hint-${question.id}`} className="mt-2 text-stone-600">{t.typed}</p>}
-    <input ref={inputRef} id={`answer-${question.id}`} aria-describedby={promptId ?? (!position ? `hint-${question.id}` : undefined)} placeholder={position ? t.answerPlaceholder : undefined} type="text"
+    <input ref={inputRef} id={`answer-${question.id}`} aria-describedby={promptId} placeholder={position ? t.answerPlaceholder : undefined} type="text"
       className={`${position ? "" : "mt-3 "}min-h-12 w-full min-w-0 rounded-lg border border-stone-500 bg-white px-3 py-3`}
       value={answer} onChange={(event) => onChange(event.target.value)} maxLength={10000} disabled={disabled}
       autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false}

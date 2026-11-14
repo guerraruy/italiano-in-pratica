@@ -32,10 +32,13 @@ export async function POST(request: NextRequest) {
     let raw: string;
     try { raw = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(Buffer.concat(chunks)); }
     catch { throw new ImportError(t.invalid); }
+    const promptMode = request.headers.get("x-import-prompts") ?? "preserve";
+    if (!["preserve", "simplify"].includes(promptMode)) throw new ImportError("Scegli se conservare i testi o esaminare le semplificazioni.", 422, "prompts");
+    const simplify = promptMode === "simplify";
     const conversion = request.headers.has("x-import-category") ? { destination: request.headers.get("x-import-category")!, confirmed: request.headers.get("x-import-convert") === "confirmed" } : undefined;
     const result = request.headers.get("x-import-preview") === "true"
-      ? await previewImport(raw, request.headers.get("x-import-action"), request.headers.get("x-import-source"), conversion)
-      : await saveImport(raw, request.headers.get("x-import-action"), request.headers.get("x-import-source"), { conversion, token: request.headers.get("x-import-preview-token") });
+      ? await previewImport(raw, request.headers.get("x-import-action"), request.headers.get("x-import-source"), conversion, simplify)
+      : await saveImport(raw, request.headers.get("x-import-action"), request.headers.get("x-import-source"), { conversion, simplify, token: request.headers.get("x-import-preview-token") });
     return NextResponse.json(result, { status: result.success ? ("preview" in result ? 200 : 201) : 422, headers: authHeaders });
   } catch (error) {
     if (error instanceof RequestInputError) return inputErrorResponse(error);

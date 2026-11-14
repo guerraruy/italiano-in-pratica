@@ -42,6 +42,15 @@ async function hierarchy(prompt: Locator, text: string, position?: number) {
 }
 test("prompt presentation: published mixed questions, multiline notes, keyboard, safe text and unchanged corrections", async ({ page }, info) => {
   await page.goto(`/catalogo/${fixture.data.quiz.slug}/1`);
+  await expect(page.getByRole("button", { name: "Inizia il test", exact: true })).toBeVisible();
+  // Inspect final canonical-page bodies explicitly: redirect response bodies can
+  // be evicted by Chromium before an asynchronous response listener reads them.
+  const html = await page.request.get(page.url());
+  const rsc = await page.request.get(`${page.url()}?_rsc=prompt-security`, { headers: { RSC: "1" } });
+  expect(html.ok()).toBe(true);
+  expect(rsc.ok()).toBe(true);
+  expect(rsc.headers()["content-type"]).toContain("text/x-component");
+  const publicPayloads = [await html.text(), await rsc.text()];
   const response = page.waitForResponse("**/api/attempts/start");
   await page.getByRole("button", { name: "Inizia il test", exact: true }).click();
   const attempt: PublicAttempt = await (await response).json();
@@ -73,10 +82,19 @@ test("prompt presentation: published mixed questions, multiline notes, keyboard,
     }
     if (index < 4) await section.getByRole("button", { name: "Successiva", exact: true }).click();
   }
+  for (const payload of publicPayloads) {
+    expect(payload).not.toMatch(/acceptedAnswers|correctOptionId|correct_answers|accepted_answers/);
+    for (const question of fixture.data.questions) if (question.explanation) expect(payload).not.toContain(question.explanation);
+  }
   await page.getByRole("button", { name: "Correggi il test" }).click();
   await expect(page.getByText("100%", { exact: true })).toBeVisible();
   await expect(page.getByText("5 risposte corrette su 5", { exact: true })).toBeVisible();
-  for (const q of attempt.questions) expect(await page.getByText(q.prompt, { exact: true }).textContent()).toBe(q.prompt);
+  const correctionCards = page.locator('li:has(> h4)');
+  for (const [index, q] of attempt.questions.entries()) {
+    const prompt = correctionCards.nth(index).locator(":scope > div").first();
+    expect(await prompt.textContent()).toBe(q.prompt);
+    await hierarchy(prompt, q.prompt);
+  }
   await bounds(page, section);
 });
 test("prompt presentation: authorized revision preview shares note hierarchy and labels", async ({ page }, info) => {
@@ -99,4 +117,38 @@ test("prompt presentation: authorized revision preview shares note hierarchy and
   await bounds(page, page.locator("main"));
   await page.getByRole("heading", { name: `1. ${splitQuestionPrompt(fixture.data.questions[0].prompt).main}`, exact: true }).scrollIntoViewIfNeeded();
   await page.screenshot({ path: info.outputPath("admin-notes.png") });
+});
+
+test("prompt presentation: import proposals preserve source by default and require a fresh explicit preview", async ({ page }, info) => {
+  const admin = await fixture.identity();
+  await page.goto("/accedi");
+  await page.getByLabel("Indirizzo email").fill(admin.email);
+  await page.getByLabel("Password", { exact: true }).fill(admin.password);
+  await page.getByRole("button", { name: "Accedi", exact: true }).click();
+  await expect(page).toHaveURL(/\/admin$/);
+  await page.goto("/admin/importa");
+  await page.getByLabel("Operazione").selectOption("draft-revision");
+  const data = structuredClone(fixture.data);
+  data.questions[0].prompt = "Completa: Il manuale ___ Marco è qui.\nNota: Conserva il contesto.";
+  await page.getByLabel("Contenuto JSON").fill(JSON.stringify(data));
+  const previewButton = page.getByRole("button", { name: "Anteprima dell’importazione", exact: true });
+  await previewButton.click();
+  const preview = page.getByRole("region", { name: "Anteprima dell’importazione", exact: true });
+  await expect(preview.getByRole("heading", { name: "Controlla l’importazione" })).toBeVisible();
+  await expect(preview.getByRole("heading", { name: "Completa: Il manuale ___ Marco è qui." })).toBeVisible();
+  await preview.getByText(/^Testi delle domande:/).click();
+  await expect(preview.getByText("Proposta: Il manuale ___ Marco è qui.\nNota: Conserva il contesto.", { exact: true })).toBeVisible();
+  await page.getByLabel("Propongo di semplificare le istruzioni ridondanti").check();
+  await expect(preview).toHaveCount(0);
+  const response = page.waitForResponse("**/api/admin/import");
+  await previewButton.click();
+  const result = await (await response).json();
+  expect(result.simplified).toBe(true);
+  expect(result.data.questions[0]).toEqual({ ...data.questions[0], prompt: "Il manuale ___ Marco è qui.\nNota: Conserva il contesto." });
+  await expect(preview.getByRole("heading", { name: "Il manuale ___ Marco è qui." })).toBeVisible();
+  await bounds(page, page.locator("main"));
+  await preview.getByText(/^Testi delle domande:/).click();
+  await preview.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: info.outputPath("prompt-proposals.png") });
+  expect((await fixture.db.query("select count(*)::int n from edition_revisions where edition_id=$1", [fixture.editionId])).rows[0].n).toBe(1);
 });

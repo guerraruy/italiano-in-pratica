@@ -7,6 +7,8 @@ import { incrementalIt as t } from "@/lib/strings/incremental-it";
 import { categoryLabel } from "@/lib/catalog/catalog";
 import { PRONOUN_VARIANTS } from "@/lib/quiz/metadata";
 import { AdminPreviewQuestion } from "@/components/admin-preview-question";
+import { PromptReview } from "@/components/prompt-review";
+import { promptProposals } from "@/lib/quiz/prompt-normalization";
 import type { ImportedQuestion, ValidationIssue } from "@/lib/validation/import-schema";
 
 type Preview = { coverage?: ConjugationCoverageComparison | null; filters?: Array<{ key: string; label: string; values: string[] }>; token: string; title: string; draftId: string | null; targetNumber: number;
@@ -90,6 +92,8 @@ export function AdminIncremental({ id }: { id: string }) {
       <p>{preview.publishable ? t.ready : t.incomplete}</p>
       {!!preview.warnings.length && <div><h3 className="font-bold">{t.warnings}</h3><ul>{preview.warnings.map((w,i) => <li key={i}>{w.path}: {w.message}</li>)}</ul></div>}
       <ul>{preview.similarities.map((w,i) => <li key={i}>{w.message}</li>)}</ul>
+      <PromptReview proposals={promptProposals(preview.additions)} />
+      <p>Per semplificare le nuove domande, modifica il JSON e riapri l’anteprima. L’aggiunta non sostituisce domande esistenti.</p>
       <button type="button" className="action-primary" disabled={pending} onClick={() => void submit("confirm")}>{t.confirm}</button>
       <button type="button" className="action-secondary" disabled={pending} onClick={reset}>{t.cancel}</button>
       <details><summary className="min-h-11 cursor-pointer">Esamina le nuove domande e risposte</summary><ol className="space-y-6">{preview.additions.map(q => <li key={q.id}>

@@ -59,7 +59,7 @@ describe("prompt presentation", () => {
     const prompt = '<script>alert(1)</script>\nNota: <img src=x onerror=alert(2)>';
     const markup = renderToStaticMarkup(<QuestionPrompt question={{ id: "safe", type: "text-input", prompt }} />);
     const { container } = render(<QuestionPrompt question={{ id: "safe", type: "text-input", prompt }} />);
-    expect(container.textContent).toBe('<script>alert(1)</script>Nota: <img src=x onerror=alert(2)>');
+    expect(container.textContent).toBe('<script>alert(1)</script>\nNota: <img src=x onerror=alert(2)>');
     expect(container.querySelector("script,img")).toBeNull();
     expect(markup).toContain("&lt;script&gt;");
     expect(markup).toContain("&lt;img");
@@ -92,9 +92,10 @@ describe("prompt presentation", () => {
   it("retains complete original prompts and correction values in historical read-only rendering", () => {
     const q = data.questions[0];
     const { container } = render(<Corrections questions={[splitQuestionData(q).publicQuestion]} result={{ total: 1, correct: 1, attempted: 1, percentage: 100, items: [{ questionId: q.id, type: q.type, answer: "fra", correctAnswers: ["fra"], correct: true, explanation: q.explanation }] }} />);
-    const prompt = container.querySelector("li > p");
+    const prompt = container.querySelector("li > div");
     expect(prompt?.textContent).toBe(q.prompt);
-    expect(prompt).toHaveClass("whitespace-pre-wrap");
+    expect(prompt?.querySelector("p")).toHaveClass("whitespace-pre-wrap", "text-xl");
+    expect(prompt?.querySelectorAll("p")[1]).toHaveClass("text-base", "text-stone-600");
     expect(screen.getByText(q.explanation!)).toBeInTheDocument();
     expect(screen.getAllByText("fra")).toHaveLength(2);
   });

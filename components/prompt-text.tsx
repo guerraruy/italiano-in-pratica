@@ -6,7 +6,7 @@ export function PromptText({ prompt, id, heading = false, position }: { prompt: 
   const Main = heading ? "h3" : "p";
   return <div id={id} className="mt-5 min-w-0">
     <Main className="whitespace-pre-wrap text-xl leading-relaxed break-words">{position !== undefined && `${position}. `}{main}</Main>
-    {note !== null && <PromptNote note={note} />}
+    {note !== null && <>{"\n"}<PromptNote note={note} /></>}
   </div>;
 }
 

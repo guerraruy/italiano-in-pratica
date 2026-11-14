@@ -1,4 +1,5 @@
 import { normalizeAnswer } from "@/lib/quiz/normalization";
+import { PromptText } from "@/components/prompt-text";
 import type { PublicAttempt } from "@/lib/attempts/public-attempt";
 import type { AttemptResult } from "@/lib/attempts/result";
 import { practiceIt as t } from "@/lib/strings/practice-it";
@@ -13,7 +14,7 @@ export function Corrections({ questions, result }: { questions: PublicAttempt["q
         const display = (answer: string) => question.type === "multiple-choice" ? question.options.find((option) => option.id === answer)!.text : answer;
         return <li key={question.id} className="min-w-0 rounded-xl border border-stone-300 p-4">
           <h4 className="font-semibold">{t.question(index + 1, result.total)}</h4>
-          <p className="mt-2 whitespace-pre-wrap">{question.prompt}</p>
+          <PromptText prompt={question.prompt} />
           <p className={`mt-3 font-semibold ${item.correct ? "text-emerald-900" : "text-red-800"}`}><span aria-hidden="true">{item.correct ? "✓" : "✗"} </span>{unanswered ? t.unansweredItem : item.correct ? t.correct : t.incorrect}</p>
           <dl className="mt-3 space-y-2">
             <div><dt className="font-semibold">{t.answer}</dt><dd className="whitespace-pre-wrap">{unanswered ? t.noAnswer : display(item.answer)}</dd></div>

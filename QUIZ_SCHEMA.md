@@ -392,3 +392,19 @@ The maintained paradigm excludes imperative pairs for `potere`, `dovere`, `basta
 Coverage/export adds `imperative-four-person`, per-combination `polarity`, `requiredCount: 4`, and exactly four person-count keys for imperative blocks. Mixed top-level required persons include `Lei` when present; personal/impersonal-only manifests retain their old fields.
 
 Owner-authorized installation of `20261114000000_imperative_conjugations.sql` into everyday LOCAL is complete (26 → 27 migrations). It extends only the metadata CHECK and category guard; post-install read-only comparisons preserve all educational/history rows, prior migration records, RLS, grants and other security definitions. Hosted activation is not performed. Educational import and publication remain separate owner actions. Use the existing group's **Aggiungi domande** workflow, not a new group. The audited derivative and measured final merge are described in [the linguistic and capacity report](docs/imperativo-audit.md). Original source and published snapshots remain unchanged.
+
+## S-QUIZ-PRESENTATION-01 — Prompt authoring and explicit simplification proposals
+
+Keep a concise, self-contained main `prompt`. Prefer the sentence with its blank over redundant instructions such as `Completa:`. Retain verb, tense/mood, grammatical person, imperative polarity, pronoun category, transformation directions and all context needed for a unique answer. A question asking the learner to identify a correct sentence still needs that instruction.
+
+An optional secondary note remains part of the same plain-text field, using the existing exact newline convention:
+
+```json
+"prompt": "Il responsabile telefonerà ___ sei mesi.\nNota: Il momento è nel futuro rispetto a ora."
+```
+
+There is **no separate `note` JSON property**. Keep meaningful sentence/transformation line breaks. Inline `Indizio:` and noncanonical note markers stay authored text. Shared practice, protected previews and corrections preserve line breaks and show a marked note in smaller subdued text; historical corrections always retain the original wording.
+
+Full-import previews can propose removal of only exact redundant prefixes from a capitalized, punctuated single-line sentence containing one `___` blank. Version 1 excludes conjugation metadata and potentially meaningful grammatical/transformation instructions. Unknown or ambiguous instructions remain unchanged with explicit review feedback. This is a conservative proposal, not linguistic certification: administrators must inspect both versions. Original text is the default. Selecting simplification requires a fresh protected preview, whose confirmation binds the source bytes, action, conversion, simplification choice and rule version. Saving creates only a draft and retains the original upload fingerprint; publication still requires explicit action and authoritative validation. IDs, answers, options, explanations and metadata are never transformed.
+
+Incremental previews show the same proposals for incoming questions but never apply them or replace existing IDs: revise the incoming JSON and preview again. Existing published wording must use the established full `draft-revision` or correction workflow, with immutable old revisions and original historical grades. Upload/revision limits remain unchanged; a stored revision larger than the full-upload limit cannot be replaced by uploading a split or truncated candidate.
