@@ -48,6 +48,44 @@ describe("conservative prompt proposals", () => {
     expect(applyPromptProposals({ questions: [q] }).questions[0]).toEqual(q);
   });
 });
+describe("owner-reviewed embedded scegli contexts", () => {
+  const contexts = [
+    ["io", "Sono io quello disponibile, non tu: scegli ___!"],
+    ["tu", "Sei tu quello disponibile, non io: scegli ___!"],
+    ["noi", "Siamo noi quelli disponibili, non voi: scegli ___!"],
+    ["voi", "Siete voi quelli disponibili, non noi: scegli ___!"],
+  ] as const;
+  it.each(contexts)("removes only the prefix for reviewed %s and preserves every other field", (variant, sentence) => {
+    const q = { id: `direct-stressed-${variant}-fr-1`, type: "text-input", prompt: `Completa la frase: ${sentence}`,
+      metadata: { category: "direct-stressed", pronounVariant: variant }, acceptedAnswers: ["risposta sintetica"], explanation: "Spiegazione invariata." };
+    const original = structuredClone(q);
+    expect(proposePrompt(q, 0)).toMatchObject({ status: "safe", rule: "reviewed-pronoun-choice-prefix-v2", after: sentence });
+    const result = applyPromptProposals({ questions: [q] });
+    expect(result.questions[0]).toEqual({ ...q, prompt: sentence });
+    expect(result.questions[0].prompt).toContain("scegli ___!");
+    expect(applyPromptProposals(result)).toEqual(result);
+    expect(q).toEqual(original);
+  });
+  const reviewed = { ...question, prompt: `Completa la frase: ${contexts[0][1]}`, metadata: { category: "direct-stressed", pronounVariant: "io" } };
+  it("preserves exact note bytes for a reviewed context", () => {
+    const note = "\nNota: Considera il contrasto.\nNon cambiare il verbo.";
+    const q = { ...reviewed, prompt: reviewed.prompt + note };
+    expect(proposePrompt(q, 0)).toMatchObject({ status: "safe", after: contexts[0][1] + note });
+  });
+  it.each([
+    { ...reviewed, metadata: { category: "direct-stressed", pronounVariant: "tu" } },
+    { ...reviewed, metadata: { category: "indirect-stressed", pronounVariant: "io" } },
+    { ...reviewed, type: "multiple-choice" },
+    { ...reviewed, metadata: undefined },
+    { ...reviewed, prompt: "Completa: " + contexts[0][1] },
+    { ...reviewed, prompt: "Completa la frase: Oggi scegli ___!" },
+    { ...reviewed, prompt: "Completa la frase: Scegli il pronome ___!" },
+    { ...reviewed, prompt: reviewed.prompt + " Scrivi il pronome." },
+  ])("keeps the instruction guard for nonreviewed text/type/metadata: $prompt", q => {
+    expect(proposePrompt(q, 0)).toMatchObject({ status: "review", after: q.prompt });
+    expect(applyPromptProposals({ questions: [q] }).questions[0]).toEqual(q);
+  });
+});
 it("uses specialized practice presentation in admin while retaining original numbered heading and note description", () => {
   const prompt = "Coniuga 'andare' al presente: voi\nNota: Considera il soggetto.";
   const { container } = render(<AdminPreviewQuestion position={2} question={{ id: "conj", type: "text-input", prompt, metadata: { verb: "andare", tense: "presente", person: "voi" } }} />);
