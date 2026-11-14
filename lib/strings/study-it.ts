@@ -1,0 +1,16 @@
+export const studyIt = {
+  title: "Studia le coniugazioni",
+  intro: "Scegli un verbo e i tempi da studiare. Scrivi le forme oppure lascia i campi vuoti per scoprirle.",
+  scope: "Le forme provengono dagli esercizi pubblicati: alcune alternative dipendono dal contesto e potrebbero non essere incluse. Non vengono salvate risposte o risultati.",
+  search: "Cerca un verbo", verb: "Verbo", choose: "Scegli un verbo", noVerbs: "Nessun verbo trovato.",
+  tenses: "Tempi da studiare", load: "Studia i tempi selezionati", loading: "Caricamento delle coniugazioni…",
+  chooseTense: "Seleziona almeno un tempo.", verify: "Verifica e mostra le risposte", retry: "Riprova",
+  correct: "Corretto", incorrect: "Non corretto",
+  rare: "variante rara", single: "Forma unica", participle: "Forma di dizionario: maschile singolare",
+  revealed: "Risposte mostrate.", cleared: "Campi svuotati. Puoi riprovare.",
+  unavailable: "Le coniugazioni non sono disponibili al momento. Riprova tra poco.",
+  invalid: "Seleziona un verbo e tempi disponibili.",
+  affirmative: "Forma affermativa", negative: "Forma negativa",
+  applaudire: "Per applaudire sono preferite le forme contemporanee senza -isc-. Le varianti rare pubblicate restano accettate.",
+  volere: "La forma vogli è rara e ha valore esortativo.",
+};

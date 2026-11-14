@@ -55,6 +55,7 @@ These are functional IDs for traceability; the acceptance criteria in Section 11
 ### 2.1 Visitor (`guest`)
 
 - Can view and filter published quizzes and editions, complete an exercise, view the final grade and explanations, and retry.
+- Can study selected current-published conjugations without an account through the limited read-only exception in §5.4.
 - Does not have to provide an email, log in, or request approval.
 - May have in-progress session state in the browser, but cross-device progress is not promised. The MVP need not retain anonymous history after the session.
 - Cannot access administration functions or private learner histories.
@@ -178,6 +179,8 @@ Only `12 | 24 | 48 | "all"` are allowed; reject other numbers/types, forged filt
 
 ### 5.3 Correction and scores
 
+**S-CONJ-STUDY-01 exception:** The separate public **Studia le coniugazioni** section described in §5.4 intentionally reveals selected published conjugation forms. Quiz correction, scoring and protected-answer delivery remain unchanged.
+
 - **Direct completion (S-UI-02):** Keep **Precedente** and **Successiva** on nonfinal questions; the final primary action is **Correggi il test**. Remove **Vai al riepilogo** and the mandatory **Controlla prima di inviare** state. Reaching or answering the final question never submits automatically. Typed Enter advances nonfinal questions and focuses the final correction action; activating that action explicitly submits. Sequential navigation permits skipping and later changing answers without loss.
 - Fully answered attempts submit immediately, with no confirmation. When any response is missing (unselected choice or empty/whitespace-only text under existing normalization), show an accessible native modal with the missing count, **Continua il test** and **Correggi comunque**. Continue preserves every response and focuses the first missing question; Escape restores the correction trigger. Confirm sends all signed question IDs and unchanged raw string responses (empty string for an untouched question). The existing scorer counts blanks incorrect and excludes them from attempted count; total/percentage denominator remains the entire signed selection. Nonblank choice answers must still match signed option IDs.
 - Disable answers, navigation, abandonment and submission while a request is in flight; synchronously lock duplicate actions. Display Italian loading/error feedback. Failure retains the original envelope/responses for deterministic and saved-history-idempotent retry, with expiry and rate limits intact. Corrections appear only after server-confirmed success. Fresh **Riprova** retains signed group/filters/subtopics/size under the existing current-revision policy and clears answers/results. Historical result links and admin previews are separate and unchanged; the old review state has no route or persisted URL requiring redirection. No sampling, grading, educational content, table-shape or historical regrading change is part of this task; the sole database routine change is described below.
@@ -189,6 +192,14 @@ Only `12 | 24 | 48 | "all"` are allowed; reject other numbers/types, forged filt
 - For grammatical forms with gender agreement, JSON must enumerate appropriate acceptable variants (e.g. `sono andato`, `sono andata`) when both are valid in the exercise.
 - Avoid revealing private answer keys in initial page HTML, React Server Component payloads, public database queries or client-side bundles. Grade on the server at submission time; only then return item-level correct answers and explanations.
 - This is a learning tool, not a secure examination product. Rate-limit anonymous grading to discourage automated answer harvesting; anti-cheat infrastructure is not required.
+
+### 5.4 Studia le coniugazioni (S-CONJ-STUDY-01)
+
+Public study uses only the current published revision of the existing **Coniugazioni — Risposta scritta** group. Existing question metadata and accepted answers are authoritative; no second conjugation database, imported audit inventory, generated missing forms, new tables or saved responses. Search the available published verbs (81 in the owner audit), select one or multiple available tenses, then type one answer per grammatical slot. Order personal forms io/tu/lui-lei/noi/voi/loro; gerundio and participio passato have one slot; imperative has tu/Lei/noi/voi in separate affirmative/negative blocks. Each block is corrected independently with **Verifica e mostra le risposte**, using the quiz's existing normalization against every stored accepted alternative. Editing uses compact rows with person/form label and input on the same line. Enter moves focus to the next editable study input in visual order across blocks; at the end it focuses verification without activating it. Reveal removes the inputs and shows person and expected forms inline: normalized blanks are neutral black without grading labels/icons; correct nonempty answers show expected forms in green; incorrect nonempty answers show expected forms in black followed by the learner's form in red parentheses. Correct/incorrect labels remain screen-reader-only for nonempty answers. All-empty blocks simply reveal all forms neutrally. Never show scores, percentages, unanswered counts or error summaries. Editing offers one verification action; reveal offers only **Riprova**, which clears that block and restores focus to its first remounted input. Study never starts/submits attempts or writes histories, and requires no account.
+
+Display reliably recognized paired essere compound forms with compact gender notation, e.g. **sono andato/a**, **siamo andati/e**. This is display-only: retain every original accepted answer for validation and do not make the abbreviation a required or newly accepted input. Never collapse different auxiliaries, stems, meanings or ambiguous constructions; preserve all other explicitly required alternatives inline without invented sense, auxiliary or register classifications. Published answers remain unchanged. For the eight audited applaudire present/subjunctive slots, prefer stored contemporary forms and label stored -isc- alternatives as rare; do not generate a missing preferred answer. Explain that tables reflect the published exercises and may omit context-dependent alternatives. Document remaining linguistic review needs.
+
+A narrow server-side read-only contract accepts only a selected verb and bounded selected tenses, resolves the approved group's current publication itself, and returns only grammatical slots and accepted conjugation forms for that selection. Catalog responses contain only verbs/available tenses. Never accept arbitrary group, revision or question IDs, and never return prompts, explanations, unrelated keys, full question banks, drafts, superseded content, administrative information, identities or histories. Recheck current publication after reading. Existing trusted selected-item read facilities may be reused server-side without changing their privileges; discard their extra fields before public serialization. No grading, signed-attempt, authorization or answer-protection mechanism is relaxed.
 
 ## 6. JSON import contract (version 1)
 
@@ -308,7 +319,7 @@ Simplifications:
 
 ### 9.1 Navigation and page requirements
 
-**Student-facing pages:** public home/catalog, quiz/edition overview, interactive attempt, final results, login/signup/verification/pending approval, and personal history for approved accounts.
+**Student-facing pages:** public home/catalog, quiz/edition overview, interactive attempt, final results, Studia le coniugazioni (§5.4), login/signup/verification/pending approval, and personal history for approved accounts.
 
 **Admin pages:** simple dashboard, quiz and edition list, import/preview, question editor and revision history, and registration approval queue.
 
@@ -347,6 +358,8 @@ Simplifications:
 
 The question display model returned to the browser contains question ID, prompt, relevant metadata and choices, **never** the correct answer or explanation revealing it. On completion, the server fetches the protected key, grades against the **exact immutable revision**, and returns result details. The UI renders all result text in Italian.
 
+**Limited public study exception (S-CONJ-STUDY-01):** §5.4 authorizes accepted conjugation forms only for the selected verb/tense(s) from the current published revision of Coniugazioni — Risposta scritta. This separate, read-only study contract does not change quiz preparation/submission payloads or expose any unrelated keys, full question banks, private/admin data, drafts or superseded revisions.
+
 ## 11. Quality and acceptance criteria
 
 Each criterion must have at least one specified verification method in the implementation plan.
@@ -360,8 +373,8 @@ Each criterion must have at least one specified verification method in the imple
 | AC-05 | With one verb and one personal tense selected, a standard conjugation attempt contains exactly six questions, one randomly sampled per person from a pool covering all six persons; multiple questions per person are allowed in the dataset. |
 | AC-06 | Pronoun types can be selected individually, in arbitrary combinations, or all together. Original four subjects retain eight-variant minimum coverage and legacy eight/32 sampling. An explicit all-questions group makes every eligible question available, with variable per-variant counts; runtime All includes each once, while optional numeric attempts follow Section 5.2.1; reflexive/ne subjects use all-questions without artificial eight-slot requirements. |
 | AC-07 | Retry starts a fresh shuffled attempt; when possible its order differs from the previous attempt. |
-| AC-08 | Correct answers and explanations appear only once the completed test is submitted. |
-| AC-09 | Correct-answer data is absent from public HTML, client payloads, public APIs and client bundles before submission. |
+| AC-08 | Quiz correct answers and explanations appear only once the completed test is submitted; separate public conjugation study follows §5.4. |
+| AC-09 | Quiz correct-answer data is absent from public HTML, client payloads, public APIs and client bundles before submission. The sole public study exception is the narrow current-published conjugation selection in §5.4/§10.1; unrelated keys and quiz payload protections remain unchanged. |
 | AC-10 | Server independently calculates grades; manipulating a client score does not alter the stored result. |
 | AC-11 | A new account requires email verification and manual admin approval before saved-progress features are enabled. |
 | AC-12 | A pending, rejected or suspended user may still take public quizzes but cannot read or write protected learner history. |

@@ -1,0 +1,35 @@
+# Studia le coniugazioni — S-CONJ-STUDY-01
+
+La sezione pubblica `/studia/coniugazioni` usa la revisione pubblicata corrente del gruppo **Coniugazioni — Risposta scritta**, identificato sul server da `30000000-0000-4000-8000-000000000001`. Non usa l’inventario dell’audit come database e non genera forme mancanti. Il riferimento dell’audit del 13 novembre 2026 conta 81 verbi, 5.152 slot completi e 5.176 domande: i sei slot di andare/presente hanno ciascuno cinque candidati. Le risposte di tutti i candidati di uno slot vengono unite senza eliminare alternative distinte.
+
+## Contratto pubblico e sicurezza
+
+`GET /api/studio/coniugazioni` restituisce solo l’inventario dei verbi dichiarati dalla pubblicazione. Con `verb=andare` restituisce i tempi completi osservati per quel verbo, senza risposte. Con `verb=andare&tense=presente&tense=gerundio` restituisce soltanto i blocchi selezionati, con `tense`, eventuale `polarity` e `slots` composti da `person` e `acceptedAnswers`. Le risposte includono anche l’inventario pubblico di selezione (`verbs`, `verb`, `tenses`); mai prompt, spiegazioni, ID di domande/revisioni, opzioni, dati amministrativi o personali. Un solo verbo per richiesta, al massimo 24 tempi distinti e 8.192 caratteri URL; valori non dichiarati o blocchi incompleti vengono rifiutati. Nessun selettore arbitrario di gruppo, revisione o domanda è accettato.
+
+Il lettore server verifica il gruppo, la visibilità pubblicata, la categoria coniugazioni e la revisione attiva. Legge soltanto metadati di quel verbo (e, quando richiesti, dei tempi selezionati), con paginazione. Richiede le chiavi dei soli ID così derivati tramite la funzione di sola lettura `get_attempt_grading_items`, già riservata al server. La funzione restituisce internamente anche campi non necessari allo studio: questi vengono scartati dalla validazione/proiezione e non raggiungono il browser. Prima di rispondere viene ricontrollato il puntatore corrente, anche per sessioni amministrative. Gli errori sono tradotti in messaggi italiani; le risposte HTTP hanno `Cache-Control: private, no-store`.
+
+È l’eccezione didattica intenzionale approvata in SPEC §5.4/§10.1/AC-09. Nessun permesso SQL, policy RLS, funzione di correzione, firma del tentativo, importazione, migrazione o dato pubblicato viene modificato. Le query dirette alle chiavi restano vietate agli utenti pubblici. Non vengono usati endpoint di tentativi, limiti con scritture di contatori, salvataggi o cronologia. La correzione dello studio riusa `normalizeAnswer` e resta interamente locale al componente.
+
+## Presentazione e limiti linguistici
+
+- Le tabelle rispettano l’ordine dei paradigmi condivisi: sei persone, forma unica, oppure tu/Lei/noi/voi in due blocchi di imperativo. Ogni blocco ha rivelazione/correzione e ripetizione indipendenti. In modifica, persona e campo condividono una riga; Invio passa al successivo campo editabile in ordine visivo, anche nel blocco seguente. Alla fine passa al pulsante di verifica senza attivarlo. Dopo la verifica i campi scompaiono: la forma è nera per i vuoti, verde per risposte corrette, nera con errore digitato in rosso tra parentesi per risposte errate. Le etichette di correttezza rimangono solo per lettori di schermo; Riprova ripristina campi vuoti e focus. Il participio passato viene indicato come forma di dizionario maschile singolare, senza inventare altre flessioni.
+- La notazione compatta di genere (`sono andato/a`, `siamo andati/e`) viene usata soltanto nei quattro tempi composti riconosciuti, quando coincidono ausiliare essere/persona, eventuale clitico riflessivo e due forme pubblicate con la stessa base e le desinenze di genere attese. La notazione è solo visiva e non è accettata come nuova risposta. Una forma senza controparte rimane tra le alternative non classificate. Le risposte con avere e tutte le forme non riconosciute rimangono visibili come forme accettate, senza attribuzioni di senso/transitività.
+- Per appartenere sono presenti entrambi gli ausiliari nei quattro tempi composti. Per cambiare, cominciare, continuare, correre e diminuire il materiale pubblicato comprende entrambi solo in congiuntivo passato e condizionale passato; passato prossimo e trapassato prossimo riflettono esercizi contestuali con avere. Le tabelle non sono una descrizione esaustiva di tutti gli usi possibili. Occorre revisione linguistica prima di aggiungere rami mancanti o etichette semantiche.
+- Potere, dovere e volere hanno avere nei composti pubblicati: non si deduce da questo una regola universale sui verbi servili. Il valore esortativo raro di vogli viene segnalato; le varianti non credete/non crediate e le collocazioni alternative dei pronomi restano accettate senza altre classificazioni. L’ortografia degli apostrofi resta quella pubblicata e non viene equiparata automaticamente ad altre grafie.
+
+## Otto slot di applaudire
+
+Le risposte pubblicate restano esattamente invariate. Soltanto per presente e congiuntivo presente, persone io/tu/lui-lei/loro, la presentazione mostra prima le forme contemporanee già memorizzate e poi quelle in -isc-, etichettate **variante rara**. Entrambe sono accettate dalla verifica; non viene creata una forma contemporanea assente. La scelta di registro segue [Treccani, Applaudo o applaudisco?](https://www.treccani.it/enciclopedia/applaudo-o-applaudisco_%28La-grammatica-italiana%29/) e il [Vocabolario Treccani, applaudire](https://www.treccani.it/vocabolario/applaudire/). La revisione editoriale della coerenza tra esercizi presenti/congiuntivi e imperativo, dove queste forme rare non sono pubblicate, resta aperta.
+
+Gli ID segnalati dall’audit sono:
+
+- `inc-20261106-r6-applaudire-pres-io`
+- `inc-20261106-r6-applaudire-pres-tu`
+- `inc-20261106-r6-applaudire-pres-lui-lei`
+- `inc-20261106-r6-applaudire-pres-loro`
+- `inc-20261106-r6-applaudire-congp-io`
+- `inc-20261106-r6-applaudire-congp-tu`
+- `inc-20261106-r6-applaudire-congp-lui-lei`
+- `inc-20261106-r6-applaudire-congp-loro`
+
+Nessuna certificazione lessicografica esaustiva di tutte le forme semplici è implicata dall’audit strutturale o da questa implementazione.
