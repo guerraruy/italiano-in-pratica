@@ -121,7 +121,7 @@ it("keeps incomplete corrections available and accurately reports a transient pe
   fetcher.mockResolvedValueOnce(json(partial)); await user.click(correction());
   await user.click(within(dialog()).getByRole("button", { name: t.submitAnyway }));
   expect(await screen.findByText(t.persistence.failed)).toBeVisible();
-  expect(screen.getByRole("heading", { name: t.corrections })).toBeVisible(); expect(screen.getByText(t.noAnswer)).toBeVisible();
+  expect(screen.getByRole("heading", { name: t.corrections })).toBeVisible(); expect(screen.getByText(t.badgeUnanswered)).toBeVisible();
   expect(screen.queryByText(t.persistence.saved)).toBeNull();
   fetcher.mockResolvedValueOnce(json({...partial,persistence:"saved"})); await user.click(screen.getByRole("button", { name: t.saveAgain }));
   expect(await screen.findByText(t.persistence.saved)).toBeVisible();
