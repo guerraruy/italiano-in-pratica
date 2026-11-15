@@ -137,7 +137,7 @@ describe("attempt-start", () => {
       expect(result.questions.every((question) => (categories as readonly string[]).includes(question.metadata!.category!))).toBe(true);
     }
   });
-  it("retry verifies prior session/context, issues a fresh envelope and uses deterministic different-order fallback", async () => {
+  it("retry verifies prior session/context, issues a fresh envelope and independently samples and orders SQL candidates", async () => {
     const random = vi.spyOn(Math, "random").mockReturnValue(0.5);
     try {
       const first = await startAttempt(client, { editionId: edition1, filters }, session);
@@ -147,7 +147,10 @@ describe("attempt-start", () => {
       expect(next.filters).toEqual(first.filters);
       expect(next.edition.id).toBe(first.edition.id);
       const ids = first.questions.map((q) => q.id);
-      expect(next.questions.map((q) => q.id)).toEqual([ids[1], ids[0], ...ids.slice(2)]);
+      // SQL candidate draws do not consume the injected JS shuffle RNG.
+      // Exact constant-RNG ordering fallback has its own selected-set unit test.
+      expect(next.questions.map((q) => q.id)).not.toEqual(ids);
+      expect(new Set(next.questions.map(q => q.metadata!.person)).size).toBe(6);
       expect(verifyAttempt(next.envelope, session).attemptId).toBe(next.attemptId);
       for (const [input, cookie] of [
         [{ editionId: edition1, filters, previousEnvelope: first.envelope }, newAnonymousSession()],

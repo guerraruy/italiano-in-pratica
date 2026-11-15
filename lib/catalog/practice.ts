@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { primaryCategory } from "@/lib/quiz/exercise-family";
 import type { QuestionMetadata } from "@/lib/quiz/metadata";
 import { getPracticeFilters } from "@/lib/catalog/practice-filters";
+import { missingReader, preparationSchema } from "@/lib/question-storage/retrieval";
 import { practiceIt } from "@/lib/strings/practice-it";
 
 /** Metadata only, through public RLS reads; no pool or selection algorithm in the browser. */
@@ -16,6 +17,12 @@ export async function getPracticeSetup(slug: string, number: number) {
     .select("id,active_revision_id").eq("quiz_id", quiz.id).eq("number", number).eq("visibility", "published").maybeSingle();
   if (editionError) throw fail();
   if (!edition) return null;
+  const prepared = await client.rpc("qs_prepare", { target: edition.id });
+  if (!prepared.error) {
+    if (!preparationSchema.safeParse(prepared.data).success) throw fail();
+    return { editionId: edition.id as string, subject: null, selective: { category: quiz.primary_category as string } };
+  }
+  if (!missingReader(prepared.error)) throw fail();
   const { data: revision, error: revisionError } = await client.from("published_revisions")
     .select("settings,filters").eq("id", edition.active_revision_id).maybeSingle();
   if (revisionError || !revision) throw fail();

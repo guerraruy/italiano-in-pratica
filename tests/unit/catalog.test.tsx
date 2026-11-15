@@ -6,6 +6,7 @@ import HomePage from "@/app/page";
 import CatalogPage from "@/app/catalogo/page";
 import { getCatalog } from "@/lib/catalog/queries";
 import { permanentRedirect } from "next/navigation";
+vi.mock("@/lib/catalog/pages", () => ({ catalogCategoryPage: vi.fn(async () => null) }));
 vi.mock("@/lib/categories/read", () => ({ getPublicCategorySettings: vi.fn(async () => []) }));
 vi.mock("@/lib/catalog/queries", () => ({ getCatalog: vi.fn() }));
 vi.mock("next/navigation", () => ({ permanentRedirect: vi.fn(() => { throw new Error("redirect"); }) }));

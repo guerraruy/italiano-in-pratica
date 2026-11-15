@@ -4,6 +4,8 @@ import type { PublicQuestion } from "@/lib/quiz/public-question";
 import { selectAttemptQuestions } from "./selection";
 import { issueAttempt, verifyAttempt } from "./envelope";
 import { AttemptError, attemptMessages } from "./errors";
+import { selectedAttempt, RetrievalError } from "@/lib/question-storage/retrieval";
+import { orderSelectedQuestions } from "@/lib/quiz/selection";
 import { startRequestSchema } from "./validation";
 
 /** Public-key/RLS reads only. Explicit edition/revision checks also constrain admin
@@ -12,7 +14,7 @@ import { startRequestSchema } from "./validation";
 export async function startAttempt(client: Awaited<ReturnType<typeof createClient>>, input: unknown, session: string, learnerId?: string) {
   const parsed = startRequestSchema.safeParse(input);
   if (!parsed.success) throw new AttemptError(attemptMessages.invalid);
-  const { editionId, filters, previousEnvelope, attemptSize, expectedCount } = parsed.data;
+  const { editionId, filters, previousEnvelope, attemptSize, expectedCount, expectedRevision } = parsed.data;
   const previous = previousEnvelope ? verifyAttempt(previousEnvelope, session) : undefined;
   if (previous && (previous.editionId !== editionId || (previous.attemptSize ?? "all") !== (attemptSize ?? "all") || Object.keys({ ...previous.filters, ...filters }).some((key) => {
     const dimension = key as keyof typeof filters;
@@ -34,6 +36,17 @@ export async function startAttempt(client: Awaited<ReturnType<typeof createClien
     || typeof revision.settings.shuffleOptions !== "boolean" || revision.settings.correctionMode !== "after-submit"
     || (revision.settings.questionSelection !== undefined && !["one-per-slot", "all-questions"].includes(revision.settings.questionSelection))) throw serviceError();
 
+  // A missing migration is explicit pre-rollout legacy compatibility only.
+  // No missing/unready version reference can select this fallback.
+  let selective;
+  try { selective = await selectedAttempt({ editionId, filters, attemptSize, expectedCount, expectedRevision }); }
+  catch (error) { if (error instanceof RetrievalError) throw new AttemptError(error.message, error.status); throw error; }
+  if (selective) {
+    const selected = orderSelectedQuestions(selective.questions, selective.settings, Math.random, previous?.items.map(item => item.questionId));
+    const { envelope, context } = issueAttempt(editionId, selective.revisionId, filters, selected, session, undefined, learnerId, attemptSize);
+    if (Buffer.byteLength(JSON.stringify({ editionId, filters, previousEnvelope: envelope, attemptSize, expectedCount: selected.length })) > 64 * 1024) throw new AttemptError(attemptMessages.invalid, 413);
+    return { ...(attemptSize !== undefined ? { attemptSize } : {}), envelope, attemptId: context.attemptId, edition: selective.edition, revisionId: selective.revisionId, filters: context.filters, createdAt: context.createdAt, expiresAt: context.expiresAt, questions: selected };
+  }
   const questions: PublicQuestion[] = [];
   // Fetch every page: pool sizes must not silently truncate at PostgREST's cap.
   for (let offset = 0; ; offset += 1000) {

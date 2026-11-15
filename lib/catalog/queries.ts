@@ -1,11 +1,13 @@
 import "server-only";
+import { selectiveCatalog } from "@/lib/question-storage/catalog";
 import { createClient } from "@/lib/supabase/server";
 import type { CatalogQuiz, CatalogEdition } from "./catalog";
 import { it } from "@/lib/strings/it";
 
 // Explicit public fields only. No full revisions, prompts, answers or provenance.
 // Pagination avoids PostgREST's row cap silently truncating counts/categories.
-export async function readCatalog(client: Awaited<ReturnType<typeof createClient>>, slug?: string): Promise<CatalogQuiz[]> {
+export async function readCatalog(client: Awaited<ReturnType<typeof createClient>>, slug?: string, number?: number): Promise<CatalogQuiz[]> {
+  try { const selective = await selectiveCatalog(client, slug, number); if (selective) return selective; } catch { throw new Error(it.error.description); }
   const quizzes: CatalogQuiz[] = [];
   for (let offset = 0; ; offset += 100) {
     let query = client.from("quizzes").select("id,slug,title,description,level,catalog_metadata,primary_category").order("slug").range(offset, offset + 99);
@@ -48,4 +50,4 @@ export async function readCatalog(client: Awaited<ReturnType<typeof createClient
   }
   return quizzes;
 }
-export async function getCatalog(slug?: string) { return readCatalog(await createClient(), slug); }
+export async function getCatalog(slug?: string, number?: number) { return readCatalog(await createClient(), slug, number); }

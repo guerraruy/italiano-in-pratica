@@ -30,7 +30,7 @@ function harness({ stale = false, keyError = false, rows = source.questions, key
     return chain;
   });
   const rpc = vi.fn().mockResolvedValue({ data: keys, error: keyError ? { message: "PRIVATE_PROVIDER_ERROR" } : null });
-  return { client: { from } as unknown as Awaited<ReturnType<typeof createClient>>, calls, from, rpc,
+  return { client: { from, rpc: vi.fn().mockResolvedValue({ data: null, error: { code: "PGRST202" } }) } as unknown as Awaited<ReturnType<typeof createClient>>, calls, from, rpc,
     factory: vi.fn(() => ({ rpc })) as unknown as typeof createGradingClient };
 }
 

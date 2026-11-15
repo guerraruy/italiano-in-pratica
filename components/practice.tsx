@@ -13,18 +13,18 @@ import { VerbMultiSelector } from "@/components/verb-multi-selector";
 import { MultiSelectFilter } from "@/components/multi-select-filter";
 import { QuestionPrompt } from "@/components/question-prompt";
 import { QuestionControls } from "@/components/question-controls";
-import type { PracticeSubject, PublicAttempt } from "@/lib/attempts/public-attempt";
+import type { AttemptFilters, PracticeSubject, PublicAttempt } from "@/lib/attempts/public-attempt";
 import type { AttemptResult } from "@/lib/attempts/result";
 import { practiceIt as t } from "@/lib/strings/practice-it";
 
-export function Practice({ editionId, subject, categoryHref = "/", children }: { editionId: string; subject: PracticeSubject | null; categoryHref?: string; children?: ReactNode }) {
+export function Practice({ editionId, subject, categoryHref = "/", children, prepared, onStarted, onStartBusyChange }: { editionId: string; subject: PracticeSubject | null; categoryHref?: string; children?: ReactNode; prepared?: { filters: AttemptFilters; count: number; size: AttemptSize; revision?: string }; onStarted?: () => void; onStartBusyChange?: (busy: boolean) => void }) {
   const [selection, setSelection] = useState<PracticeSelection>(() => practiceDefaults(subject));
-  const configuration = practiceConfiguration(subject, selection);
+  const configuration = prepared ? { filters: prepared.filters, count: prepared.count, combinationSizes: [] } : practiceConfiguration(subject, selection);
   const independent = subject?.independentSize === true;
   const availableSizes = independent ? [...ATTEMPT_SIZES] : availableAttemptSizes(configuration?.combinationSizes ?? []);
   const [size, setSize] = useState<AttemptSize>(() => defaultAttemptSize(availableSizes));
-  const effectiveSize = availableSizes.includes(size) ? size : defaultAttemptSize(availableSizes);
-  const actualCount = configuration ? independent ? independentAttemptCount(effectiveSize, configuration.count)
+  const effectiveSize = prepared?.size ?? (availableSizes.includes(size) ? size : defaultAttemptSize(availableSizes));
+  const actualCount = prepared ? prepared.count : configuration ? independent ? independentAttemptCount(effectiveSize, configuration.count)
     : subject?.id === "conjugation" && effectiveSize !== "all" ? effectiveSize : configuration.count : 0;
   const [sizeNotice, setSizeNotice] = useState("");
   const [attempt, setAttempt] = useState<PublicAttempt | null>(null);
@@ -46,7 +46,7 @@ export function Practice({ editionId, subject, categoryHref = "/", children }: {
   const unfinished = attempt !== null && result === null;
   const emptySelection = subject?.controls.some((control) => control.multiple && (selection[control.key] as string[]).length === 0);
   const invalidSelection = subject?.id === "conjugation" ? t.incompleteConjugation : independent ? t.independentSize.invalid : t.selection;
-  const selectionError = !subject ? t.subjectUnavailable : configuration ? actualCount > 5000 ? t.attemptCapacity : ""
+  const selectionError = prepared ? prepared.count > 5000 ? t.attemptCapacity : "" : !subject ? t.subjectUnavailable : configuration ? actualCount > 5000 ? t.attemptCapacity : ""
     : emptySelection ? (subject.id === "conjugation" ? t.noConjugation : subject.controls.some(c => c.key === "subtopic") ? t.subtopics.empty : t.noTypes) : invalidSelection;
 
   function applySelection(next: PracticeSelection) {
@@ -89,17 +89,17 @@ export function Practice({ editionId, subject, categoryHref = "/", children }: {
   async function start(retry = false) {
     if (locked.current || (attempt && !retry)) return;
     if (!retry && selectionError) return;
-    locked.current = true; setBusy(true); setError("");
+    locked.current = true; setBusy(true); onStartBusyChange?.(true); setError("");
     try {
       const response = await fetch("/api/attempts/start", { method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify(retry && attempt ? { editionId: attempt.edition.id, filters: attempt.filters, previousEnvelope: attempt.envelope, ...(attempt.attemptSize !== undefined ? { attemptSize: attempt.attemptSize, expectedCount: attempt.questions.length } : {}) }
-          : { editionId, filters: configuration!.filters, ...(subject?.id === "conjugation" || independent ? { attemptSize: effectiveSize, expectedCount: actualCount } : {}) }) });
+          : { editionId, filters: configuration!.filters, ...(prepared?.revision ? { expectedRevision: prepared.revision } : {}), ...(prepared || subject?.id === "conjugation" || independent ? { attemptSize: effectiveSize, expectedCount: actualCount } : {}) }) });
       if (!response.ok) { setError(response.status === 413 ? t.transportStart : response.status === 429 ? abuseIt.limited : retry ? t.retryError : response.status === 400 ? invalidSelection : t.startError); return; }
       const data: PublicAttempt = await response.json();
       setAnswers({}); setIndex(0); setExpired(false); setResult(null);
-      setAttempt(data);
+      setAttempt(data); onStarted?.();
     } catch { setError(retry ? t.retryError : t.startError); }
-    finally { locked.current = false; setBusy(false); }
+    finally { locked.current = false; setBusy(false); onStartBusyChange?.(false); }
   }
 
   const answerFor = (id: string) => Object.hasOwn(answers, id) ? answers[id] : "";

@@ -86,6 +86,9 @@ export function StudyExercise({ verb, table }: { verb: string; table: StudyTable
 export function ConjugationStudy() {
   const id = useId();
   const request = useRef<AbortController | null>(null);
+  const inventoryGeneration=useRef(0);
+  const [nextCursor,setNextCursor]=useState<string|null>(null);
+  const [paged,setPaged]=useState(false);
   const [verbs, setVerbs] = useState<string[]>([]);
   const [query, setQuery] = useState("");
   const [verb, setVerb] = useState("");
@@ -98,7 +101,7 @@ export function ConjugationStudy() {
 
   useEffect(() => {
     const controller = new AbortController(); request.current = controller;
-    fetchStudy("", [], controller.signal).then(data => { if (!controller.signal.aborted) { setVerbs(data.verbs); setLoading(false); } })
+    fetchStudy("", [], controller.signal).then(data => { if (!controller.signal.aborted) { setVerbs(data.verbs); setNextCursor(data.nextCursor??null);setPaged(data.nextCursor!==undefined); setLoading(false); } })
       .catch(() => { if (!controller.signal.aborted) { setError(t.unavailable); setLoading(false); } });
     return () => { request.current?.abort(); };
   }, []);
@@ -110,18 +113,21 @@ export function ConjugationStudy() {
     try {
       const data = await fetchStudy(nextVerb, tenses, controller.signal);
       if (controller.signal.aborted) return;
-      setVerbs(data.verbs);
+      if(data.verbs.length)setVerbs(data.verbs);
       if (!tenses.length) { setAvailable(data.tenses); setSelected([]); }
       setTables(data.tables); setGeneration(current => current + 1);
     } catch { if (!controller.signal.aborted) setError(t.unavailable); }
     finally { if (!controller.signal.aborted) setLoading(false); }
   }
+  useEffect(()=>{if(!paged)return;const controller=new AbortController();inventoryGeneration.current++;
+    fetch(`/api/studio/coniugazioni/verbi?${new URLSearchParams({prefix:query.trim()})}`,{signal:controller.signal,cache:'no-store'}).then(async r=>{if(!r.ok)throw Error();return r.json();}).then(data=>{if(!controller.signal.aborted){setVerbs(data.values);setNextCursor(data.nextCursor);}}).catch(()=>{if(!controller.signal.aborted)setError(t.unavailable);});return()=>controller.abort();
+  },[query,paged]);
   const matches = verbs.filter(value => value.toLocaleLowerCase("it-IT").includes(query.trim().toLocaleLowerCase("it-IT")));
   return <div data-study-area className="min-w-0 space-y-3">
     <div><h1 className="text-3xl font-bold text-primary-ink">{t.title}</h1><p className="mt-2">{t.intro}</p><p className="mt-2 text-sm text-stone-700">{t.scope}</p></div>
     <div className="min-w-0 space-y-3 rounded-lg border border-stone-200 bg-white p-3 sm:p-4">
       <div><label htmlFor={`${id}-search`} className="mb-2 block font-semibold">{t.search}</label>
-        <input id={`${id}-search`} type="search" value={query} onChange={event => setQuery(event.target.value)} className="min-h-11 w-full rounded-lg border border-stone-500 px-3 text-base" autoComplete="off" />
+        <input id={`${id}-search`} type="search" value={query} onChange={event => {inventoryGeneration.current++;setNextCursor(null);setQuery(event.target.value);}} className="min-h-11 w-full rounded-lg border border-stone-500 px-3 text-base" autoComplete="off" />
       </div>
       <div><label htmlFor={`${id}-verb`} className="mb-2 block font-semibold">{t.verb}</label>
         <select id={`${id}-verb`} value={verb} className="min-h-11 w-full rounded-lg border border-stone-500 bg-white px-3 text-base" onChange={event => {
@@ -131,6 +137,7 @@ export function ConjugationStudy() {
           {verb && !matches.includes(verb) && <option value={verb}>{verb}</option>}
           {matches.map(value => <option key={value} value={value}>{value}</option>)}
         </select>
+        {nextCursor&&<button type="button" className="action-secondary mt-2" disabled={loading} onClick={async()=>{const generation=inventoryGeneration.current;setLoading(true);try{const response=await fetch(`/api/studio/coniugazioni/verbi?${new URLSearchParams({prefix:query.trim(),cursor:nextCursor})}`,{cache:'no-store'});if(!response.ok)throw Error();const data=await response.json();if(generation!==inventoryGeneration.current)return;setVerbs(current=>[...new Set([...current,...data.values] as string[])]);setNextCursor(data.nextCursor);}catch{if(generation===inventoryGeneration.current)setError(t.unavailable);}finally{if(generation===inventoryGeneration.current)setLoading(false);}}}>Altri verbi</button>}
         {!matches.length && !loading && <p role="status" className="mt-2">{t.noVerbs}</p>}
       </div>
       {verb && available.length > 0 && <>

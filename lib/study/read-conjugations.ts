@@ -1,4 +1,6 @@
 import "server-only";
+import { selectiveStudy } from "@/lib/question-storage/study";
+import { RetrievalError } from "@/lib/question-storage/retrieval";
 import { z } from "zod";
 import type { createClient } from "@/lib/supabase/server";
 import { createGradingClient } from "@/lib/supabase/grading";
@@ -29,6 +31,8 @@ export async function readConjugationStudy(client: Awaited<ReturnType<typeof cre
   const parsed = studySelectionSchema.safeParse(input);
   if (!parsed.success) throw new StudyError(t.invalid, 400);
   const { verb, tenses: requested } = parsed.data;
+  try { const selected = await selectiveStudy(client, verb, requested, keyFactory); if (selected) return selected; }
+  catch(error) { if(error instanceof RetrievalError) throw new StudyError(error.message,error.status); throw error; }
   const { data: edition, error } = await client.from("quiz_editions")
     .select("id,active_revision_id,quizzes!inner(primary_category)").eq("id", STUDY_EDITION_ID)
     .eq("visibility", "published").eq("quizzes.primary_category", "conjugation").maybeSingle();

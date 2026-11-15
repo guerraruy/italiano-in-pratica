@@ -158,6 +158,11 @@ export function selectQuestions(
     }
     if (bounded.length !== attemptSize) throw new Error("Numero di domande non disponibile.");
   }
+  return orderSelectedQuestions(bounded, settings, random, previousQuestionIds);
+}
+
+/** Ordering only: SQL-selected items have already passed full-pool coverage. */
+export function orderSelectedQuestions(bounded: readonly PublicQuestion[], settings: ShuffleSettings, random: RandomSource = Math.random, previousQuestionIds: readonly string[] = []) {
   const ordered = settings.shuffleQuestions ? shuffle(bounded, random) : [...bounded];
   if (settings.shuffleQuestions && ordered.length > 1 && ordered.length === previousQuestionIds.length
     && ordered.every((question, index) => question.id === previousQuestionIds[index])) {

@@ -3,7 +3,7 @@ import { normalizeAnswer } from "@/lib/quiz/normalization";
 
 export type StudySlot = { person: string | null; acceptedAnswers: string[] };
 export type StudyTable = { tense: string; polarity?: "affirmative" | "negative"; slots: StudySlot[] };
-export type StudyData = { verbs: string[]; verb: string | null; tenses: string[]; tables: StudyTable[] };
+export type StudyData = { nextCursor?: string | null; verbs: string[]; verb: string | null; tenses: string[]; tables: StudyTable[] };
 export type StudyQuestion = { question_id: string; type: "text-input"; metadata: {
   verb: string; tense: string; person?: string; polarity?: "affirmative" | "negative";
 } };

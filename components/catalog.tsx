@@ -34,8 +34,8 @@ export function CategoryVersions({ quizzes }: { quizzes: CatalogQuiz[] }) {
   </section>;
 }
 
-export function Catalog({ quizzes, settings = [] }: { quizzes: CatalogQuiz[]; settings?: CategorySetting[] }) {
-  const categories = catalogCategories(quizzes);
+export function Catalog({ quizzes, settings = [], categoryIds }: { quizzes: CatalogQuiz[]; settings?: CategorySetting[]; categoryIds?: string[] }) {
+  const categories = categoryIds ? categoryIds.map(id => ({id})).sort((a,b)=>primaryCategoryLabel(a.id).localeCompare(primaryCategoryLabel(b.id),"it")) : catalogCategories(quizzes);
   return <section className="catalog">
     <h1 className="text-4xl font-semibold tracking-tight text-primary-ink">{it.catalog.title}</h1>
     <p className="mt-3 text-lg text-stone-600">{it.catalog.description}</p>

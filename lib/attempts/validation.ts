@@ -22,6 +22,7 @@ export const startRequestSchema = z.strictObject({
   editionId: z.uuid(),
   filters: selectionFiltersSchema,
   attemptSize: attemptSizeSchema.optional(),
+  expectedRevision: z.uuid().optional(),
   expectedCount: z.number().int().positive().optional(),
   previousEnvelope: z.string().min(1).optional(),
 });
