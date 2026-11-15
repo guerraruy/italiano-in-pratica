@@ -19,7 +19,7 @@ type Actor = { client: SupabaseClient; id?: string; own?: string; admin: boolean
 const actors: Record<string, Actor> = {};
 const approvalEvent = randomUUID();
 const serviceRpcs = ["account_erasure_state", "begin_account_erasure", "cleanup_abuse_counters", "consume_abuse_limit", "finish_account_erasure", "get_attempt_grading_items", "save_graded_attempt"];
-const adminRpcs = ["append_quiz_questions", "create_quiz_correction", "delete_quiz_group", "import_quiz_draft", "list_student_accounts", "manage_quiz_edition", "preview_quiz_group_deletion", "publish_quiz_draft", "rename_quiz_group", "save_quiz_draft", "transition_student_account"];
+const adminRpcs = ["append_quiz_questions", "create_quiz_correction", "delete_quiz_group", "import_quiz_draft", "list_student_accounts", "manage_quiz_edition", "preview_quiz_group_deletion", "publish_quiz_draft", "rename_quiz_group", "save_category_display", "save_quiz_draft", "transition_student_account"];
 const session = newAnonymousSession();
 const origin = "http://localhost:3100";
 function request(path: string, body?: unknown, method = "POST", requestOrigin = origin) {
@@ -137,12 +137,12 @@ it.each(roles.filter(r => r !== "administrator"))("security direct RPC/table att
 
 it("security installed grants, RLS, view predicates, function paths and migration consistency", async () => {
   const tables = (await f.db.query("select schemaname,tablename,rowsecurity from pg_tables where schemaname in ('public','private')")).rows;
-  expect(tables).toHaveLength(12); expect(tables.every(t => t.rowsecurity)).toBe(true);
+  expect(tables).toHaveLength(25); expect(tables.every(t => t.rowsecurity)).toBe(true);
   const routines = (await f.db.query("select p.proname,p.prosecdef,p.proconfig,pg_get_userbyid(p.proowner) owner,has_function_privilege('anon',p.oid,'execute') anon from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','private')")).rows;
-  expect(routines).toHaveLength(36); expect(routines.every(r => !r.anon)).toBe(true);
+  expect(routines).toHaveLength(61); expect(routines.every(r => !r.anon)).toBe(true);
   for (const r of routines.filter(r => r.prosecdef)) { expect(r.owner).toBe("postgres"); expect(r.proconfig).toContain('search_path=""'); }
   const grants = (await f.db.query("select p.proname,has_function_privilege('anon',p.oid,'execute') anon,has_function_privilege('authenticated',p.oid,'execute') authenticated,has_function_privilege('service_role',p.oid,'execute') service from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname=any($1::text[])", [[...serviceRpcs, ...adminRpcs]])).rows;
-  expect(grants).toHaveLength(18);
+  expect(grants).toHaveLength(19);
   for (const g of grants) { expect(g.anon).toBe(false); expect(g.authenticated).toBe(adminRpcs.includes(g.proname)); expect(g.service).toBe(serviceRpcs.includes(g.proname)); }
   const views = (await f.db.query("select viewname,definition from pg_views where schemaname='public'")).rows;
   expect(views).toHaveLength(1); expect(views[0].viewname).toBe("published_revisions");
