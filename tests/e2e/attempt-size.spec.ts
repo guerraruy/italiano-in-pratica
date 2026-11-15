@@ -21,7 +21,7 @@ async function begin(page: Page) {
 async function finish(page: Page, a: PublicAttempt) {
   for (const q of a.questions) { await page.getByRole("textbox").fill(q.metadata!.person ? "risposta sintetica" : "risposta sintetica impersonale"); await page.getByRole("textbox").press("Enter"); }
   await page.getByRole("button", { name: "Correggi il test" }).click();
-  await expect(page.getByText(`${a.questions.length} risposte corrette su ${a.questions.length}`, { exact: true })).toBeVisible();
+  await expect(page.getByText(`${a.questions.length} / ${a.questions.length} corrette`, { exact: true })).toBeVisible();
   await expect(page.getByText("100%", { exact: true })).toBeVisible();
 }
 test("short personal test: exact twelve, accessible size group, corrections and fresh size-preserving retry", async ({ page }, info) => {

@@ -65,7 +65,7 @@ test("publish-editions: import, preview, edit and publish independent 30/40 pool
         const q=data.questions.find(q=>q.id===attempt.questions[i].id)!; if(q.type!=="text-input") throw new Error("Expected conjugation text input");
         await study.getByLabel(/^La tua risposta alla domanda \d+$/).fill(q.acceptedAnswers[0]); if(i<5) await study.getByRole("button",{name:"Successiva"}).click();
       }
-      const submitted=study.waitForResponse("**/api/attempts/submit"); await study.getByRole("button",{name:"Correggi il test"}).click(); expect((await submitted).status()).toBe(200); await expect(study.getByText("6 risposte corrette su 6")).toBeVisible();
+      const submitted=study.waitForResponse("**/api/attempts/submit"); await study.getByRole("button",{name:"Correggi il test"}).click(); expect((await submitted).status()).toBe(200); await expect(study.getByText("6 / 6 corrette")).toBeVisible();
       const retry=study.waitForResponse("**/api/attempts/start"); await study.getByRole("button",{name:"Riprova"}).click(); const fresh:PublicAttempt=await(await retry).json(); expect(fresh.revisionId).toBe(attempt.revisionId); expect(fresh.envelope).not.toBe(attempt.envelope); expect(fresh.questions.map(q=>q.id)).not.toEqual(attempt.questions.map(q=>q.id));
       await study.getByRole("button",{name:"Abbandona il test",exact:true}).click(); await study.getByRole("button",{name:"Abbandona e torna ai gruppi"}).click();
     }

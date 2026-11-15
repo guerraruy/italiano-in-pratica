@@ -46,7 +46,7 @@ it("opens without losing answers, traps focus, cancels at the same question and 
   await user.click(trigger); await user.click(confirm);
   expect(push).toHaveBeenCalledExactlyOnceWith("/catalogo/categorie/grammar%3Aarticoli");
   expect(fetcher).toHaveBeenCalledTimes(1);
-  expect(screen.queryByText("Test completato")).not.toBeInTheDocument();
+  expect(screen.queryByText("Risultato del test")).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Inizia il test" })).toBeInTheDocument();
   const unload = new Event("beforeunload", { cancelable: true }); window.dispatchEvent(unload);
   expect(unload.defaultPrevented).toBe(false);

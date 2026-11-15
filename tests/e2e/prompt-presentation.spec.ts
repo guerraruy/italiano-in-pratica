@@ -88,12 +88,18 @@ test("prompt presentation: published mixed questions, multiline notes, keyboard,
   }
   await page.getByRole("button", { name: "Correggi il test" }).click();
   await expect(page.getByText("100%", { exact: true })).toBeVisible();
-  await expect(page.getByText("5 risposte corrette su 5", { exact: true })).toBeVisible();
-  const correctionCards = page.locator('li:has(> h4)');
+  await expect(page.getByText("5 / 5 corrette", { exact: true })).toBeVisible();
+  const correctionCards = page.getByRole('region', { name: 'Correzioni', exact: true }).locator('ol > li');
   for (const [index, q] of attempt.questions.entries()) {
-    const prompt = correctionCards.nth(index).locator(":scope > div").first();
-    expect(await prompt.textContent()).toBe(q.prompt);
-    await hierarchy(prompt, q.prompt);
+    const prompt = correctionCards.nth(index).locator(".row-start-2");
+    const { main, note } = splitQuestionPrompt(q.prompt);
+    const expected = q.id === "choice-note" ? main.replace("___", "fra") : q.id === "typed-note" ? main.replace("___", "di") : q.id === "ci-ne" ? main.replace("___", "Ne") : q.id === "literal" ? main.replace("___", "testo") : main;
+    expect(await prompt.locator("p").first().textContent()).toBe(expected);
+    await expect(prompt.locator("p").first()).toHaveCSS("white-space", "pre-wrap");
+    if (note !== null) {
+      const secondary = prompt.getByText(`Nota: ${note}`, { exact: true });
+      await expect(secondary).toHaveCSS("font-size", "14px");
+    }
   }
   await bounds(page, section);
 });

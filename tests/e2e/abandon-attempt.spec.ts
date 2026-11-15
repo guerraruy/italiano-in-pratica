@@ -100,7 +100,7 @@ for (const { slug, category, data } of groups) {
     await trigger.click(); await confirm.click();
     await expect(page).toHaveURL(new RegExp(`${destination}$`));
     expect(submissions).toEqual([]);
-    await expect(page.getByRole("heading", { name: "Test completato" })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Risultato del test" })).toHaveCount(0);
     // Returning to the group uses the normal start, with no abandoned envelope or answers.
     await page.goBack();
     await expect(page).toHaveURL(new RegExp(`/catalogo/${slug}/1$`));
@@ -125,7 +125,7 @@ for (const { slug, category, data } of groups) {
     const graded = page.waitForResponse("**/api/attempts/submit");
     await page.getByRole("button", { name: "Correggi il test" }).click();
     expect((await graded).status()).toBe(200);
-    await expect(page.getByRole("heading", { name: "Test completato" })).toBeFocused();
+    await expect(page.getByRole("heading", { name: "Risultato del test" })).toBeFocused();
     await expect(page.getByText("100%", { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Abbandona il test", exact: true })).toHaveCount(0);
     const retryResponse = page.waitForResponse("**/api/attempts/start");

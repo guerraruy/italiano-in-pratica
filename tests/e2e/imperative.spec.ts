@@ -85,14 +85,14 @@ test("imperative: additive admin coverage/editor and guest polarity, direct grad
       const box=(await target.boundingBox())!; expect(box.height).toBeGreaterThanOrEqual(44); expect(box.x).toBeGreaterThanOrEqual(0); expect(box.x+box.width).toBeLessThanOrEqual(guest.viewportSize()!.width);
     }
     await guest.getByRole("button",{name:"Correggi il test",exact:true}).click();
-    await expect(guest.getByText("4 risposte corrette su 4",{exact:true})).toBeVisible(); await expect(guest.getByText("100%",{exact:true})).toBeVisible();
+    await expect(guest.getByText("4 / 4 corrette",{exact:true})).toBeVisible(); await expect(guest.getByText("100%",{exact:true})).toBeVisible();
     const again=guest.waitForResponse("**/api/attempts/start"); await guest.getByRole("button",{name:"Riprova",exact:true}).click();
     const retry:PublicAttempt=await(await again).json(); expect(retry.attemptId).not.toBe(a.attemptId); expect(retry.filters).toEqual(a.filters); expect(retry.questions.map(q=>q.id)).not.toEqual(a.questions.map(q=>q.id));
     await expect(guest.getByRole("textbox")).toHaveValue("");
     for (let i=0;i<3;i++) await guest.getByRole("button",{name:"Successiva",exact:true}).click();
     await guest.getByRole("button",{name:"Correggi il test",exact:true}).click();
     await expect(guest.getByRole("dialog")).toBeVisible(); await guest.getByRole("button",{name:"Correggi comunque",exact:true}).click();
-    await expect(guest.getByText("0%",{exact:true})).toBeVisible(); await expect(guest.getByText("Domande senza risposta: 4",{exact:true})).toBeVisible();
+    await expect(guest.getByText("0%",{exact:true})).toBeVisible(); await expect(guest.getByText("4 non risposte",{exact:true})).toBeVisible();
     await guest.screenshot({path:info.outputPath("imperative-results.png"),fullPage:true});
   } finally {await context.close();}
 });

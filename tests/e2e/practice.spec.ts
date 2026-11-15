@@ -94,7 +94,7 @@ test("practice: anonymous six-question typed attempt, keyboard, direct submissio
   const submitted = page.waitForResponse("**/api/attempts/submit");
   await page.getByRole("button", { name: "Correggi il test" }).click();
   expect((await submitted).status()).toBe(200);
-  await expect(page.getByRole("heading", { name: "Test completato" })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Risultato del test" })).toBeFocused();
   expect(submissions).toEqual([{ envelope: started.envelope, answers: started.questions.map((q) => ({ questionId: q.id, answer: "È l'amica" })) }]);
   await expect(page.getByRole("heading", { name: "Correzioni" })).toBeVisible();
 });

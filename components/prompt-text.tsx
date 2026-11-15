@@ -10,6 +10,6 @@ export function PromptText({ prompt, id, heading = false, position }: { prompt: 
   </div>;
 }
 
-export function PromptNote({ note }: { note: string }) {
-  return <p className="mt-3 whitespace-pre-wrap text-base leading-relaxed break-words text-stone-600">Nota: {note}</p>;
+export function PromptNote({ note, compact = false }: { note: string; compact?: boolean }) {
+  return <p className={`${compact ? "mt-1 text-sm" : "mt-3 text-base"} whitespace-pre-wrap leading-relaxed break-words text-stone-600`}>Nota: {note}</p>;
 }

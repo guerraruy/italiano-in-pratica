@@ -82,7 +82,7 @@ test("edition-lifecycle: independent editable copy, collisions, withdraw/archive
       if(source.type==="multiple-choice")await study.locator(`input[type=radio][value="${source.correctOptionId}"]`).check();else await study.getByLabel(/^La tua risposta alla domanda \d+$/).fill(source.acceptedAnswers[0]);
       if(i<attempt.questions.length-1)await study.getByRole("button",{name:"Successiva"}).click();
     }
-    await study.getByRole("button",{name:"Correggi il test"}).click();await expect(study.getByText("2 risposte corrette su 2")).toBeVisible();
+    await study.getByRole("button",{name:"Correggi il test"}).click();await expect(study.getByText("2 / 2 corrette")).toBeVisible();
     await study.getByRole("button",{name:"Riprova"}).click();await expect(study.getByRole("main").getByRole("alert")).toBeVisible();
     await direct.goto(`http://127.0.0.1:3100/catalogo/${data.quiz.slug}/2`);const siblingStart=direct.waitForResponse("**/api/attempts/start");await direct.getByRole("button",{name:"Inizia il test"}).click();expect((await(await siblingStart).json()).revisionId).toBe(copyId);
     await page.goto(`/admin/versioni/${editionId}/revisioni`);await page.getByRole("link",{name:"Ispeziona revisione"}).click();await expect(page.getByRole("main")).toContainText(data.questions[0].explanation!);expect(await snapshot()).toEqual(original);

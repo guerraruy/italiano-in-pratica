@@ -22,13 +22,13 @@ test("history: two isolated devices see an actual new saved result and original 
     await expect(b.getByRole("heading",{name:"Gruppo 1",exact:true})).toBeVisible();
     await expect(b.getByText("Famiglia attuale: Articoli",{exact:true})).toBeVisible();
     await expect(b.getByText("Titolo originale: Versione 1",{exact:true})).toBeVisible();
-    await expect(b.getByText("0 / 2 · 0%",{exact:true})).toBeVisible();expect(await b.locator("main ol > li > p:first-of-type").allTextContents()).toEqual(a.questions.map((q:{prompt:string})=>q.prompt));
-    await expect(b.getByText("risposta personale",{exact:true})).toHaveCount(2);await expect(b.getByRole("button",{name:"Riprova",exact:true})).toHaveCount(0);
+    await expect(b.getByText("0 / 2 corrette",{exact:true})).toBeVisible();expect(await b.locator("main ol > li > div > div.row-start-2 > p:first-child").allTextContents()).toEqual(a.questions.map((q:{prompt:string})=>q.prompt.replace("___","il")));
+    await expect(b.locator("p.text-red-800").filter({hasText:"risposta personale"})).toHaveCount(2);await expect(b.getByRole("button",{name:"Riprova",exact:true})).toHaveCount(0);
     await bounds(b);await b.screenshot({path:info.outputPath("history-detail.png"),fullPage:true});
     await b.goto("/account/progressi");await expect(b.getByRole("heading",{name:"I miei progressi",exact:true})).toBeVisible();await expect(b.getByText("0 / 2 · 0%",{exact:true})).toHaveCount(2);await bounds(b);await b.screenshot({path:info.outputPath("progress.png"),fullPage:true});
     await page.goto("/account/progressi");await expect(page.getByRole("heading",{name:"I miei progressi",exact:true})).toBeVisible();
     expect(await page.locator("main dl").allTextContents()).toEqual(await b.locator("main dl").allTextContents());
-    const other=await f.identity("student");await login(b,other);await b.goto(`/account/attivita/${a.attemptId}`);await expect(b.getByText("Tentativo non trovato.",{exact:true})).toBeVisible();await expect(b.getByText("risposta personale",{exact:true})).toHaveCount(0);
+    const other=await f.identity("student");await login(b,other);await b.goto(`/account/attivita/${a.attemptId}`);await expect(b.getByText("Tentativo non trovato.",{exact:true})).toBeVisible();await expect(b.getByText(/risposta personale/)).toHaveCount(0);
   } finally {await second.close();}
 });
 test("history: stable pages, historical revision after correction and archive, read-only ordered details",async({page},info)=>{
@@ -46,8 +46,11 @@ test("history: stable pages, historical revision after correction and archive, r
   await page.goto(`/account/attivita/${ids[0]}`);await expect(page.getByRole("heading",{name:"Gruppo 1",exact:true})).toBeVisible();
   await expect(page.getByText(`Famiglia attuale: ${renamedFamily}`,{exact:true})).toBeVisible();
   await expect(page.getByText("Titolo originale: Versione 1",{exact:true})).toBeVisible();await expect(page.getByText("Revisione originale: 1",{exact:true})).toBeVisible();
-  expect(await page.locator("main ol > li > p:first-of-type").allTextContents()).toEqual(["Scelta originale.","Frase originale."]);await expect(page.getByText("Spiegazione originale.",{exact:true})).toHaveCount(2);await expect(page.getByText(/Risposta corretta$/)).toHaveCount(1);
-  await expect(page.getByText(/Risposta errata$/)).toBeVisible();await expect(page.locator("main input, main button")).toHaveCount(0);await bounds(page);
+  expect(await page.locator("main ol > li > div > div.row-start-2 > p:first-child").allTextContents()).toEqual(["Scelta originale.","Frase originale."]);await expect(page.getByText("Spiegazione originale.",{exact:true})).toHaveCount(2);for(const text of await page.getByText("Spiegazione originale.",{exact:true}).all())await expect(text).not.toBeVisible();for(const button of await page.getByRole("button",{name:/spiegazione$/}).all())await button.click();for(const text of await page.getByText("Spiegazione originale.",{exact:true}).all())await expect(text).toBeVisible();await expect(page.getByText("CORRETTA",{exact:true})).toHaveCount(1);
+  for(const chip of await page.locator("main ol strong").all())await expect(chip).toHaveClass(/bg-(emerald-50|stone-100)/);
+  await expect(page.locator("p.text-red-800")).toHaveText("✗ Risposta data errata: gli");
+  for(const button of await page.getByRole("button",{name:"Nascondi spiegazione",exact:true}).all())await expect(button).toHaveClass(/bg-primary-soft/);
+  await expect(page.getByText("ERRATA",{exact:true})).toBeVisible();await expect(page.locator("main input")).toHaveCount(0);await expect(page.getByRole("button",{name:"Riprova",exact:true})).toHaveCount(0);await bounds(page);
   await page.screenshot({path:info.outputPath("original-detail.png"),fullPage:true});
   await page.goto("/account/attivita");await expect(page.locator("main ol > li")).toHaveCount(20);await bounds(page);
   await expect(page.getByText(`Famiglia attuale: ${renamedFamily}`,{exact:true})).toHaveCount(20);

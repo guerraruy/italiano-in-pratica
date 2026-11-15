@@ -102,7 +102,7 @@ test("one-verb All stays safe; small incomplete direct submission and retry pres
   const response = await submit;
   expect(response.status()).toBe(200);
   expect(await response.json()).toMatchObject({ total: 12, attempted: 1, correct: 1 });
-  await expect(page.getByRole("heading", { name: "Test completato", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Risultato del test", exact: true })).toBeVisible();
   const retry = page.waitForResponse("**/api/attempts/start");
   await page.getByRole("button", { name: "Riprova", exact: true }).click();
   const next = await retry;

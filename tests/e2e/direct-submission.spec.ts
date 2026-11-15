@@ -99,9 +99,9 @@ for (const size of [12, 24, 48, "all"] as const) test(`direct submission: missin
     await expect(page).toHaveURL(/\/catalogo\/categorie\//);
     await page.goto(`/account/attivita/${a.attemptId}`);
     await expect(page.getByRole("heading",{name:"Dettaglio del tentativo",exact:true})).toBeVisible();
-    await expect(page.getByText(t.unansweredCount(2),{exact:true})).toBeVisible();
-    await expect(page.locator("p").filter({hasText:/Non risposta$/})).toHaveCount(2);
-    await expect(page.getByText(t.noAnswer,{exact:true})).toHaveCount(2);
+    await expect(page.getByText("2 non risposte",{exact:true})).toBeVisible();
+    await expect(page.getByText("NON RISPOSTA",{exact:true})).toHaveCount(2);
+    await expect(page.getByText(t.noAnswer,{exact:true})).toHaveCount(0);
     await expect(page.getByRole("heading",{name:t.corrections,exact:true})).toBeVisible();
     await page.screenshot({path:info.outputPath("incomplete-history.png"),fullPage:true});
     expect((await fixture.db.query("select count(*)::int n from attempt_answers where attempt_id=$1",[a.attemptId])).rows[0].n).toBe(12);
@@ -121,10 +121,10 @@ test("direct submission: an entirely unanswered test saves and reconstructs all 
   const sent=page.waitForResponse("**/api/attempts/submit");await modal.getByRole("button",{name:t.submitAnyway}).click();
   const r=await sent;expect(r.status()).toBe(200);expect(await r.json()).toMatchObject({total:12,attempted:0,correct:0,percentage:0,persistence:"saved"});
   expect(r.request().postDataJSON()).toEqual({envelope:a.envelope,answers:a.questions.map(q=>({questionId:q.id,answer:""}))});
-  await expect(page.getByText(t.persistence.saved,{exact:true})).toBeVisible();await expect(page.locator("p").filter({hasText:/Non risposta$/})).toHaveCount(12);
+  await expect(page.getByText(t.persistence.saved,{exact:true})).toBeVisible();await expect(page.getByText("NON RISPOSTA",{exact:true})).toHaveCount(12);
   await page.goto(`/account/attivita/${a.attemptId}`);
-  await expect(page.getByText(t.unansweredCount(12),{exact:true})).toBeVisible();await expect(page.locator("p").filter({hasText:/Non risposta$/})).toHaveCount(12);
-  await expect(page.getByText(t.noAnswer,{exact:true})).toHaveCount(12);
+  await expect(page.getByText("12 non risposte",{exact:true})).toBeVisible();await expect(page.getByText("NON RISPOSTA",{exact:true})).toHaveCount(12);
+  await expect(page.getByText(t.noAnswer,{exact:true})).toHaveCount(0);
   const stored=(await fixture.db.query("select question_id,response,is_correct from attempt_answers where attempt_id=$1 order by position",[a.attemptId])).rows;
   expect(stored.map(x=>x.question_id)).toEqual(a.questions.map(q=>q.id));expect(stored.every(x=>x.response==="" && x.is_correct===false)).toBe(true);
   await page.screenshot({path:info.outputPath("entirely-unanswered-history.png"),fullPage:true});

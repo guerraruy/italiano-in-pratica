@@ -79,7 +79,7 @@ test("searchable verbs: 300 options, responsive modal, draft cancellation, keybo
   expect(JSON.stringify(attempt)).not.toMatch(/acceptedAnswers|correctOptionId|explanation/);
   for (let i = 0; i < 6; i++) { await page.getByRole("textbox").fill("risposta sintetica"); await page.getByRole("textbox").press("Enter"); }
   await page.getByRole("button", { name: "Correggi il test" }).click();
-  await expect(page.getByText("6 risposte corrette su 6", { exact: true })).toBeVisible();
+  await expect(page.getByText("6 / 6 corrette", { exact: true })).toBeVisible();
   await expect(page.getByText("100%", { exact: true })).toBeVisible();
   await expect(page.getByText("Spiegazione sintetica protetta PM3-07.", { exact: true })).toHaveCount(6);
 });

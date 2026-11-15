@@ -1,8 +1,9 @@
 import { historyGroupName } from "@/lib/history/model";
 import { getHistoryDetail } from "@/lib/history/queries";
-import { HistoryFamilyContext, HistoryNavigation, HistoryFailure, AttemptSummary } from "@/components/history";
+import { HistoryFamilyContext, HistoryNavigation, HistoryFailure } from "@/components/history";
+import { ResultOverview } from "@/components/result-overview";
 import { Corrections } from "@/components/corrections";
-import { practiceIt } from "@/lib/strings/practice-it";
+import { formatDate } from "@/lib/history/model";
 import { historyIt as t } from "@/lib/strings/history-it";
 export const dynamic="force-dynamic";
 export const metadata={title:t.detail,robots:{index:false,follow:false}};
@@ -15,7 +16,8 @@ export default async function AttemptDetailPage({params}:{params:Promise<{id:str
     <h2 className="text-2xl font-semibold">{historyGroupName(detail.summary)}</h2>
     <HistoryFamilyContext group={detail.summary}/>
     {historyGroupName(detail.summary)!==detail.summary.title && <p>{t.originalTitle}: {detail.summary.title}</p>}
-    <p>{t.revision}: {detail.summary.revision_number}</p><AttemptSummary attempt={detail.summary}/><p>{t.readOnly}</p>
-    {detail.result.attempted < detail.result.total && <p role="status">{practiceIt.unansweredCount(detail.result.total - detail.result.attempted)}</p>}
+    <p>{t.revision}: {detail.summary.revision_number}</p>
+    <p>{t.date} (ora italiana): <time dateTime={detail.summary.submitted_at}>{formatDate(detail.summary.submitted_at)}</time></p>
+    <ResultOverview result={detail.result}/><p className="text-sm text-stone-600">{t.readOnly}</p>
     <Corrections questions={detail.questions} result={detail.result}/></section>;
 }

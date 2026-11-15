@@ -92,11 +92,12 @@ describe("prompt presentation", () => {
   it("retains complete original prompts and correction values in historical read-only rendering", () => {
     const q = data.questions[0];
     const { container } = render(<Corrections questions={[splitQuestionData(q).publicQuestion]} result={{ total: 1, correct: 1, attempted: 1, percentage: 100, items: [{ questionId: q.id, type: q.type, answer: "fra", correctAnswers: ["fra"], correct: true, explanation: q.explanation }] }} />);
-    const prompt = container.querySelector("li > div");
-    expect(prompt?.textContent).toBe(q.prompt);
-    expect(prompt?.querySelector("p")).toHaveClass("whitespace-pre-wrap", "text-xl");
-    expect(prompt?.querySelectorAll("p")[1]).toHaveClass("text-base", "text-stone-600");
-    expect(screen.getByText(q.explanation!)).toBeInTheDocument();
-    expect(screen.getAllByText("fra")).toHaveLength(2);
+    const sentence = container.querySelector("li p");
+    expect(sentence?.textContent).toBe("Il responsabile telefonerà fra sei mesi.");
+    expect(sentence).toHaveClass("whitespace-pre-wrap", "text-lg");
+    expect(screen.getByText(/^Nota:/)).toHaveClass("text-sm", "text-stone-600");
+    expect(screen.getByText(q.explanation!)).not.toBeVisible();
+    expect(screen.getAllByText("fra")).toHaveLength(1);
+    expect(q.prompt).toContain("___");
   });
 });

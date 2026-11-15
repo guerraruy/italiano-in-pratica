@@ -1,6 +1,7 @@
 import { normalizeAnswer } from "@/lib/quiz/normalization";
 import Link from "next/link";
 import { Corrections } from "./corrections";
+import { ResultOverview } from "./result-overview";
 import { useEffect, useRef } from "react";
 import type { PublicAttempt } from "@/lib/attempts/public-attempt";
 import type { AttemptResult } from "@/lib/attempts/result";
@@ -20,17 +21,11 @@ export function Results({ attempt, result, busy, savingAgain = false, error, onR
       && item.correctAnswers.every((id) => question.options.some((option) => option.id === id)))))
     && Number.isFinite(result.percentage) && Number.isFinite(result.correct) && Number.isFinite(result.attempted);
   return <section className="mt-8 min-w-0 rounded-2xl border border-stone-200 bg-white p-5 [overflow-wrap:anywhere] sm:p-8" aria-labelledby="results-title">
-    <h2 id="results-title" ref={heading} tabIndex={-1} className="text-2xl font-semibold text-primary-ink">{t.completed}</h2>
+    <h2 id="results-title" ref={heading} tabIndex={-1} className="text-2xl font-semibold text-stone-950 focus-visible:outline-none">{t.completed}</h2>
     {available ? <>
-      <div role="status" className="mt-4">
-        <p className="text-xl font-semibold">{t.score(result.correct, result.total)}</p>
-        <p className="mt-2 text-3xl font-semibold">{new Intl.NumberFormat("it-IT", { maximumFractionDigits: 1 }).format(result.percentage)}%</p>
-        <p className="mt-2 text-stone-700">{t.incorrectCount(result.total - result.correct)}</p>
-        <p className="mt-2 text-stone-700">{t.attemptedCount(result.attempted, result.total)}</p>
-        {result.attempted < result.total && <p className="mt-2 text-stone-700">{t.unansweredCount(result.total - result.attempted)}</p>}
-      </div>
+      <ResultOverview result={result} />
       {result.persistence && result.persistence !== "not-saved" && <p role="status" className="mt-4 font-medium">{t.persistence[result.persistence]}</p>}
-      {result.persistence !== "saved" && <p className="mt-4 text-stone-600">{t.resultsLimits}</p>}
+      {result.persistence !== "saved" && <p className="mt-3 text-sm text-stone-600">{t.resultsLimits}</p>}
       {result.persistence === "failed" && onSaveAgain && <button type="button" className="action-secondary mt-4" disabled={busy} onClick={onSaveAgain}>{savingAgain ? t.saving : t.saveAgain}</button>}
     </> : <p role="alert" className="mt-4">{t.missingResults}</p>}
     <div className="mt-6 flex flex-col gap-3 sm:flex-row">

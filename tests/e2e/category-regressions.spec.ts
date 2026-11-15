@@ -45,7 +45,7 @@ async function complete(page: Page, attempt: PublicAttempt, fixture: Fixture) {
   const response = await pending;
   expect(response.status()).toBe(200);
   expect(await response.json()).toMatchObject({ total: attempt.questions.length, correct: attempt.questions.length, percentage: 100 });
-  await expect(page.getByRole("heading", { name: "Test completato", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Risultato del test", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Correzioni", exact: true })).toBeVisible();
 }
 async function retry(page: Page, attempt: PublicAttempt) {

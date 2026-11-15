@@ -20,7 +20,7 @@ async function completed() {
   await user.click(screen.getByRole("button", { name: "Successiva" }));
   await user.type(screen.getByLabelText(/^La tua risposta(?: alla domanda \d+)?$/), "Sono andata");
   await user.click(screen.getByRole("button", { name: "Correggi il test" }));
-  await screen.findByRole("heading", { name: "Test completato" });
+  await screen.findByRole("heading", { name: "Risultato del test" });
   return user;
 }
 describe("results", () => {
@@ -28,12 +28,12 @@ describe("results", () => {
     // Deliberately differs from client-derived 1/2: the server DTO is authoritative.
     const dto = { ...result, percentage: 83.33333333333334 };
     show(dto);
-    expect(screen.getAllByRole("status")[0].textContent).toContain("1 risposta corretta su 2");
+    expect(screen.getAllByRole("status")[0].textContent).toContain("1 / 2 corrette");
     expect(screen.getAllByRole("status")[0]).toHaveTextContent("83,3%");
-    expect(screen.getByText("1 risposta errata")).toBeInTheDocument();
+    expect(screen.getByText("1 errata")).toBeInTheDocument();
     expect(screen.getByText("Risposte inviate: 2 su 2")).toBeInTheDocument();
     expect(dto.percentage).toBe(83.33333333333334);
-    expect(screen.getByRole("heading", { name: "Test completato" })).toHaveFocus();
+    expect(screen.getByRole("heading", { name: "Risultato del test" })).toHaveFocus();
   });
   it.each([0, 50, 100])("formats boundary/integer percentage %s without decimal noise", (percentage) => {
     show({ ...result, percentage }); expect(screen.getByText(`${percentage}%`)).toBeInTheDocument();
@@ -42,8 +42,8 @@ describe("results", () => {
     const dto = { ...result, attempted: 0, correct: 0, percentage: 0, items: result.items.map(item => ({ ...item, answer: blank, correct: false })) };
     const { rerender } = show(dto);
     expect(screen.getByRole("heading", { name: "Correzioni" })).toBeVisible();
-    expect(screen.getAllByText("Nessuna risposta")).toHaveLength(2);
-    expect(screen.getByText("Risposte inviate: 0 su 2")).toBeVisible();
+    expect(screen.getAllByText("NON RISPOSTA")).toHaveLength(2);
+    expect(screen.getByText("Risposte inviate: 0 su 2")).toHaveClass("sr-only");
     expect(dto.items.every(item => item.answer === blank)).toBe(true);
     const bad = { ...dto, items: dto.items.map(item => item.type === "multiple-choice" ? { ...item, correctAnswers: ["foreign"] } : item) };
     rerender(<Results attempt={attempt} result={bad} busy={false} error="" onRetry={vi.fn()} />);
@@ -54,18 +54,15 @@ describe("results", () => {
     show({ ...result, items: [...result.items].reverse() });
     const list = screen.getAllByRole("list")[0];
     const rows = within(list).getAllByRole("listitem").filter((row) => within(row).queryByRole("heading"));
-    expect(within(rows[0]).getByText(attempt.questions[0].prompt)).toBeInTheDocument();
-    expect(within(rows[0]).getByText("gli")).toBeInTheDocument();
-    expect(within(rows[0]).getByText("lo")).toBeInTheDocument();
-    expect(within(rows[0]).getByText("Risposta errata")).toBeInTheDocument();
-    expect(within(rows[1]).getByText("Risposta corretta")).toHaveClass("text-emerald-900");
-    expect(within(rows[0]).getByText("Risposta errata")).toHaveClass("text-red-800");
-    expect(within(rows[1]).getByText("Risposta corretta")).toHaveTextContent("✓");
-    expect(within(rows[0]).getByText("Risposta errata")).toHaveTextContent("✗");
-    expect(within(rows[1]).getByText("Sono andata")).toBeInTheDocument();
-    expect(within(rows[1]).getByText("sono andato")).toBeInTheDocument();
+    expect(rows[0]).toHaveTextContent("Vedo Luca e lo saluto.");
+    expect(within(rows[0]).getByText("gli")).toHaveClass("text-red-800");
+    expect(within(rows[0]).getByText("lo")).toHaveClass("text-stone-950");
+    expect(within(rows[0]).getByText("ERRATA")).toHaveClass("bg-red-700", "text-white");
+    expect(within(rows[1]).getByText("CORRETTA")).toHaveClass("bg-emerald-700", "text-white");
+    expect(within(rows[1]).getByText("Altre risposte accettate: sono andato")).toBeInTheDocument();
     expect(within(rows[1]).getByText("sono andata")).toBeInTheDocument();
-    expect(screen.getAllByText("Spiegazione")).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Mostra spiegazione" })).toHaveLength(1);
+    expect(screen.getByText("Il complemento oggetto richiede «lo».")).not.toBeVisible();
     expect(screen.queryByText("option-a")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Torna al catalogo" })).toHaveAttribute("href", "/catalogo");
   });

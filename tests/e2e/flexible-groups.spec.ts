@@ -86,7 +86,7 @@ test("flexible groups: edit policy, publish 24 questions, grade every question a
       if (i < 23) await study.getByRole("button", { name: "Successiva" }).click();
     }
     await study.getByRole("button", { name: "Correggi il test" }).click();
-    await expect(study.getByText("24 risposte corrette su 24", { exact: true })).toBeVisible();
+    await expect(study.getByText("24 / 24 corrette", { exact: true })).toBeVisible();
     const retry = study.waitForResponse("**/api/attempts/start"); await study.getByRole("button", { name: "Riprova" }).click();
     const fresh: PublicAttempt = await (await retry).json();
     expect(fresh.attemptId).not.toBe(attempt.attemptId);
