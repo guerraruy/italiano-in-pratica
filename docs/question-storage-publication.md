@@ -65,3 +65,11 @@ No approved later task currently owns executable lifecycle-completion changes. S
 ## S-QS-08A lifecycle handoff
 
 The dormant companion lifecycle implementation, source-copy rules, exact deletion impact, private authorization and remaining transport/FK gates are documented in [the lifecycle contract](question-storage-lifecycle.md). Earlier deferred-lifecycle statements describe the pre-08A boundary; operational companion mutations remain closed pending S-QS-08B and separately authorized acceptance/activation.
+
+
+## S-QS-08B transport handoff
+
+The approved double-gated service transport and remaining historical/activation
+boundaries are documented in [the administration transport contract](question-storage-admin-transport.md).
+Earlier closed-wrapper statements remain true for those delivered wrappers; the new
+service entry point defaults to disabled and is exercised only in approved disposable tests.

@@ -6,6 +6,9 @@ import { ImportError } from "./import";
 import { quizSchemaV1, questionSchemaV1 } from "@/lib/validation/import-schema";
 import { validateIncrementalBatch } from "@/lib/validation/incremental-batch";
 import { scalableImportsIt as t } from "@/lib/strings/scalable-imports-it";
+import { nativeAdminRpc, nativeAdminAvailable, progressSchema, mutationResultSchema, boundedAdminResponse } from "./scalable-transport";
+import { certifyNativePage, certificationStatus } from "./scalable-publication";
+import { inspectNativeAllocation } from "./scalable-lifecycle";
 import type { ScalableContext } from "./scalable-import-model";
 
 const integer = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
@@ -63,9 +66,9 @@ export async function getScalableContext(id: string): Promise<ScalableContext | 
   if (error) throw new ImportError(t.failed, 503);
   const result = contextSchema.safeParse(data);
   if (!result.success) throw new ImportError(t.failed, 503);
-  return result.data.backend === "versions" ? result.data : null;
+  return result.data.backend === "versions" ? { ...result.data, transportEnabled: await nativeAdminAvailable() } : null;
 }
-export async function scalableQuestionPage(input: unknown) {
+async function readAdminQuestionPage(input: unknown) {
   const { client, user } = await requireAdmin();
   const parsed = pageQuery.safeParse(input); if (!parsed.success) throw new ImportError(t.invalid);
   const { cursor, ...query } = parsed.data;
@@ -77,7 +80,20 @@ export async function scalableQuestionPage(input: unknown) {
   }
   const result = z.object({ items: z.array(z.object({ position: integer, version: z.uuid(), question: questionSchemaV1 })).max(100), after: integer.nullable(), generation: integer }).safeParse(await rpc(client, "qs_preview_page", { ...query, after }));
   if (!result.success) throw new ImportError(t.failed, 503);
-  return { items: result.data.items, generation: result.data.generation, cursor: result.data.after === null ? null : sealAdminValue("page", { actor: user.id, query, after: result.data.after }) };
+  return { client, user, query, after, page: result.data };
+}
+export async function scalableQuestionPage(input: unknown) {
+  const { user, query, page } = await readAdminQuestionPage(input);
+  // Reserve space for item proofs and the signed next-page cursor. If a SQL
+  // page needs fewer rows at HTTP level, continue from the last returned position.
+  const selected: typeof page.items = [];
+  for (const item of page.items) {
+    if (selected.length && Buffer.byteLength(JSON.stringify([...selected, item]), "utf8") > 440000) break;
+    selected.push(item);
+  }
+  if (selected.length < page.items.length) page.after = selected.at(-1)!.position;
+  page.items = selected;
+  return { items: page.items, generation: page.generation, cursor: page.after === null ? null : sealAdminValue("page", { actor: user.id, query, after: page.after }) };
 }
 export async function scalableImport(input: unknown, confirmToken?: string) {
   const { client, user } = await requireAdmin();
@@ -92,8 +108,8 @@ export async function scalableImport(input: unknown, confirmToken?: string) {
     const replay = await rpc(client, "qs_batch_receipt", request);
     if (replay) return { success: true, ...replay };
     openAdminValue("preview", confirmToken);
-    // Normal operational mutation is intentionally closed in SQL.
-    return { success: true, ...await rpc(client, "qs_apply_batch", request) };
+    // The old wrapper remains closed; only the reviewed service bridge writes.
+    return { success: true, ...await nativeAdminRpc("append", request, mutationResultSchema) };
   }
   // Process bounded existence/warning pages server-side; never load existing content.
   const errors: z.infer<typeof issue>[] = [], warnings: z.infer<typeof issue>[] = [];
@@ -111,7 +127,7 @@ export async function scalableImport(input: unknown, confirmToken?: string) {
   if (errors.length) return { success: false, errors: errors.slice(0, 100), warnings: [] };
   return { success: true, token: sealAdminValue("preview", binding), incoming: request.questions.length,
     warnings: [...validated.warnings, ...warnings].slice(0, 100), moreWarnings: warningAfter !== null, warningAfter,
-    items: request.questions.slice(0, 20), previewCount: Math.min(20, request.questions.length) };
+    items: incomingPage(request.questions, 0).items, previewCount: incomingPage(request.questions, 0).items.length };
 }
 export async function scalableEdit(input: unknown) {
   const { client, user } = await requireAdmin();
@@ -125,7 +141,7 @@ export async function scalableEdit(input: unknown) {
   const replay = await rpc(client, "qs_batch_receipt", request);
   if (replay) return replay;
   openAdminValue("item", token);
-  return rpc(client, "qs_edit_items", request);
+  return nativeAdminRpc("edit", request, mutationResultSchema);
 }
 export async function scalableAdminOperation(operation: string, input: unknown) {
   const { client, user } = await requireAdmin();
@@ -144,21 +160,24 @@ export async function scalableAdminOperation(operation: string, input: unknown) 
       const result = await rpc(client, "qs_check_batch", { revisionId: intent.revisionId, generation: intent.generation, questions: request.questions.slice(value.after, value.after + 100), offset: value.after });
       return { ...result, after: value.after + 100 < request.questions.length ? value.after + 100 : null };
     }
-    return { items: request.questions.slice(value.after, value.after + 20), after: value.after + 20 < request.questions.length ? value.after + 20 : null };
+    return incomingPage(request.questions, value.after);
   }
   if (operation === "export") {
-    const parsed = pageQuery.parse(input);
-    // Reuse cursor authorization/query binding, without accumulating prior pages.
-    const page = await scalableQuestionPage(input);
-    const { cursor, ...query } = parsed;
-    const after = cursor ? (openAdminValue("page", cursor) as { after: number }).after : null;
-    const part = await rpc(client, "qs_export_part", { ...query, after });
+    // Use the authoritative SQL page, not the shorter proof-bearing UI page.
+    // Both reads check the pinned generation; verify their exact sequence too.
+    const { client, user, query, after, page } = await readAdminQuestionPage(input);
+    const part = z.strictObject({ document: z.unknown(), after: integer.nullable(), generation: integer, revisionId: z.uuid() })
+      .parse(await rpc(client, "qs_export_part", { ...query, after }));
     const checked = validateIncrementalBatch(JSON.stringify(part.document));
     if (!checked.success) throw new ImportError(t.failed, 503);
-    return { document: part.document, manifest: { format: "iip-question-parts-v1", revisionId: query.revisionId, generation: query.generation,
-      query, nextCursor: page.cursor, questionCount: part.document.questions.length,
+    if (part.revisionId !== query.revisionId || part.generation !== query.generation || page.generation !== query.generation ||
+      part.after !== page.after || JSON.stringify(checked.data.questions) !== JSON.stringify(page.items.map(item => item.question))) {
+      throw new ImportError(t.conflict, 409);
+    }
+    return { document: checked.data, manifest: { format: "iip-question-parts-v1", revisionId: part.revisionId, generation: part.generation,
+      query, nextCursor: part.after === null ? null : sealAdminValue("page", { actor: user.id, query, after: part.after }), questionCount: checked.data.questions.length,
       firstPosition: page.items[0]?.position, lastPosition: page.items.at(-1)?.position,
-      sha256: hash(JSON.stringify(part.document) + "\n"),
+      sha256: hash(JSON.stringify(checked.data) + "\n"),
       declarations: { operation: "metadata", input: { revisionId: query.revisionId, generation: query.generation, kind: "definitions" } },
       publicationCertified: false } };
   }
@@ -167,6 +186,12 @@ export async function scalableAdminOperation(operation: string, input: unknown) 
     return scalableImport(value.intent, value.token);
   }
   if (operation === "edit") return scalableEdit(input);
+  if (operation === "settings") {
+    const intent = z.strictObject({ ...base, groupId: z.uuid(), activeRevisionId: z.uuid().nullable(), operationId: z.uuid(), title: z.string().trim().min(1).max(200), settings: quizSchemaV1.shape.edition.shape.settings, filters: quizSchemaV1.shape.filters.refine(values => values.reduce((count, value) => count + 1 + value.values.length, 0) <= 100).optional() }).parse(input);
+    const request = { ...intent, action: "edit", origin: "editor", questions: [], rawSha256: hash(JSON.stringify(intent)) };
+    const replay = await rpc(client, "qs_batch_receipt", request);
+    return replay ?? nativeAdminRpc("edit", request, mutationResultSchema);
+  }
   if (operation === "context") return getScalableContext(z.object({ revisionId: z.uuid() }).strict().parse(input).revisionId);
   if (operation === "metadata") {
     const { cursor, ...query } = z.object({ ...base, kind: z.enum(["definitions", "values", "coverage", "history"]), key: z.string().max(32).optional(), cursor: z.string().max(32768).nullable().optional() }).strict().parse(input);
@@ -180,13 +205,30 @@ export async function scalableAdminOperation(operation: string, input: unknown) 
     return { items: result.items, generation: result.generation, cursor: result.after !== null || result.afterKey !== null
       ? sealAdminValue("metadata", { actor: user.id, query, after: result.after, afterKey: result.afterKey }) : null };
   }
+  if (operation === "certify") return certifyNativePage(input);
+  if (operation === "certification-status") return certificationStatus(input);
+  if (operation === "allocation-status") return inspectNativeAllocation(input);
   const schemas = {
-    begin: z.object({ groupId: z.uuid(), sourceId: z.uuid().nullable(), activeRevisionId: z.uuid().nullable(), operationId: z.uuid() }).strict(),
+    begin: z.object({ groupId: z.uuid(), sourceId: z.uuid().nullable(), activeRevisionId: z.uuid().nullable(), operationId: z.uuid(), title: z.string().trim().min(1).max(200).optional(), settings: quizSchemaV1.shape.edition.shape.settings.optional() }).strict(),
+    recover: z.object({ groupId: z.uuid(), sourceId: z.uuid(), activeRevisionId: z.uuid().nullable(), operationId: z.uuid() }).strict(),
     copy: z.object({ revisionId: z.uuid(), step: integer, limit: z.number().int().min(1).max(1000).optional() }).strict(),
     status: z.object({ groupId: z.uuid(), operationId: z.uuid() }).strict(),
   };
-  if (!(operation in schemas)) throw new ImportError(t.invalid);
+  if (!Object.hasOwn(schemas, operation)) throw new ImportError(t.invalid);
   const key = operation as keyof typeof schemas;
   const parsed = schemas[key].safeParse(input); if (!parsed.success) throw new ImportError(t.invalid);
-  return rpc(client, { begin: "qs_begin_draft", copy: "qs_copy_draft_page", status: "qs_import_status" }[key], parsed.data);
+  if (key === "status") return rpc(client, "qs_import_status", parsed.data);
+  return nativeAdminRpc(key, parsed.data, progressSchema);
+}
+
+function incomingPage(items: z.infer<typeof questionSchemaV1>[], after: number) {
+  if (after >= items.length) throw new ImportError(t.conflict, 409);
+  const selected: typeof items = [];
+  for (const item of items.slice(after, after + 20)) {
+    if (selected.length && Buffer.byteLength(JSON.stringify([...selected, item]), "utf8") > 440000) break;
+    selected.push(item);
+  }
+  const result = { items: selected, after: after + selected.length < items.length ? after + selected.length : null };
+  boundedAdminResponse(result, selected.length === 1 ? 2097152 : 524288);
+  return result;
 }

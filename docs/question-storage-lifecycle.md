@@ -32,3 +32,11 @@ Permanent group deletion remains the existing sole history-removal exception. Un
 Deletion previews show logical counts, separate physical version/key counts and an Italian active-copy blocker. Typed confirmation cannot submit while blocked. Copy forms retain only the operation UUID in sessionStorage for uncertain-response recovery and replace it when allocation fields change. Existing draft progress rendering is reused; native mutation routes remain inactive. Server composition accepts injected transports only outside the operational adapter; no owner credential or test transport enters Next.js.
 
 Focused synthetic disposable tests cover cleanup states, source independence, allocation/replay/status, live-role denials, contention, rollback and populated forward preservation. Responsive checks concern the changed impact/confirmation interface and existing affected lifecycle journeys, not activated native administration. Exact commands, counts, failed iterations and limits are recorded in IMPLEMENTATION_PLAN.md. No 64k/100k benchmark, live-content action, everyday LOCAL connection or hosted activation is part of this work.
+
+
+## S-QS-08B transport handoff
+
+The approved double-gated service transport and remaining historical/activation
+boundaries are documented in [the administration transport contract](question-storage-admin-transport.md).
+Earlier closed-wrapper statements remain true for those delivered wrappers; the new
+service entry point defaults to disabled and is exercised only in approved disposable tests.

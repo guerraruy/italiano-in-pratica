@@ -17,7 +17,7 @@ import { POST } from "@/app/api/admin/scalable/route";
 const revisionId = "40000000-0000-4000-8000-000000000001", groupId = "30000000-0000-4000-8000-000000000001";
 const operationId = "60000000-0000-4000-8000-000000000001";
 const intent = () => ({ revisionId, groupId, generation: 3, operationId, activeRevisionId: null, origin: "paste", raw: JSON.stringify(basicQuiz()) });
-const context: ScalableContext = { revisionId, groupId, generation: 3, activeRevisionId: null, backend: "versions", title: "Gruppo sintetico", number: 1,
+const context: ScalableContext = { transportEnabled: true, revisionId, groupId, generation: 3, activeRevisionId: null, backend: "versions", title: "Gruppo sintetico", number: 1,
   settings: basicQuiz().edition.settings, quiz: basicQuiz().quiz, status: "draft", copyState: "complete", operationId, step: 2, processed: 2, total: 2, questionCount: 2 };
 beforeEach(() => { rpc.mockReset(); vi.stubEnv("ATTEMPT_SIGNING_SECRET", "ac".repeat(32)); });
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });

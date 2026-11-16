@@ -31,7 +31,7 @@ export default async function PreviewPage({ params }: { params: Promise<{ id: st
       <p role="alert">{error instanceof AuthorizationError && error.status === 403 ? adminIt.denied : t.previewFailed}</p>
       <Link href="/admin" className="action-secondary">{t.back}</Link></section>;
   }
-  if (scalable) return <AdminPagedQuestions initial={scalable} />;
+  if (scalable) return <AdminPagedQuestions key={`${scalable.revisionId}:${scalable.generation}:${scalable.status}`} initial={scalable} />;
   if (!preview) return <p role="alert">{t.previewFailed}</p>;
   const { data, warnings } = preview;
   return <section className="space-y-6 [overflow-wrap:anywhere]">

@@ -1,4 +1,6 @@
 import "server-only";
+import { hasCompanionStorage } from "./scalable-lifecycle";
+import { nativeAdminRpc } from "./scalable-transport";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth/authorization";
 import { ImportError } from "@/lib/admin/import";
@@ -34,6 +36,11 @@ export async function deleteGroup(id: string, input: unknown) {
   const { client } = await requireAdmin();
   const parsed = inputSchema.safeParse(input);
   if (!z.uuid().safeParse(id).success || !parsed.success) throw new ImportError(t.invalid, 400);
+  if (await hasCompanionStorage(client, id)) {
+    const result = await nativeAdminRpc("delete", { groupId: id, ...parsed.data }, z.uuid());
+    if (result !== id) throw new ImportError(t.unavailable, 503);
+    return { success: true as const };
+  }
   const { data, error } = await client.rpc("delete_quiz_group", {
     group_id: id, expected_fingerprint: parsed.data.fingerprint, confirmation: parsed.data.confirmation,
   });

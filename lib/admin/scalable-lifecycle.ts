@@ -1,4 +1,5 @@
 import "server-only";
+import { nativeAdminRpc, nativeAdminEnabled } from "./scalable-transport";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth/authorization";
 import { ImportError } from "./import";
@@ -35,9 +36,21 @@ export async function hasCompanionStorage(client: Awaited<ReturnType<typeof requ
   if (error || typeof data !== "boolean") throw new ImportError(t.unavailable, 503);
   return data;
 }
-/** No request flag, owner credential or injected transport opens an application write. */
-export async function manageScalableGroup(input: unknown): Promise<never> {
+/** Native dispatch uses only the gated service bridge, never request activation flags. */
+export async function manageScalableGroup(input: unknown) {
   await requireAdmin();
-  if (!lifecycleRequest.safeParse(input).success) throw new ImportError(t.invalid);
-  throw new ImportError(t.inactive, 409);
+  const decoded = lifecycleRequest.safeParse(input);
+  if (!decoded.success) throw new ImportError(t.invalid);
+  const parsed = decoded.data;
+  if (!nativeAdminEnabled()) throw new ImportError(t.inactive, 409);
+  const { operation, ...intent } = parsed;
+  if (operation === "copy") {
+    const result = await allocateIndependentGroup({ allocate: request => nativeAdminRpc("allocate", request, allocation) }, parsed);
+    return { success: true as const, id: result.revisionId };
+  }
+  const id = await nativeAdminRpc(operation, intent, z.uuid());
+  return { success: true as const, id };
+}
+export async function inspectNativeAllocation(input: unknown) {
+  return inspectAllocation({ status: request => nativeAdminRpc("allocation-status", request, allocation.nullable()) }, input);
 }

@@ -1,4 +1,5 @@
 import "server-only";
+import { getScalableContext } from "./scalable-imports";
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth/authorization";
@@ -25,6 +26,7 @@ export async function previewIncremental(id: string, raw: string, source: unknow
   if (!importSource.safeParse(source).success) throw new ImportError(t.invalid);
   const { group, drafts, revisionId } = await getGroupWorkingSource(id);
   if (group.visibility === "archived" || (!drafts.length && group.visibility !== "published")) throw new ImportError(t.unavailable, 409);
+  if (await getScalableContext(revisionId)) throw new ImportError("Apri le domande del gruppo per preparare la bozza e verificare il lotto in pagine.", 409);
   const target = drafts.length ? await getDraftPreview(revisionId) : await getPublishedRevisionPreview(revisionId);
   if (target.editionId !== id || target.activeRevisionId !== group.active_revision_id) throw new ImportError(t.conflict, 409);
   const proposal = mergeIncremental(target.data, raw);

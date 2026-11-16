@@ -1,4 +1,6 @@
 import "server-only";
+import { getScalableContext } from "./scalable-imports";
+import { publishCertifiedDraft } from "./scalable-publication";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth/authorization";
 import { getDraftPreview, ImportError } from "@/lib/admin/import";
@@ -12,6 +14,12 @@ const inputSchema = z.object({
 
 export async function publishDraft(id: string, input: unknown) {
   const { client } = await requireAdmin();
+  if (!z.uuid().safeParse(id).success) throw new ImportError(t.invalid);
+  if (await getScalableContext(id)) {
+    const native = z.strictObject({ generation: z.number().int().nonnegative().safe(), activeRevisionId: z.uuid().nullable() }).safeParse(input);
+    if (!native.success) throw new ImportError(t.invalid);
+    return publishCertifiedDraft({ revisionId: id, ...native.data });
+  }
   const parsed = inputSchema.safeParse(input);
   if (!z.uuid().safeParse(id).success || !parsed.success) throw new ImportError(t.invalid);
   let preview;

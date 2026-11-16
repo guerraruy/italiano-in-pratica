@@ -89,7 +89,7 @@ try {
     TEST_SUPABASE_PUBLISHABLE_KEY: status.ANON_KEY, TEST_SUPABASE_SERVICE_ROLE_KEY: status.SERVICE_ROLE_KEY,
     NEXT_PUBLIC_SUPABASE_URL: status.API_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: status.ANON_KEY,
     SUPABASE_SERVICE_ROLE_KEY: status.SERVICE_ROLE_KEY, ATTEMPT_SIGNING_SECRET: randomBytes(32).toString("hex") };
-  const npm = (script) => command("npm", ["run", script, ...(["test:integration", "test:e2e"].includes(script) && selectors.length ? ["--", ...selectors] : [])], env);
+  const npm = (script, selection = selectors) => command("npm", ["run", script, ...(["test:integration", "test:e2e"].includes(script) && selection.length ? ["--", ...selection] : [])], env);
   if (mode === "all") { await npm("lint"); await npm("typecheck"); await npm("test:unit"); }
   // Build under the isolated public URL/key; never serve a main-dataset build.
   if (mode !== "integration") {
@@ -113,7 +113,14 @@ try {
     } finally { await probeDb.end(); }
   }
   if (mode !== "e2e") await npm("test:integration");
-  if (mode !== "integration") await npm("test:e2e");
+  if (mode !== "integration") {
+    // This reviewed campaign runs the failing desktop flow first, then its
+    // remaining viewports, under one owned database/build/cleanup scope.
+    if (mode === "e2e" && selectors.length === 2 && selectors[0] === "question-storage-admin-transport" && selectors[1] === "--workers=1") {
+      await npm("test:e2e", [...selectors, "--project=desktop-1280"]);
+      await npm("test:e2e", [...selectors, "--project=phone-360", "--project=phone-390", "--project=tablet-768", "--project=reduced-motion-390"]);
+    } else await npm("test:e2e");
+  }
 } catch (error) { console.error(error.message); process.exitCode = 1; }
 finally {
   if (started) {

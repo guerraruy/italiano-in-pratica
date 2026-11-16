@@ -3,6 +3,7 @@ import { requireAdmin, AuthorizationError } from "@/lib/auth/authorization";
 import { authHeaders, validAuthOrigin } from "@/lib/auth/http";
 import { guardAbuse } from "@/lib/abuse/limits";
 import { boundedReader, RequestInputError, inputErrorResponse } from "@/lib/abuse/body";
+import { boundedAdminResponse, nativeAdminAvailable } from "@/lib/admin/scalable-transport";
 import { scalableAdminOperation } from "@/lib/admin/scalable-imports";
 import { ImportError } from "@/lib/admin/import";
 import { scalableImportsIt as t } from "@/lib/strings/scalable-imports-it";
@@ -25,10 +26,17 @@ export async function POST(request: NextRequest) {
     let body;
     try { body = JSON.parse(new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(Buffer.concat(chunks))); }
     catch { throw new RequestInputError(400); }
-    const result = await scalableAdminOperation(request.headers.get("x-admin-operation") ?? "", body);
-    const serialized = JSON.stringify(result);
-    if (Buffer.byteLength(serialized, "utf8") > 2200000) throw new ImportError(t.large, 413);
-    return new NextResponse(serialized, { headers: { ...authHeaders, "Content-Type": "application/json" } });
+    const operation = request.headers.get("x-admin-operation") ?? "";
+    if (!["preview", "confirm", "edit", "settings", "incoming", "warnings"].includes(operation) && size > 16384) throw new RequestInputError(413);
+    const result = await scalableAdminOperation(operation, body);
+    // Receipt recovery is read-only, but a disabled native confirmation must
+    // still fail closed instead of looking like an enabled transport success.
+    if (["confirm", "edit", "settings"].includes(operation) && result && "replayed" in result && result.replayed === true && !await nativeAdminAvailable()) throw new ImportError(t.inactive, 409);
+    const items = result && "items" in result ? result.items : undefined;
+    const budget = ["page", "preview", "incoming", "export"].includes(operation)
+      ? operation === "export" || (Array.isArray(items) && items.length === 1) ? 2097152 : 524288 : 131072;
+    const serialized = boundedAdminResponse(result, budget);
+    return new NextResponse(serialized, { status: result && "success" in result && result.success === false ? 422 : 200, headers: { ...authHeaders, "Content-Type": "application/json" } });
   } catch (error) {
     if (error instanceof RequestInputError) return inputErrorResponse(error);
     const failure = error instanceof AuthorizationError ? new ImportError(error.message, error.status)

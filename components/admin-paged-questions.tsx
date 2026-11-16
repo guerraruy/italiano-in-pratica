@@ -1,4 +1,5 @@
 "use client";
+import { AdminNativePublication } from "./admin-native-publication";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AdminEditor } from "./admin-editor";
 import { AdminPreviewQuestion } from "./admin-preview-question";
@@ -9,15 +10,18 @@ type Item = AdminQuestionPage["items"][number] & { token: string };
 const control = "min-h-12 w-full min-w-0 rounded-lg border border-stone-500 p-3 text-base";
 const answers = (q: ImportedQuestion) => q.type === "text-input" ? q.acceptedAnswers.join(" / ") : q.options.find(o => o.id === q.correctOptionId)?.text;
 async function request(operation: string, input: unknown) {
-  const response = await fetch("/api/admin/scalable", { method: "POST", headers: { "Content-Type": "application/json", "x-admin-operation": operation }, body: JSON.stringify(input) });
-  const data = await response.json();
+  let response: Response;
+  try { response = await fetch("/api/admin/scalable", { method: "POST", headers: { "Content-Type": "application/json", "x-admin-operation": operation }, body: JSON.stringify(input) }); }
+  catch { throw new Error(t.failed); }
+  let data;
+  try { data = await response.json(); } catch { throw new Error(t.failed); }
   if (!response.ok) {
     const error = new Error(response.status === 429 ? "Troppe richieste. Attendi e riprova la stessa operazione." : data.errors?.[0]?.message ?? t.failed);
     throw error;
   }
   return data;
 }
-export function AdminPagedQuestions({ initial }: { initial: ScalableContext }) {
+export function AdminPagedQuestions({ initial, initialList = "coverage" }: { initial: ScalableContext; initialList?: "coverage" | "history" }) {
   const [context, setContext] = useState(initial);
   const [page, setPage] = useState<(Omit<AdminQuestionPage, "items"> & { items: Item[] })>();
   const [cursor, setCursor] = useState<string | null>(null);
@@ -26,7 +30,7 @@ export function AdminPagedQuestions({ initial }: { initial: ScalableContext }) {
   const [error, setError] = useState(""); const [busy, setBusy] = useState(initial.copyState === "complete");
   const [selected, setSelected] = useState<Item>(); const [dirty, setDirty] = useState(false);
   const [metadata, setMetadata] = useState<{ items: unknown[]; cursor: string | null }>();
-  const [kind, setKind] = useState("coverage"); const [filterKey, setFilterKey] = useState<string>();
+  const [kind, setKind] = useState<string>(initialList); const [filterKey, setFilterKey] = useState<string>();
   const locked = useRef(false), serial = useRef(0), alert = useRef<HTMLParagraphElement>(null);
   const editAttempt = useRef<{ value: string; id: string } | undefined>(undefined);
   const dirtyChange = useCallback((value: boolean) => setDirty(value), []);
@@ -65,11 +69,12 @@ export function AdminPagedQuestions({ initial }: { initial: ScalableContext }) {
   }
   return <section className="min-w-0 space-y-5 [overflow-wrap:anywhere]" aria-busy={busy}>
     <h1 className="text-3xl font-bold">{t.title} · {context.title}</h1>
-    <p>{t.inactive}</p><p role="status">{context.status === "published" ? "Revisione pubblicata: i contenuti sono immutabili." : context.copyState === "complete" ? t.unpublished : `${t.copying}: ${context.processed ?? 0} / ${context.total ?? 0}`}</p>
+    {!context.transportEnabled && <p>{t.inactive}</p>}<p role="status">{context.status === "published" ? "Revisione pubblicata: i contenuti sono immutabili." : context.copyState === "complete" ? t.unpublished : `${t.copying}: ${context.processed ?? 0} / ${context.total ?? 0}`}</p>
     {busy && <p role="status">{t.loading}</p>}
     {error && <p ref={alert} tabIndex={-1} role="alert" className="text-red-800">{error}</p>}
     {error && <button className="action-secondary" disabled={busy} onClick={() => { if (leave()) void perform(async () => { setSelected(undefined); setDirty(false); setCursor(null); setPage(undefined); setContext(await request("context", { revisionId: context.revisionId })); }); }}>Aggiorna i dati della bozza</button>}
-    {context.copyState !== "complete" ? <button className="action-primary" disabled={busy || !context.operationId} onClick={() => void perform(async () => {
+    <AdminNativePublication key={`${context.revisionId}:${context.generation}`} context={context} disabled={busy || dirty} />
+    {context.copyState !== "complete" ? <button className="action-primary" disabled={busy || !context.operationId || !context.transportEnabled} onClick={() => void perform(async () => {
       const result = await request("copy", { revisionId: context.revisionId, step: context.step });
       setContext({ ...context, step: result.step, processed: result.processed, generation: result.generation, copyState: result.state });
     })}>{t.resume}</button> : <>
@@ -83,7 +88,7 @@ export function AdminPagedQuestions({ initial }: { initial: ScalableContext }) {
       {!selected && <ol className="space-y-4">{page?.items.map(item => <li key={item.question.id} className="min-w-0 rounded-xl border border-stone-300 p-4">
         <p>ID: {item.question.id}</p><AdminPreviewQuestion question={item.question} position={item.position + 1} />
         <p>Risposte accettate: {answers(item.question)}</p>
-        {context.status === "draft" && <button className="action-secondary" disabled={busy} onClick={() => { setSelected(item); editAttempt.current = undefined; }}>{t.edit}</button>}
+        {context.status === "draft" && context.transportEnabled && <button className="action-secondary" disabled={busy} onClick={() => { setSelected(item); editAttempt.current = undefined; }}>{t.edit}</button>}
       </li>)}</ol>}
       {page?.items.length === 0 && <p>{t.empty}</p>}
       {selected && <><AdminEditor key={selected.question.id} id={context.revisionId} version={String(context.generation)}
@@ -117,7 +122,7 @@ export function AdminPagedQuestions({ initial }: { initial: ScalableContext }) {
         })}</ul>
           <button className="action-secondary" disabled={busy || !metadata.cursor} onClick={() => void perform(async () => setMetadata(await request("metadata", { revisionId: context.revisionId, generation: context.generation, kind, ...(filterKey ? { key: filterKey } : {}), cursor: metadata.cursor })))}>{t.next}</button></>}
       </section>
-      {context.status === "draft" && <AdminBatchImport context={context} onSaved={() => { void perform(async () => { setCursor(null); setContext(await request("context", { revisionId: context.revisionId })); }); }} />}
+      {context.status === "draft" && context.transportEnabled && <AdminBatchImport context={context} onSaved={() => { void perform(async () => { setCursor(null); setContext(await request("context", { revisionId: context.revisionId })); }); }} />}
     </>}
   </section>;
 }
@@ -148,7 +153,7 @@ function AdminBatchImport({ context, onSaved }: { context: ScalableContext; onSa
     finally { lock.current = false; setBusy(false); }
   }
   return <section className="min-w-0 space-y-4" aria-busy={busy}><h2 className="text-2xl font-bold">Aggiungi domande da JSON</h2>
-    <p>{t.inactive}</p><p className="break-all">{t.operation}: {operationId || "Scegli il JSON per iniziare"}</p>
+    <p className="break-all">{t.operation}: {operationId || "Scegli il JSON per iniziare"}</p>
     <button className="action-secondary" disabled={busy} onClick={() => {
       let saved: string | null = null;
       try { saved = sessionStorage.getItem(storageKey); } catch { /* Private browsing may refuse storage. */ }
@@ -177,9 +182,9 @@ function AdminBatchImport({ context, onSaved }: { context: ScalableContext; onSa
     {preview && <div className="space-y-3"><p role="status">Nuove domande: {preview.incoming}. La pubblicazione richiede una validazione separata.</p>
       <ul>{preview.warnings.map((w, i) => <li key={i}>{w.path}: {w.message}</li>)}</ul>
       <details><summary className="min-h-11">{t.details} ({incomingAfter + 1}–{incomingAfter + preview.items.length})</summary>{preview.items.map(q => <div key={q.id} className="space-y-2 py-3"><AdminPreviewQuestion question={q} /><p>Risposte accettate: {answers(q)}</p>{q.explanation && <p>Spiegazione: {q.explanation}</p>}</div>)}</details>
-      <button className="action-secondary" disabled={busy || incomingAfter + 20 >= preview.incoming} onClick={() => {
+      <button className="action-secondary" disabled={busy || incomingAfter + preview.items.length >= preview.incoming} onClick={() => {
         if (lock.current) return; lock.current = true; setBusy(true);
-        request("incoming", { intent, token: preview.token, after: incomingAfter + 20 }).then(result => { setPreview({ ...preview, items: result.items }); setIncomingAfter(incomingAfter + 20); })
+        request("incoming", { intent, token: preview.token, after: incomingAfter + preview.items.length }).then(result => { setPreview({ ...preview, items: result.items }); setIncomingAfter(incomingAfter + preview.items.length); })
           .catch(e => setErrors([{ path: "$", message: e.message }])).finally(() => { lock.current = false; setBusy(false); });
       }}>Altre nuove domande</button>
       {preview.warningAfter !== null && preview.warningAfter !== undefined && <button className="action-secondary" disabled={busy} onClick={() => {

@@ -26,7 +26,7 @@ export default async function HistoryPage({ params }: { params: Promise<{ id: st
     if (error instanceof AuthorizationError && error.status === 401) redirect("/accedi");
     return <section className="space-y-6"><h1 className="text-3xl font-bold">{t.title}</h1><p role="alert">{error instanceof AuthorizationError && error.status === 403 ? adminIt.denied : t.failed}</p><Link href="/admin" className="action-secondary">{importIt.back}</Link></section>;
   }
-  if (scalable) return <AdminPagedQuestions initial={scalable} />;
+  if (scalable) return <AdminPagedQuestions key={`${scalable.revisionId}:${scalable.generation}:${scalable.status}`} initial={scalable} initialList="history" />;
   if (!history) return <p role="alert">{t.failed}</p>;
   return <section className="space-y-6 [overflow-wrap:anywhere]">
     <h1 className="text-3xl font-bold">{t.title}</h1>

@@ -1,3 +1,6 @@
+import { requireAdmin } from "@/lib/auth/authorization";
+import { hasCompanionStorage } from "@/lib/admin/scalable-lifecycle";
+import { nativeAdminAvailable } from "@/lib/admin/scalable-transport";
 import { AdminCoverageExport } from "@/components/admin-coverage-export";
 import { incrementalIt } from "@/lib/strings/incremental-it";
 import { AdminGroupDeletion } from "@/components/admin-group-deletion";
@@ -16,7 +19,9 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: t.title, robots: { index: false, follow: false } };
 export default async function EditionPage({ params }: { params: Promise<{ id: string }> }) {
   let edition;
-  try { edition = await getEditionLifecycle((await params).id); }
+  let canManage = false;
+  let companion = false;
+  try { edition = await getEditionLifecycle((await params).id); const { client } = await requireAdmin(); companion = await hasCompanionStorage(client, edition.id); canManage = !companion || await nativeAdminAvailable(); }
   catch (error) {
     if (error instanceof AuthorizationError && error.status === 401) redirect("/accedi");
     return <section className="space-y-6"><h1 className="text-3xl font-bold">{t.title}</h1><p role="alert">{error instanceof AuthorizationError && error.status === 403 ? adminIt.denied : t.unavailable}</p><Link href="/admin" className="action-secondary">{importIt.back}</Link></section>;
@@ -30,10 +35,10 @@ export default async function EditionPage({ params }: { params: Promise<{ id: st
       {edition.lifecycle_by && <><dt className="font-bold">{t.actor}</dt><dd className="break-all">{edition.lifecycle_by}</dd></>}
     </dl>
     {edition.copied_from_revision_id && <Link href={`/admin/revisioni/${edition.copied_from_revision_id}`} className="action-secondary">{t.source}</Link>}
-    <AdminEditionLifecycle displayName={edition.display_name} id={edition.id} number={edition.number} visibility={edition.visibility} version={edition.updated_at} activeRevisionId={edition.active_revision_id} />
+    {canManage ? <AdminEditionLifecycle displayName={edition.display_name} id={edition.id} number={edition.number} visibility={edition.visibility} version={edition.updated_at} activeRevisionId={edition.active_revision_id} /> : <p role="status">Gestione del nuovo archivio non ancora abilitata.</p>}
     <Link href={`/admin/versioni/${edition.id}/aggiungi`} className="action-secondary">{incrementalIt.action}</Link>
-    <AdminCoverageExport id={edition.id} category={edition.category} />
-    <AdminGroupDeletion id={edition.id} />
+    {!companion && <AdminCoverageExport id={edition.id} category={edition.category} />}
+    {canManage && <AdminGroupDeletion id={edition.id} />}
     <Link href={`/admin/versioni/${edition.id}/revisioni`} className="action-secondary">{revisionsIt.title}</Link>
     <Link href="/admin" className="action-secondary">{importIt.back}</Link>
   </section>;
