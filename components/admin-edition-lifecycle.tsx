@@ -8,6 +8,12 @@ type Props = { id: string; number: number; visibility: "published" | "unpublishe
 export function AdminEditionLifecycle({ id, number, visibility, version, activeRevisionId, displayName }: Props) {
   const router = useRouter();
   const lock = useRef(false);
+  const copyOperation = useRef<string | null>(null);
+  const copyStorageKey = `iip-group-copy:${id}:${version}`;
+  function resetCopyIntent() {
+    copyOperation.current = null;
+    try { sessionStorage.removeItem(copyStorageKey); } catch { /* Optional recovery storage. */ }
+  }
   const alert = useRef<HTMLDivElement>(null);
   const [pending, setPending] = useState(false);
   const [copyConfirmed, setCopyConfirmed] = useState(false);
@@ -16,12 +22,17 @@ export function AdminEditionLifecycle({ id, number, visibility, version, activeR
   useEffect(() => { if (errors.length) alert.current?.focus(); }, [errors]);
   async function submit(operation: "copy" | "unpublish" | "archive" | "rename", form?: HTMLFormElement) {
     if (lock.current || (operation === "rename" ? false : operation === "copy" ? !copyConfirmed : !visibilityConfirmed)) return;
+    if (operation === "copy" && !copyOperation.current) {
+      try { copyOperation.current = sessionStorage.getItem(copyStorageKey); } catch { /* Optional recovery storage. */ }
+      copyOperation.current ??= crypto.randomUUID();
+      try { sessionStorage.setItem(copyStorageKey, copyOperation.current); } catch { /* Keep the in-memory retry identity. */ }
+    }
     const fields = form ? new FormData(form) : null;
     lock.current = true; setPending(true); setErrors([]);
     try {
       const response = await fetch(`/api/admin/editions/${id}/lifecycle`, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ operation, version, activeRevisionId, ...(operation === "rename" ? { title: fields?.get("title") } : fields ? { number: Number(fields.get("number")), title: fields.get("title") } : {}) }),
+        body: JSON.stringify({ operation, version, activeRevisionId, ...(operation === "copy" ? { operationId: copyOperation.current } : {}), ...(operation === "rename" ? { title: fields?.get("title") } : fields ? { number: Number(fields.get("number")), title: fields.get("title") } : {}) }),
       });
       const result = await response.json();
       if (response.ok && result.success) {
@@ -40,7 +51,7 @@ export function AdminEditionLifecycle({ id, number, visibility, version, activeR
       <label className="block space-y-2"><span>{t.publicName}</span><input className="min-h-12 w-full min-w-0 rounded-lg border border-stone-500 p-3 text-base" name="title" required maxLength={200} defaultValue={displayName ?? ""} disabled={pending} /></label>
       <button type="submit" className="action-primary" disabled={pending}>{t.saveName}</button>
     </form>
-    {activeRevisionId ? <form aria-label={t.copy} className="space-y-4 rounded-xl border border-stone-300 p-4" onSubmit={(event) => { event.preventDefault(); void submit("copy", event.currentTarget); }}>
+    {activeRevisionId ? <form aria-label={t.copy} onChange={(event) => { if (event.target instanceof HTMLInputElement && event.target.name) resetCopyIntent(); }} className="space-y-4 rounded-xl border border-stone-300 p-4" onSubmit={(event) => { event.preventDefault(); void submit("copy", event.currentTarget); }}>
       <h2 className="text-xl font-bold">{t.copy}</h2><p>{t.description}</p>
       <label className="block space-y-2"><span>{t.number}</span><input className="min-h-12 w-full min-w-0 rounded-lg border border-stone-500 bg-white p-3 text-base" name="number" type="number" min={1} max={2147483647} required defaultValue={Math.min(number + 1, 2147483647)} disabled={pending} /></label>
       <label className="block space-y-2"><span>{t.name}</span><input className="min-h-12 w-full min-w-0 rounded-lg border border-stone-500 bg-white p-3 text-base" name="title" maxLength={200} required defaultValue={`Gruppo ${Math.min(number + 1, 2147483647)}`} disabled={pending} /></label>

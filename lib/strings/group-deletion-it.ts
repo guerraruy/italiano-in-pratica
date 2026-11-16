@@ -1,4 +1,8 @@
 export const groupDeletionIt = {
+  physicalVersions: "Versioni fisiche delle domande da eliminare",
+  physicalKeys: "Chiavi di risposta fisiche da eliminare",
+  activeCopy: "Il gruppo è origine di una copia in corso. Completa la copia prima di eliminarlo.",
+  inactive: "La gestione del nuovo archivio non è ancora abilitata.",
   action: "Elimina definitivamente",
   warning: "Questa operazione eliminerà definitivamente il gruppo, le sue revisioni, le domande e i risultati associati. Non potrà essere annullata.",
   help: "Ritiro e archiviazione conservano contenuti e risultati. L’eliminazione permanente li rimuove, compresi i tentativi salvati. I tentativi già aperti non potranno più essere corretti.",

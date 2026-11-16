@@ -33,7 +33,7 @@ export function AdminGroupDeletion({ id }: { id: string }) {
     busy.current = false; setLoading(false);
   }
   async function submit() {
-    if (busy.current || !preview || confirmation !== "ELIMINA") return;
+    if (busy.current || !preview || confirmation !== "ELIMINA" || (preview.activeCopies ?? 0) > 0) return;
     busy.current = true; setPending(true); setError("");
     try {
       const response = await fetch(`/api/admin/editions/${id}/deletion`, {
@@ -86,7 +86,12 @@ export function AdminGroupDeletion({ id }: { id: string }) {
             <div><dt className="font-bold">Record di domande in tutte le revisioni</dt><dd>{preview.questionRecords}</dd></div>
             <div><dt className="font-bold">Tentativi e risultati salvati</dt><dd>{preview.attemptCount}</dd></div>
             <div><dt className="font-bold">Risposte salvate</dt><dd>{preview.answerCount}</dd></div>
+            {(preview.physicalVersions ?? 0) > 0 && <>
+              <div><dt className="font-bold">{t.physicalVersions}</dt><dd>{preview.physicalVersions}</dd></div>
+              <div><dt className="font-bold">{t.physicalKeys}</dt><dd>{preview.physicalKeys}</dd></div>
+            </>}
           </dl>
+          {(preview.activeCopies ?? 0) > 0 && <p role="status">{t.activeCopy}</p>}
           {preview.copyCount > 0 && <p>{t.copies} Copie: {preview.copyCount}.</p>}
           <p>{t.help}</p>
           <label className="block space-y-2"><span>{t.confirm}</span><input autoComplete="off" spellCheck={false} value={confirmation} disabled={pending} onChange={(event) => setConfirmation(event.target.value)} className="min-h-12 w-full min-w-0 rounded-lg border border-stone-500 p-3 text-base" /></label>
@@ -95,7 +100,7 @@ export function AdminGroupDeletion({ id }: { id: string }) {
         {pending && <p role="status">{t.pending}</p>}
         <div className="flex flex-wrap gap-3">
           <button type="button" className="action-secondary" disabled={pending || loading} onClick={() => dialog.current?.close()}>{t.cancel}</button>
-          <button type="submit" className={destructive} disabled={pending || loading || !preview || confirmation !== "ELIMINA"}>{t.action}</button>
+          <button type="submit" className={destructive} disabled={pending || loading || !preview || confirmation !== "ELIMINA" || (preview.activeCopies ?? 0) > 0}>{t.action}</button>
         </div>
       </form>
     </dialog>

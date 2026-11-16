@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { Client } from "pg";
 import { NextRequest } from "next/server";
@@ -31,7 +32,9 @@ async function group(published = false, slug?: string, number = 1) {
   return { id: preview.editionId, revision: saved.id, document };
 }
 const request = (id: string, input: unknown, origin = "http://localhost") => POST(new NextRequest(`http://localhost/api/admin/editions/${id}/deletion`, { method: "POST", headers: { origin, "content-type": "application/json" }, body: JSON.stringify(input) }), { params: Promise.resolve({ id }) });
-async function snapshot(id: string) { return (await fixture.db.query("select private.group_deletion_state($1) state", [id])).rows[0].state; }
+const originalStateQuery = readFileSync("supabase/migrations/20261031000000_permanent_group_deletion.sql", "utf8")
+  .match(/create function private\.group_deletion_state[\s\S]*?as \$\$([\s\S]*?)\$\$;/)![1].replaceAll("group_id", "$1");
+async function snapshot(id: string) { return (await fixture.db.query(`select (${originalStateQuery.trim().replace(/;$/, "")}) state`, [id])).rows[0].state; }
 async function saveHistory(id: string, revision: string, user: string) {
   const attempt = (await fixture.db.query("insert into attempts(user_id,edition_id,revision_id,item_count,correct_count) values($1,$2,$3,1,1) returning id", [user, id, revision])).rows[0].id;
   const q = (await fixture.db.query("select question_id from revision_questions where revision_id=$1 order by position limit 1", [revision])).rows[0].question_id;

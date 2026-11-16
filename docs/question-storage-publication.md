@@ -60,3 +60,8 @@ Companion lifecycle completion means integrating the existing management operati
 These remaining management operations are not certified for operational versions collections. Existing companion foreign keys/immutability guards prevent legacy deletion from partially removing such data; native visibility changes that require a fresh publication intent fail closed. The closed operational wrappers and absence of live versions activation make this an activation prerequisite, not a missing S-QS-07 certification/publication guarantee. Legacy-only management remains unchanged.
 
 No approved later task currently owns executable lifecycle-completion changes. S-QS-08 owns acceptance and activation-runbook review, with no blanket schema-change authorization; it must identify the necessary lifecycle work and return it to a separately reviewed, owner-approved implementation task. S-QS-09 owns environment installation/activation and must remain blocked until that lifecycle task and its preservation/security checks pass. Neither task's milestone implicitly authorizes that implementation, FK retirement or environment mutation.
+
+
+## S-QS-08A lifecycle handoff
+
+The dormant companion lifecycle implementation, source-copy rules, exact deletion impact, private authorization and remaining transport/FK gates are documented in [the lifecycle contract](question-storage-lifecycle.md). Earlier deferred-lifecycle statements describe the pre-08A boundary; operational companion mutations remain closed pending S-QS-08B and separately authorized acceptance/activation.

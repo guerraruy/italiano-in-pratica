@@ -61,3 +61,8 @@ Browser/physical-device/computed-layout certification, volume/cost/headroom fore
 ## S-QS-07 handoff (2026-11-16)
 
 S-QS-07 now supplies separate whole-generation certification, certified summaries, transaction-bound atomic publication and explicit historical recovery. Copy/import completion still grants no publication readiness. Operational mutation wrappers remain closed; see [the publication contract](question-storage-publication.md).
+
+
+## S-QS-08A lifecycle handoff
+
+The dormant companion lifecycle implementation, source-copy rules, exact deletion impact, private authorization and remaining transport/FK gates are documented in [the lifecycle contract](question-storage-lifecycle.md). Earlier deferred-lifecycle statements describe the pre-08A boundary; operational companion mutations remain closed pending S-QS-08B and separately authorized acceptance/activation.

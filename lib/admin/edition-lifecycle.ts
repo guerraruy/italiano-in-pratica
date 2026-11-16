@@ -4,6 +4,8 @@ import { requireAdmin } from "@/lib/auth/authorization";
 import { getPublishedRevisionPreview, ImportError } from "@/lib/admin/import";
 import { editionLifecycleIt as t } from "@/lib/strings/edition-lifecycle-it";
 
+import { hasCompanionStorage, manageScalableGroup } from "./scalable-lifecycle";
+
 const editionSchema = z.object({
   display_name: z.string().nullable().optional(), id: z.uuid(), quiz_id: z.uuid(), number: z.number().int().positive(),
   visibility: z.enum(["published", "unpublished", "archived"]),
@@ -15,7 +17,7 @@ const common = {
 };
 const groupNameSchema = z.string().trim().min(1).max(200);
 const inputSchema = z.discriminatedUnion("operation", [
-  z.object({ ...common, operation: z.literal("copy"), number: z.number().int().positive().max(2147483647), title: z.string().trim().min(1).max(200) }).strict(),
+  z.object({ ...common, operation: z.literal("copy"), operationId: z.uuid().optional(), number: z.number().int().positive().max(2147483647), title: z.string().trim().min(1).max(200) }).strict(),
   z.object({ ...common, operation: z.literal("rename"), title: groupNameSchema }).strict(),
   z.object({ ...common, operation: z.enum(["unpublish", "archive"]) }).strict(),
 ]);
@@ -53,6 +55,9 @@ export async function manageEdition(id: string, input: unknown) {
   const parsed = inputSchema.safeParse(input);
   if (!z.uuid().safeParse(id).success || !parsed.success) throw new ImportError(t.invalid);
   const data = parsed.data;
+  if (data.operation !== "rename" && await hasCompanionStorage(client, id)) {
+    return manageScalableGroup({ ...data, groupId: id });
+  }
   if (data.operation === "copy") {
     if (!data.activeRevisionId) throw new ImportError(t.conflict, 409);
     // Reuse authoritative stored JSON v1 validation. Only immutable published

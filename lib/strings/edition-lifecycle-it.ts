@@ -1,6 +1,7 @@
 export const editionLifecycleIt = {
   groupName: "Nome del gruppo", publicName: "Nome pubblico", saveName: "Salva nome", nameSuccess: "Nome del gruppo aggiornato.",
   nameHelp: "Il nome pubblico identifica questo gruppo. Le revisioni e i tentativi precedenti restano invariati.",
+  inactive: "La gestione del nuovo archivio non è ancora abilitata.",
   title: "Gestisci gruppo",
   copy: "Copia in un nuovo gruppo",
   description: "La copia usa la revisione pubblicata conservata, anche se ritirata o archiviata. Le bozze di correzione non sono incluse. Aggiungi o rimuovi domande nell’editor della nuova bozza, poi pubblicala esplicitamente.",
