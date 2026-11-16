@@ -13,18 +13,26 @@ import { importIt as t } from "@/lib/strings/import-it";
 import { categoryLabel } from "@/lib/catalog/catalog";
 import { PRONOUN_VARIANTS } from "@/lib/quiz/metadata";
 import { adminIt } from "@/lib/strings/admin-it";
+import { getScalableContext } from "@/lib/admin/scalable-imports";
+import { AdminPagedQuestions } from "@/components/admin-paged-questions";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: t.preview, robots: { index: false, follow: false } };
 export default async function PreviewPage({ params }: { params: Promise<{ id: string }> }) {
   let preview;
-  try { preview = await getDraftPreview((await params).id); }
+  let scalable;
+  try {
+    scalable = await getScalableContext((await params).id);
+    if (!scalable) preview = await getDraftPreview((await params).id);
+  }
   catch (error) {
     if (error instanceof AuthorizationError && error.status === 401) redirect("/accedi");
     return <section className="space-y-6"><h1 className="text-3xl font-bold">{t.preview}</h1>
       <p role="alert">{error instanceof AuthorizationError && error.status === 403 ? adminIt.denied : t.previewFailed}</p>
       <Link href="/admin" className="action-secondary">{t.back}</Link></section>;
   }
+  if (scalable) return <AdminPagedQuestions initial={scalable} />;
+  if (!preview) return <p role="alert">{t.previewFailed}</p>;
   const { data, warnings } = preview;
   return <section className="space-y-6 [overflow-wrap:anywhere]">
     <h1 className="text-3xl font-bold">{t.preview}</h1><Link href={`/admin/bozze/${(await params).id}/modifica`} className="action-secondary">{editorIt.title}</Link><p role="status">{t.saved}</p>

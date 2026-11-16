@@ -11,13 +11,15 @@ import { adminIt } from "@/lib/strings/admin-it";
 
 type Issue = { path: string; message: string };
 const control = "min-h-12 w-full min-w-0 rounded-lg border border-stone-500 bg-white p-3 text-base";
-export function AdminEditor({ id, version, initial }: { id: string; version: string; initial: QuizImportV1 }) {
+export function AdminEditor({ id, version, initial, itemSave, onDirty }: { id: string; version: string; initial: QuizImportV1;
+  itemSave?: (question: ImportedQuestion) => Promise<Issue[] | undefined>; onDirty?: (dirty: boolean) => void }) {
   const router = useRouter();
   const [data, setData] = useState(initial);
   const [selected, setSelected] = useState(0);
   const [issues, setIssues] = useState<Issue[]>([]);
   const [pending, setPending] = useState(false);
   const [dirty, setDirty] = useState(false);
+  useEffect(() => { onDirty?.(dirty); }, [dirty, onDirty]);
   const locked = useRef(false);
   const feedback = useRef<HTMLDivElement>(null);
   useEffect(() => { if (issues.length) feedback.current?.focus(); }, [issues]);
@@ -47,6 +49,11 @@ export function AdminEditor({ id, version, initial }: { id: string; version: str
     e.preventDefault(); if (locked.current) return;
     locked.current = true; setPending(true); setIssues([]);
     try {
+      if (itemSave) {
+        const errors = await itemSave(data.questions[0]);
+        if (errors?.length) setIssues(errors); else setDirty(false);
+        return;
+      }
       const response = await fetch(`/api/admin/drafts/${id}`, { method: "PUT", headers: { "Content-Type": "application/json", "X-Draft-Version": version }, body: JSON.stringify(data) });
       const result = await response.json();
       if (response.status === 200 && result.success) { setDirty(false); router.push(`/admin/bozze/${id}`); router.refresh(); return; }
@@ -62,14 +69,14 @@ export function AdminEditor({ id, version, initial }: { id: string; version: str
   return <form onSubmit={submit} className="space-y-6" aria-busy={pending}>
     <p>{t.introduction}</p>
     <fieldset disabled={pending} className="min-w-0 space-y-6">
-      <div className="space-y-2"><label htmlFor="question-selection" className="block font-bold">{t.selection}</label>
+      {!itemSave && <><div className="space-y-2"><label htmlFor="question-selection" className="block font-bold">{t.selection}</label>
         <select id="question-selection" className={control} aria-invalid={issues.some(issue => issue.path === "edition.settings.questionSelection")} aria-describedby="question-selection-help" value={data.edition.settings.questionSelection ?? "one-per-slot"}
           onChange={(e) => change({ ...data, edition: { ...data.edition, settings: { ...data.edition.settings, questionSelection: e.target.value as "one-per-slot" | "all-questions" } } })}>
           <option value="one-per-slot">{t.onePerSlot}</option><option value="all-questions">{t.allQuestions}</option>
         </select><p id="question-selection-help">{t.selectionHelp}</p></div>
       <div className="space-y-2"><label htmlFor="editor-question" className="block font-bold">{t.question}</label><select id="editor-question" className={control} value={selected} onChange={(e) => setSelected(Number(e.target.value))}>
         {data.questions.map((q, i) => <option key={q.id} value={i}>{i + 1}. {q.id}</option>)}
-      </select></div>
+      </select></div></>}
       {question && <section className="space-y-4 rounded-xl border border-stone-300 p-4" aria-label={`${t.question} ${selected + 1}`}>
         <h3 className="text-xl font-bold">{question.type === "text-input" ? t.text : t.choice}</h3>
         {field(`${prefix}.id`, t.identifier, question.id, () => {}, false, true)}
@@ -96,9 +103,9 @@ export function AdminEditor({ id, version, initial }: { id: string; version: str
           const options = key === "person" ? (conjugationParadigm(question.metadata?.tense ?? "").persons as readonly string[]).map((v) => [v, v]) : key === "polarity" ? IMPERATIVE_POLARITIES.map(v => [v, v === "affirmative" ? "Affermativo" : "Negativo"]) : Object.entries(PRONOUN_VARIANTS);
           return <div key={key} className="space-y-2"><label htmlFor={path} className="block font-semibold">{t[key]}</label><select id={path} className={control} value={value} onChange={(e) => updateMetadata(e.target.value)}><option value="">{t.none}</option>{options.map(([id, text]) => <option key={id} value={id}>{text}</option>)}</select></div>;
         })}
-        <button type="button" className="action-secondary" disabled={data.questions.length === 1} onClick={() => { change({ ...data, questions: data.questions.filter((_, i) => i !== selected) }); setSelected(Math.max(0, selected - 1)); }}>{t.remove}</button>
+        {!itemSave && <button type="button" className="action-secondary" disabled={data.questions.length === 1} onClick={() => { change({ ...data, questions: data.questions.filter((_, i) => i !== selected) }); setSelected(Math.max(0, selected - 1)); }}>{t.remove}</button>}
       </section>}
-      <div className="flex flex-col items-start gap-3"><button type="button" className="action-secondary" onClick={() => add("multiple-choice")}>{t.addChoice}</button><button type="button" className="action-secondary" onClick={() => add("text-input")}>{t.addText}</button></div>
+      {!itemSave && <><div className="flex flex-col items-start gap-3"><button type="button" className="action-secondary" onClick={() => add("multiple-choice")}>{t.addChoice}</button><button type="button" className="action-secondary" onClick={() => add("text-input")}>{t.addText}</button></div>
       <section className="space-y-4"><h3 className="text-xl font-bold">{t.filters}</h3>
         {data.filters.map((filter, i) => {
           const updateFilter = (next: typeof filter) => change({ ...data, filters: data.filters.map((f, j) => i === j ? next : f) });
@@ -110,7 +117,7 @@ export function AdminEditor({ id, version, initial }: { id: string; version: str
           </fieldset>;
         })}
         <button type="button" className="action-secondary" onClick={() => change({ ...data, filters: [...data.filters, { key: "category", label: t.category, values: [""] }] })}>{t.addFilter}</button>
-      </section>
+      </section></>}
     </fieldset>
     {issues.length > 0 && <div ref={feedback} tabIndex={-1} role="alert" className="rounded-xl border border-red-700 p-4"><ul>{issues.map((issue, i) => <li key={i}><code>{issue.path}</code>: {issue.message}</li>)}</ul></div>}
     <button className="action-primary" type="submit" disabled={pending}>{pending ? t.saving : t.save}</button>

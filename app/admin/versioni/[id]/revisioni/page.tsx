@@ -6,16 +6,28 @@ import { adminIt } from "@/lib/strings/admin-it";
 import { revisionsIt as t } from "@/lib/strings/revisions-it";
 import { importIt } from "@/lib/strings/import-it";
 import { it } from "@/lib/strings/it";
+import { requireAdmin } from "@/lib/auth/authorization";
+import { getScalableContext } from "@/lib/admin/scalable-imports";
+import { AdminPagedQuestions } from "@/components/admin-paged-questions";
 export const dynamic = "force-dynamic";
 export const metadata = { title: t.title, robots: { index: false, follow: false } };
 const date = (value: string) => new Date(value).toLocaleString("it-IT", { timeZone: "Europe/Rome" });
 export default async function HistoryPage({ params }: { params: Promise<{ id: string }> }) {
   let history;
-  try { history = await getRevisionHistory((await params).id); }
+  let scalable;
+  try {
+    const { client } = await requireAdmin();
+    const { data, error } = await client.from("edition_revisions").select("id").eq("edition_id", (await params).id).order("number", { ascending: false }).limit(1);
+    if (error) throw new Error();
+    scalable = data?.[0] ? await getScalableContext(data[0].id) : null;
+    if (!scalable) history = await getRevisionHistory((await params).id);
+  }
   catch (error) {
     if (error instanceof AuthorizationError && error.status === 401) redirect("/accedi");
     return <section className="space-y-6"><h1 className="text-3xl font-bold">{t.title}</h1><p role="alert">{error instanceof AuthorizationError && error.status === 403 ? adminIt.denied : t.failed}</p><Link href="/admin" className="action-secondary">{importIt.back}</Link></section>;
   }
+  if (scalable) return <AdminPagedQuestions initial={scalable} />;
+  if (!history) return <p role="alert">{t.failed}</p>;
   return <section className="space-y-6 [overflow-wrap:anywhere]">
     <h1 className="text-3xl font-bold">{t.title}</h1>
     <h2 className="text-2xl font-bold">{history.quizTitle} · {it.catalog.version} {history.editionNumber}</h2>

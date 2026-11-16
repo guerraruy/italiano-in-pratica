@@ -12,16 +12,24 @@ import { AdminPreviewQuestion } from "@/components/admin-preview-question";
 import { AdminCorrection } from "@/components/admin-correction";
 import { categoryLabel } from "@/lib/catalog/catalog";
 import { PRONOUN_VARIANTS } from "@/lib/quiz/metadata";
+import { getScalableContext } from "@/lib/admin/scalable-imports";
+import { AdminPagedQuestions } from "@/components/admin-paged-questions";
 export const dynamic = "force-dynamic";
 export const metadata = { title: t.detail, robots: { index: false, follow: false } };
 export default async function RevisionPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   let preview;
-  try { preview = await getPublishedRevisionPreview(id); }
+  let scalable;
+  try {
+    scalable = await getScalableContext(id);
+    if (!scalable) preview = await getPublishedRevisionPreview(id);
+  }
   catch (error) {
     if (error instanceof AuthorizationError && error.status === 401) redirect("/accedi");
     return <section className="space-y-6"><h1 className="text-3xl font-bold">{t.detail}</h1><p role="alert">{error instanceof AuthorizationError && error.status === 403 ? adminIt.denied : t.failed}</p><Link href="/admin" className="action-secondary">{importIt.back}</Link></section>;
   }
+  if (scalable) return <AdminPagedQuestions initial={scalable} />;
+  if (!preview) return <p role="alert">{t.failed}</p>;
   const { data, audit } = preview;
   const date = (value: string) => new Date(value).toLocaleString("it-IT", { timeZone: "Europe/Rome" });
   return <section className="space-y-6 [overflow-wrap:anywhere]">

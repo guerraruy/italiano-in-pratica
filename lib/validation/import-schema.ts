@@ -18,7 +18,7 @@ import { primaryCategory } from "@/lib/quiz/exercise-family";
 import type { PublicQuestion } from "@/lib/quiz/public-question";
 
 export const DEFAULT_IMPORT_LIMITS = { maxBytes: 2 * 1024 * 1024, maxQuestions: 5000 } as const;
-// Complete snapshots have a separate count budget; upload and byte budgets stay unchanged.
+// Legacy full-document snapshots only. Versions collections use bounded batches, not this total cap.
 export const DEFAULT_REVISION_LIMITS = { maxBytes: 2 * 1024 * 1024, maxQuestions: 6000 } as const;
 export type ImportLimits = { maxBytes: number; maxQuestions: number };
 type Path = (string | number)[];
