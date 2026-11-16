@@ -64,3 +64,8 @@ Owner budget adjustment: the final affected integration run passed 80/80; earlie
 
 
 S-QS-06 handoff: private import/copy implementations invalidate generations and derived evidence, but copy completion lives in `draft_copy_jobs`, not certified registry readiness. New drafts stay `versions/copying`; normal scalable mutation wrappers remain closed. No S-QS-05 reader/summary contract or public study exception changes. S-QS-07 must consume only a fully validated generation and produce the matching `question-storage-v1` summary/count/digest/inventory/slot evidence before any publication. See [the bounded import contracts](question-storage-imports.md).
+
+
+## S-QS-07 handoff (2026-11-16)
+
+S-QS-07 supplies the authoritative generation/rule/count/digest-matched summary, inventory and coverage producers. Private synthetic publication can exercise these existing public readers without activating operational writes. Summary seals and stale-certificate rejection are described in [the publication contract](question-storage-publication.md); capacity and activated HTTP acceptance remain later gates.

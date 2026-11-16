@@ -2,6 +2,12 @@
 -- Install in one transaction. No application role receives any new privilege.
 set local lock_timeout='5s';
 set local statement_timeout='60s';
+do $$ begin
+ if to_regclass('private.publication_receipts') is not null then
+  raise exception 'Installer precedente: conserva le protezioni S-QS-07.' using errcode='55000';
+ end if;
+end $$;
+
 
 create or replace function private.qs_bf_owner() returns boolean
 language sql stable set search_path='' as $$

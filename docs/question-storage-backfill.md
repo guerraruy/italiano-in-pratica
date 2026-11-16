@@ -74,3 +74,8 @@ Population payloads and writes are bounded. Full source-fingerprint rechecks and
 Certification proves equality to **stored** legacy data, not linguistic correctness or original upload byte equality (JSONB already discards source object ordering/whitespace). Historical publications are not republished under current pedagogical rules. Current source rows/provenance and saved histories remain intact. Companion-aware permanent deletion, compatible dual resolver, selective readers/summaries, new-backend validation/publication and all activation remain later tasks; do not populate real environments before those lifecycle gates pass.
 
 S-QS-04 must obtain separate approval, refresh complete all-revision certification after any legacy edits, establish a final mutable-source write/lifecycle freeze and consume only current parity evidence. It must implement/test compatible grading/save/history resolution **before** any membership FK addition/validation/cutover. Preserve signed old guest contexts, stable IDs, option order, raw answers and original grades. No FK or backend switch is authorized by this report or by `ready`.
+
+
+## S-QS-07 handoff (2026-11-16)
+
+S-QS-07 refines the registry/derived/publication guards while preserving already installed secured legacy parity helpers. The old installer now refuses before replacing functions when S-QS-07 tables exist; it must not overwrite later guards. Fresh replay needs no operational helper installation. S-QS-09 must supply a separately reviewed final-schema installer. See [the publication contract](question-storage-publication.md).
