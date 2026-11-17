@@ -157,10 +157,15 @@ it("invalidates an in-progress run after concurrent import and rejects incomplet
   f.generation = appended.generation; expect(await certify(db, f)).toBe("complete");
  } finally { await writer.end(); }
  const broken = await fixture(db);
- await db.query("update private.draft_copy_jobs set request_hash=decode(repeat('ff',32),'hex') where revision_id=$1", [broken.revisionId]);
- await expect(certCall(db, "begin", { revisionId: broken.revisionId, generation: broken.generation, activeRevisionId: null })).rejects.toMatchObject({ code: "23514" });
- await db.query("update private.draft_copy_jobs set state='copying',phase='questions',completed_at=null where revision_id=$1", [broken.revisionId]);
- await expect(certCall(db, "begin", { revisionId: broken.revisionId, generation: broken.generation, activeRevisionId: null })).rejects.toMatchObject({ code: "40001" });
+ // S-QS-08A now rejects inconsistent copy identity before certification can
+ // observe it. Preserve that stronger guard instead of bypassing the trigger.
+ await expect(db.query("update private.draft_copy_jobs set request_hash=decode(repeat('ff',32),'hex') where revision_id=$1", [broken.revisionId])).rejects.toMatchObject({ code: "23514" });
+ expect(await certify(db, broken)).toBe("complete");
+ await certCall(db, "publish", publishInput(broken));
+ // A genuine uncompleted fork exercises the certification precondition without
+ // artificially rewinding a completed immutable job.
+ const partial = await call(db, "begin", { groupId: broken.groupId, sourceId: broken.revisionId, activeRevisionId: broken.revisionId, operationId: crypto.randomUUID() });
+ await expect(certCall(db, "begin", { revisionId: partial.revisionId, generation: partial.generation, activeRevisionId: broken.revisionId })).rejects.toMatchObject({ code: "40001" });
 });
 
 it("rejects disabled shuffling, empty collections and structurally invalid membership references with protected audit status", async () => {
