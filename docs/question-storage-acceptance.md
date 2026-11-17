@@ -1,5 +1,70 @@
 # S-QS-08 P1 — Constrained disposable acceptance
 
+## Current owner acceptance decision (2026-11-17)
+
+This decision governs the historical plans/reports below. Performance tuning of
+very large imports and certification is **not a project priority**. Correct,
+secure, recoverable administrative operations taking several minutes are
+acceptable when bounded and when ordinary learner requests stay responsive.
+
+**The 300-second certification target for 64k is informational only; it is no
+longer a mandatory activation blocker.** The recorded ~339s/~717s projections
+remain estimates. **No actual 64k capacity or performance has been verified.**
+Unexecuted 10k/64k/100k performance work is **Deferred / not passed**; no new
+large benchmark, optional certification investigation or instrumentation is
+planned. Reopen optimization only for a concrete correctness, reliability or
+resource-exhaustion problem in a separately reviewed authorized task.
+
+The following requirements remain mandatory: **60s per individual SQL statement**,
+finite lock/read/request deadlines, bounded batches/pages and resource protection,
+complete generation-bound certification and integrity, exact digests/inventories,
+immutable history, atomic publication/rollback, safe interruption/resume/replay,
+authorization/RLS and answer-key secrecy. Accepting a multi-minute workflow does
+not allow a multi-minute SQL statement. No public answer exposure or changed
+publication semantics is approved.
+
+Ordinary **quiz, catalog, preparation and study** performance/locality/response
+bounds remain unchanged, including the specified DB p95 <1s / API p95 <2s
+interactive requirements and protection against administrative interference.
+Unverified learner performance remains Pending. The deferred large-bank campaign
+provides no new learner-capacity or hosted-performance pass.
+
+Remaining acceptance priorities, in owner order:
+
+1. Normal learner-query responsiveness and bounded selected-data access.
+2. Correct selection, grading, retry and original-revision results.
+3. Secure administrative authorization, secrecy and safe conflict handling.
+4. Actual application functional parity between legacy and native storage.
+5. Saved-attempt functionality and the separately reviewed historical-FK transition.
+6. Reliable explicit publication, recovery and lifecycle operations.
+
+Useful **twenty-revision correctness and retention** checks stay Pending, using
+small synthetic fixtures where sufficient to verify version sharing, immutable
+references/keys, certificates, recovery and retained results. The previous
+large-volume twenty-revision/storage/load campaign is Deferred / not passed;
+there is no requirement to generate eighteen 64k publications for those small
+correctness checks. No new campaign is authorized here.
+
+**S-QS-08 remains Blocked on essential functional/security/prerequisite work,
+not on the 300-second reference.** Native save/replay/second-session history and
+cross-user/status guarantees still need the separately authorized historical
+reference transition and acceptance. Composed HTTP/browser parity, outstanding
+learner-interface/query checks, publication/recovery/lifecycle integration and
+environment-specific activation prerequisites remain explicitly Pending wherever
+not covered by existing evidence. Do not infer successful interfaces from private
+SQL tests, or declare the whole task complete after this priority adjustment.
+
+Recommended next step: propose a small-fixture functional acceptance and
+historical-reference transition plan, inspect actual dependencies and reuse
+existing passing tests. This recommendation starts no new task. Everyday LOCAL,
+staging and production remain untouched; no FK change, attempt deletion, native
+activation, real conjugation import, S-QS-09, push or deployment is authorized.
+
+Historical timing gates/Blocked statements below describe the decisions then in
+force. Their raw measurements and failures are preserved; this current decision
+supersedes their mandatory aggregate bulk-performance thresholds and automatic
+benchmark/optimization progression.
+
 2026-11-16; baseline `ec6dee63eaab078d35b124e8e51b111e3b98b638`.
 **The follow-up correction passes complete 10k certification/publication; broader
 S-QS-08 acceptance and activation remain blocked.** The original failed campaign
@@ -774,3 +839,283 @@ remain exactly as recorded above. The 300s certification target remains blocked
 by residual per-item attestation; twenty-revision, capacity, application/parity
 and separate historical-FK acceptance remain outstanding. No next optimization,
 real-environment action, push, deployment or S-QS-09 follows this commit.
+
+## S-QS-08 P2 — Measured attestation contribution correction (2026-11-17)
+
+**Narrow correction delivered; overall P2/08 remains Blocked.** Owner approved
+profiling first, disposable instrumentation, a measured conditional inventory/
+counter correction and focused validation. The proposed 30% local gain is a
+useful target, not an automatic acceptance rule. No 10k/64k/100k dataset or
+benchmark, twenty-revision campaign, real environment, native activation,
+historical-FK change, test-attempt deletion, real educational import, build,
+browser campaign, stage/commit/push/deploy or S-QS-09 work occurred.
+
+### Attribution before correction
+
+Private report `iip-sqs08-5agFzw/acceptance.json` first established the actual
+cost center **before the new SQL file existed**. A 500-question middle page at
+2,048 took 2,663.806ms instrumented / 2,543.347ms normal. Inventory took
+1,307.148ms, counter updates 212.796ms; derived guards ran 4,589 times with
+1,020.576ms inclusive time inside those writes. This justified batching. The
+first candidate failed on SQL grouping (42803): its hash expression referenced
+the uncollated value while grouping used C collation. No candidate page committed.
+The SQL expression was corrected to use the same C-collated value throughout.
+
+The controlled comparison below comes from the next **single owned stack**, with
+latest bounded-document/coverage functions in both paths. A two-question candidate
+smoke first passed the previously failing SQL path; then only attestation was
+restored to its immutable original definition for the baseline, and the new
+migration was applied for the candidate. Equivalent same-revision content was
+recertified through ordinary title edit/restoration generation invalidation,
+never a certificate rewind. The original 10k result, 512 slowdown and earlier
+717s unmeasured sensitivity remain recorded above, not overwritten.
+
+| Middle 500-question attestation stage (ms) | Original | Candidate |
+|---|---:|---:|
+| Entry/actor/generation/locks | 2.022 | 1.904 |
+| Independent page reconstruction/hash | 434.249 | 432.565 |
+| Submitted-error processing, healthy page | 0.076 | 0.131 |
+| Membership/version/key reads | 29.717 | 28.642 |
+| Ordered question digest fold | 55.192 | 50.016 |
+| Tuple/metadata/content-hash integrity | 72.905 | 73.009 |
+| SQL structural validation | 302.075 | 295.483 |
+| Declaration/policy/subtopic checks | 98.159 | 95.993 |
+| Inventory processing, including guards | **1,129.739** | **44.802** |
+| Counter processing, including guard | **217.376** | **1.156** |
+| Checkpoint/receipt tail | 6.273 | 0.774 |
+| Instrumented function total | **2,360.660** | **1,034.030** |
+| Uninstrumented call from same checkpoint | **2,366.275** | **1,078.757** |
+
+Stage sums reconcile within 0.6% original / 1.0% candidate of the instrumented
+function total; remaining loop/timer overhead is not assigned to a stage.
+Normal versus instrumented observations vary (~0.2% / 4.1% respectively), so
+these are representative numeric attribution, not precision CPU accounting or
+percentiles. The tiny two-question profile has larger relative overhead and
+supports equivalence only, not an independent speed guarantee. Diagnostic
+function-statistics inclusive/self times are not summed with stage timings.
+
+**Confirmed root cause:** repeated inventory upserts and validation-counter
+updates amplify row guards and repeated lock/seal/generation/collision queries.
+On this middle page, `qs_derived_guard` calls fell **4,589 → 55**, inclusive time
+**906.672 → 11.326ms**; revision-lock helper calls **4,594 → 60**. The guarded
+writes were ~57% of original instrumented attestation time. All **500 SQL
+structural validations**, **500 protected document reconstructions**, and
+**17,108 tracked canonicalization calls** remain in the candidate profile.
+No validator, digest algorithm or publication check was removed.
+
+Two tiny rolled-back DML plans additionally distinguish fresh insertion and
+existing-value conflict: fresh INSERT executes one derived guard (0.408ms,
+0.600ms statement); conflict executes both INSERT and UPDATE guards (two calls,
+0.394ms combined, 0.561ms statement). Different tiny statement costs are noisy;
+the useful fact is actual guard multiplication, not a claimed per-write SLA.
+These are owner/definer-context real underlying DML plans, not wrapper index
+proof. No forced planner setting, extension install or new index was needed.
+
+### SQL and instrumentation boundary
+
+`supabase/migrations/20261117010000_page_attestation_contributions.sql` replaces
+only `private.qs_cert_attest(jsonb)`. Every original per-question membership,
+version/key, tuple, metadata/hash, SQL structural, declaration and policy check
+and ordered digest fold remains. Bounded arrays collect the original inventory
+contributions (at most seven per question, at most 500 questions), including
+unassigned-subtopic and failed-question diagnostic contributions. Before writing,
+an explicit dimension/hash/exact-value collision predicate rejects intra-page
+collisions. Exact C-collated values are grouped with bigint deltas and written
+in deterministic order. Existing target-row collision/hash/seal/generation/lock
+guards execute normally on every grouped upsert; conflicting rows still run
+both guard paths. Checked count and last position accumulate locally and join
+the existing end-of-page digest UPDATE. Errors, zero-item behavior, progress,
+request receipts, completion reconciliation and publication remain unchanged.
+
+No guard/trigger/constraint was disabled or bypassed; no new privilege, table,
+index, public projection, migration DML, historical FK or timeout change. Function
+owner/revoked ACL, SECURITY DEFINER, empty search_path and 60s statement/5s lock
+budgets are preserved. The migration was installed only in owned synthetic DBs.
+
+Instrumentation exists only in test sources. An ungranted disposable copy of the
+exact function adds accumulated numeric stage timers; reversal assertions prove
+all other body bytes unchanged. Its state/result is compared with the normal
+function from the same rolled-back checkpoint. Session-only function statistics
+are disabled afterward; the copy is dropped. Production SQL has no timer/logging
+path. Reports contain timings/call counts, not protected documents/keys. DML
+EXPLAIN and profiling/rollback/oracle work are excluded from normal timing totals.
+
+### Before/after performance and remaining gate
+
+| Normal certification work | Original | Candidate |
+|---|---:|---:|
+| Small both-format generic, two questions | 74.443ms | 60.305ms |
+| Complete 2,048 traversal | **16.528s** | **10.858s** |
+| Question attestation, five pages | **11.009s** | **4.787s** |
+| Coverage attestation (SQL unchanged) | 2.383s | 2.210s |
+| All protected page reads including terminal status | 2.856s | 2.670s |
+
+Question attestation improved **56.5%**, complete traversal **34.3%** in this
+single controlled comparison. Complete traversal includes trusted Zod, client
+orchestration/report/assertion overhead; it is not Next HTTP acceptance or a
+hosted SLA. Normal timings exclude explicit profile probes. The slowest measured
+ordinary operation was the 1,984-question synthetic append, **9.136s**; no 60s
+statement deadline was reached. No percentile, cold-storage or 512 rerun claim.
+
+**Updated same-cost sensitivity, not a measurement:**
+`10.85849 × 64000/2048 ≈ 339.3s` complete certification, including approximately
+**149.6s question attestation / 69.1s coverage attestation / 83.5s page reads**;
+the rest is other phases/orchestration. The 10k baseline is reused for context,
+not presented as a candidate measurement. Page enumeration/coverage growth and
+unmeasured application HTTP/status overhead can make the real cost larger.
+The independent **300s** full-certification target is unchanged. **Larger
+benchmarks are not justified now.**
+
+After batching, the measured middle-page residual is dominated by independent
+page construction/hash (~432.6ms, 42%) and complete SQL structural validation
+(~295.5ms, 29%); policy, integrity and ordered canonical/digest work follow.
+Coverage and the separately fetched protected pages also remain significant in
+complete certification. The 190.814ms tracked canonicalization time overlaps
+these stages; it is not added again. No source-level guess about page JSON,
+validation/category processing or coverage is called a newly proved internal
+root cause. Any further correction needs a separately scoped profile/proposal;
+no speculative second optimization or timeout increase followed.
+
+### Focused validation, failures and preservation
+
+Exact primary command (same in the two measurement attempts):
+
+```sh
+SQS08_ATTESTATION_PROFILE=1 node scripts/test-local.mjs integration tests/integration/question-storage-attestation-performance.test.ts
+```
+
+- Initial sandbox startup/cleanup failed before tests; its exact project left no
+  containers/volumes. With escalation, first owned run `iip-tests-268ce90da277`
+  profiled baseline then failed on candidate SQL 42803: **one failed case**,
+  103.28s Vitest. Corrected real SQL grouping expression, not an assertion.
+- A second default-sandbox start also failed before tests and left no resources.
+  Escalated run `iip-tests-bdb4ff3769e5` passed the small SQL smoke, exact
+  original/candidate two-question and **2,048** pages/digest/inventory/slot/count
+  comparison, numeric profiles and populated forward preservation. Its selected
+  child command passed **7 / 7 selected cases**, five deliberately unselected,
+  two files, 3.41s. The parent later failed during unverified-account fixture
+  setup: the existing guard correctly refused approving an already unverified
+  user. **One failed parent**, 56.58s, is retained as failed; no all-green parent
+  performance invocation is claimed.
+- Fixed only that fixture sequence: create/approve a verified synthetic actor,
+  then remove verification before probing denial, matching the established
+  security fixture pattern. No production/security change. Reran only small
+  assertions using the command below: **1 / 1 passed**, 9.44s Vitest, owned
+  `iip-tests-f214b5372e9f`; **no 2,048 measurements repeated**.
+- One final forward-only mode filled the explicit published-native preservation
+  gap, without repeating regressions/profiling: **1 / 1 passed**, 1.43s Vitest,
+  owned `iip-tests-2813e7c7c79a`. These are two execution modes of the same parent
+  test definition, not two additional independent suites.
+
+```sh
+SQS08_ATTESTATION_PROFILE=1 SQS08_ATTESTATION_REGRESSIONS_ONLY=1 node scripts/test-local.mjs integration tests/integration/question-storage-attestation-performance.test.ts
+SQS08_ATTESTATION_PROFILE=1 SQS08_ATTESTATION_FORWARD_ONLY=1 node scripts/test-local.mjs integration tests/integration/question-storage-attestation-performance.test.ts
+```
+
+The fixed child invocation is `npm run test:integration --
+tests/integration/question-storage-publication.test.ts
+tests/integration/question-storage-publication-security.test.ts -t
+'checks earlier batches|resumes an interrupted page|certifies mixed paradigms|invalidates an in-progress run|retains all-questions|keeps every private operation|requires a real transaction'`.
+
+New focused assertions pass across the recorded runs: exact complete ordered
+2,048-ID union and old/new page objects/hashes/cursors; independent source metadata
+inventory counts; small both-format/optional-fields/subtopic digest and inventory
+identity across old limit 1 versus candidate limits 2/500, with independent JS
+question hashing/ordered v1 fold; original/candidate profile state equality;
+question-page faults after inventory/checkpoint/receipt and interruption rollback;
+independent reader atomicity; concurrent exact replay with one contribution;
+changed hash/limit/errors/future step rejection; edit blocked behind page then
+invalidation/stale rejection; unrelated group progress; real 5s lock timeout;
+actual role/status/verification negatives and admin revocation after lock wait;
+1,001 errors with first 1,000 retained and full failed-question counts; failed
+publication rejection; unchanged guard's supplied-hash mismatch rejection and
+synthetic aggregation-collision predicate (not a manufactured SHA-256 collision);
+answer-free public preparation/audit and retained native original key resolution.
+
+Forward checks compare all populated public/private/Auth table counts/full-row
+fingerprints, unrelated function bodies and changed-function attributes, ACL/RLS,
+policies, constraints/convalidated and triggers immediately before/after the
+migration. The final small check includes **published native and legacy snapshots,
+sealed certificate/receipts**, old keys and original history/FKs; only the named
+attestation body changes. Sealed inventory UPDATE still fails. Original seed
+questions/keys/profiles/attempts/answers remain exact. No saved-history success,
+HMAC/browser recertification or historical transition is inferred; unchanged
+prior coverage/document/Auth/scoring/normalization/browser/08B evidence is reused.
+
+Final changed-source `npm run typecheck` and scoped ESLint of
+`tests/fixtures/question-storage-attestation-profile.ts`,
+`tests/fixtures/question-storage-attestation-regressions.ts` and
+`tests/integration/question-storage-attestation-performance.test.ts` pass (exit 0).
+`git diff --check` passes. No full suite, production build or browser/asset rescan.
+
+### Resources and evidence limitations
+
+Preflight passed: **12 CPUs / 7.750 GiB Docker allocation**, actual VM available
+**6.775 GiB**, zero swap use/PSI, Docker free **421.73 GiB / 3% used**, host free
+approximately **123.19 GiB**. Cached networkless/read-only/capability-dropped
+probe, no mounts, everyday container exec, image download or Docker changes.
+Each successful stack rechecked >=5 GiB available after startup. The runner
+always binds only its owned synthetic endpoints on IPv4 loopback 55421/55422.
+
+The one-stack preference was prevented by the SQL/fixture failures: the runner
+correctly cleaned up on failure instead of preserving an adoptable DB. Four
+successful isolated starts were needed (two failed parent runs, small recovery,
+final forward gap); two sandbox attempts executed no tests. No stack was adopted
+or kept alive after its runner, and no passing volume campaign was repeated
+for the later fixture/gap checks. Test-body clocks total approximately **169s**;
+startup, tooling and handoff are separate. Execution stayed within the 30-minute
+machine envelope; actual profiling/measurement remained below ten minutes.
+
+Across reports, minimum sampled VM available **6.388 GiB**, largest per-run
+decline **69.71 MiB**, largest Docker-filesystem increase **23.87 MiB**,
+worker peak RSS/heap **88.52 / 31.51 MiB**. Zero swap use/I/O, PSI and owned OOM;
+no resource stop. Five-second samples can miss short peaks and are worker/VM,
+not PostgreSQL/Next peak attribution. The final **small forward-only** check
+recorded DB **13,661,875 bytes**, private relations+indexes **974,848**, WAL delta
+**36,096**; those are not 2,048 storage measurements. The failed measurement
+parent did not reach its final DB/WAL snapshot: that metric is unavailable,
+not reconstructed from filesystem growth. No paid/cloud/API resource was used.
+
+Private reports under
+`/private/var/folders/1k/rq88k2_d5ls348j5j84t1shw0000gn/T/`:
+`iip-sqs08-5agFzw/acceptance.json` (initial profile/SQL failure),
+`iip-sqs08-jNankk/acceptance.json` and `focused-regressions.txt` (paired evidence/
+fixture failure), `iip-sqs08-tjk0MW/acceptance.json` (small regressions),
+`iip-sqs08-leNrI6/acceptance.json` (published-native forward gap).
+Earlier missing P1 raw evidence remains unavailable. All reports are private;
+no credentials or protected educational payload is committed.
+
+Final exact-project inspection found zero containers and matching volumes for
+all four started projects and both failed sandbox project IDs. Candidate scope:
+this report, task-specific plan, one forward migration, two test fixture helpers
+and one opt-in integration test. Empty index; no stage/commit/push/deploy.
+Stop for owner review. Capacity, twenty revisions, application acceptance and
+separately authorized historical transition remain outstanding.
+
+## Final correction review and owner-authorized commit (2026-11-17)
+
+Final review found no correctness or security blocker in the pending attestation
+correction. Every original per-question check and ordered digest fold remains;
+exact-value page aggregation retains intra-page and existing-row collision
+enforcement, effective guards and failed-question diagnostic counts. Page-local
+counters, checkpoint/request receipt, rollback, replay, live authorization and
+concurrent-edit generation invalidation preserve their previous contracts.
+Published content, original keys, historical rows/FKs, RLS/ACL and public answer
+boundaries are unchanged. No production profiling overhead is introduced.
+
+Existing evidence is reused: seven selected regressions passed; exact paired
+2,048 pages/digests/inventories/counts/coverage and populated forward checks passed;
+corrected small fixture regression-only run passed 1/1 and published-native
+forward/seal run passed 1/1. The SQL grouping correction and verified-then-
+unverified actor setup were actually exercised. Prior failed parents remain
+failed; no all-green measurement invocation or missing final volume-WAL metric
+is invented. All four SQL/test files match the final recorded source hashes.
+No material correctness gap requires another test, build, DB start or benchmark.
+
+Owner authorizes one `perf: batch certification attestation contributions` commit
+of the six reviewed correction files, including these updated priorities and
+the plan. Review-only checks are `git diff --check`, full candidate/staged scope,
+source-byte preservation and staged whitespace checks. No amend, push, deployment
+or environment change; report the commit hash and final Git status and stop.
+Earlier no-commit statements describe prior phases and are superseded only for
+this explicit commit. S-QS-08's remaining functional/security work stays pending.
