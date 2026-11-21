@@ -17,6 +17,8 @@ const phased = historyPhases ? await import("./question-storage/phased.ts") : nu
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const mode = process.argv[2] ?? "all";
 const selectors = process.argv.slice(3);
+const nativeStudyFlow = (mode === "e2e" && selectors.length === 2 && selectors[0] === "question-storage-native-study-flow" && selectors[1] === "--workers=1")
+  || (mode === "integration" && selectors.length === 1 && selectors[0] === "tests/integration/question-storage-native-study-flow.test.ts");
 if (!["all", "integration", "e2e"].includes(mode) || (mode === "all" && selectors.length)) throw new Error("Use test:local [all|integration|e2e] [suite selectors for integration/e2e only].");
 const project = `iip-tests-${randomBytes(6).toString("hex")}`;
 const network = "italiano-in-pratica-local";
@@ -100,6 +102,8 @@ try {
     TEST_SUPABASE_PUBLISHABLE_KEY: status.ANON_KEY, TEST_SUPABASE_SERVICE_ROLE_KEY: status.SERVICE_ROLE_KEY,
     NEXT_PUBLIC_SUPABASE_URL: status.API_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: status.ANON_KEY,
     SUPABASE_SERVICE_ROLE_KEY: status.SERVICE_ROLE_KEY, ATTEMPT_SIGNING_SECRET: randomBytes(32).toString("hex"),
+    // Never inherit this opt-in into ordinary discovery or unrelated selectors.
+    SQS08E_PROJECT: nativeStudyFlow ? project : "",
     ...(historyPhases ? { SQS08C_PROJECT: project, SQS08C_WORKDIR: workdir } : {}) };
   const npm = (script, selection = selectors) => command("npm", ["run", script, ...(["test:integration", "test:e2e"].includes(script) && selection.length ? ["--", ...selection] : [])], env);
   if (mode === "all") { await npm("lint"); await npm("typecheck"); await npm("test:unit"); }
@@ -118,6 +122,9 @@ try {
     await npm("test:integration", ["tests/integration/question-storage-history-transition.test.ts"]);
   }
   // Build under the isolated public URL/key; never serve a main-dataset build.
+  if (mode === "e2e" && nativeStudyFlow) {
+    await npm("test:integration", ["tests/integration/question-storage-native-study-flow.test.ts"]);
+  }
   if (mode !== "integration") {
     // Commit unique protected content before building: detect build-time data
     // inlining too, rather than scanning markers first created after compilation.
@@ -142,7 +149,7 @@ try {
   if (mode !== "integration") {
     // This reviewed campaign runs the failing desktop flow first, then its
     // remaining viewports, under one owned database/build/cleanup scope.
-    if (mode === "e2e" && selectors.length === 2 && selectors[0] === "question-storage-admin-transport" && selectors[1] === "--workers=1") {
+    if (mode === "e2e" && selectors.length === 2 && ["question-storage-admin-transport", "question-storage-native-study-flow"].includes(selectors[0]) && selectors[1] === "--workers=1") {
       await npm("test:e2e", [...selectors, "--project=desktop-1280"]);
       await npm("test:e2e", [...selectors, "--project=phone-360", "--project=phone-390", "--project=tablet-768", "--project=reduced-motion-390"]);
     } else await npm("test:e2e");
