@@ -2,8 +2,8 @@
 
 ## Source of truth and scope
 
-- Read `SPEC.md` before working; do not modify it unless explicitly instructed. Before any implementation task, also read `AGENTS.md` and `IMPLEMENTATION_PLAN.md` in full.
-- Read only documentation sections relevant to the authorized task, except mandatory project instructions and the full-document reads required above. Reuse current findings; avoid redundant repository scans, repeated validation, and excessive logs. Avoid unnecessary subagents and parallel investigations.
+- Read `SPEC.md` before working; do not modify it unless explicitly instructed. Before any implementation task, read `AGENTS.md` in full and review the relevant sections of `IMPLEMENTATION_PLAN.md`, including the authorized task, dependencies, acceptance criteria, safety constraints, and applicable owner decisions. Expand the reading scope when necessary; a full read of the historical implementation plan is not required.
+- Read only documentation sections relevant to the authorized task, except mandatory project instructions. Reuse current findings; avoid redundant repository scans, repeated validation, and excessive logs. Avoid unnecessary subagents and parallel investigations.
 - Document authority: `SPEC.md` defines product requirements; `AGENTS.md` defines development and execution rules; `IMPLEMENTATION_PLAN.md` defines task definitions, dependencies, acceptance criteria, progress, and implementation order.
 - If these documents conflict, report the conflict before proceeding with affected work; never silently choose a different product behavior.
 - Use the specification for detailed behavior, roles, JSON contract, milestones, and FR/AC acceptance criteria. Do not duplicate or silently change its requirements.
@@ -22,7 +22,7 @@
 ## Product and interface
 
 - Prioritize practicing and learning Italian, simplicity, and usability. Keep the path from catalog and edition selection to practice short.
-- Use the name **Italiano in Pratica** consistently and the tagline *Esercitati, impara, migliora.* where appropriate.
+- Use the name **Italiano in Pratica** consistently and the tagline _Esercitati, impara, migliora._ where appropriate.
 - All user-facing content must be Italian (`it-IT`): navigation, forms, validation, errors, authentication, configurable emails, administration, quiz content, explanations, metadata, and accessibility labels. Translate provider errors into useful Italian messages; never expose raw technical errors.
 - English is allowed for source code, internal identifiers, comments, technical documentation, and commit messages. Prefer a small central Italian strings module over unnecessary internationalization tooling.
 - Design mobile-first. Every student-facing feature must work on narrow phones; admin workflows must also remain usable on mobile. Use readable vertical layouts, visible progress, accessible touch controls, and reasonable protection against accidental attempt loss.
