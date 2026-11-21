@@ -3,7 +3,7 @@ import { z } from "zod";
 vi.mock("server-only",()=>({}));
 const mocks=vi.hoisted(()=>({auth:vi.fn(),rpc:vi.fn(),read:vi.fn()}));
 vi.mock("@/lib/auth/authorization",()=>({requireAdmin:mocks.auth,AuthorizationError:class extends Error{status=403;}}));
-vi.mock("@/lib/supabase/grading",()=>({createGradingClient:()=>({rpc:mocks.rpc})}));
+vi.mock("@/lib/supabase/grading",()=>({createGradingClient:()=>({rpc:(...args:unknown[])=>({abortSignal:()=>mocks.rpc(...args)})})}));
 vi.mock("@/lib/abuse/limits",()=>({guardAbuse:async()=>null}));
 import { nativeAdminRpc,nativeAdminAvailable,transportFailure,boundedAdminResponse } from "@/lib/admin/scalable-transport";
 import { basicQuiz } from "../fixtures/import-schema";

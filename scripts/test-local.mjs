@@ -17,6 +17,8 @@ const phased = historyPhases ? await import("./question-storage/phased.ts") : nu
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const mode = process.argv[2] ?? "all";
 const selectors = process.argv.slice(3);
+const adminDeadlines = mode === "integration" && selectors.length === 1
+  && selectors[0] === "tests/integration/question-storage-admin-deadlines.test.ts";
 const nativeStudyFlow = (mode === "e2e" && selectors.length === 2 && selectors[0] === "question-storage-native-study-flow" && selectors[1] === "--workers=1")
   || (mode === "integration" && selectors.length === 1 && selectors[0] === "tests/integration/question-storage-native-study-flow.test.ts");
 if (!["all", "integration", "e2e"].includes(mode) || (mode === "all" && selectors.length)) throw new Error("Use test:local [all|integration|e2e] [suite selectors for integration/e2e only].");
@@ -104,6 +106,7 @@ try {
     SUPABASE_SERVICE_ROLE_KEY: status.SERVICE_ROLE_KEY, ATTEMPT_SIGNING_SECRET: randomBytes(32).toString("hex"),
     // Never inherit this opt-in into ordinary discovery or unrelated selectors.
     SQS08E_PROJECT: nativeStudyFlow ? project : "",
+    SQS08F1_PROJECT: adminDeadlines ? project : "",
     ...(historyPhases ? { SQS08C_PROJECT: project, SQS08C_WORKDIR: workdir } : {}) };
   const npm = (script, selection = selectors) => command("npm", ["run", script, ...(["test:integration", "test:e2e"].includes(script) && selection.length ? ["--", ...selection] : [])], env);
   if (mode === "all") { await npm("lint"); await npm("typecheck"); await npm("test:unit"); }

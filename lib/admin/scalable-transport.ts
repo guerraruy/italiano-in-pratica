@@ -22,7 +22,10 @@ export function transportFailure(code: string): never {
 export async function nativeAdminRpc<T>(operation: TransportOperation, input: object, schema: z.ZodType<T>): Promise<T> {
   const { user } = await requireAdmin();
   if (!nativeAdminEnabled()) throw new ImportError(t.inactive, 409);
-  const { data, error } = await createGradingClient().rpc("qs_admin_transport", { actor_id: user.id, operation, input });
+  // Per RPC, not per workflow: 60s SQL + pool/transport margin. This bounds
+  // response delivery too; HTTP abort does not establish database cancellation.
+  const { data, error } = await createGradingClient().rpc("qs_admin_transport", { actor_id: user.id, operation, input })
+    .abortSignal(AbortSignal.timeout(80_000));
   if (error) transportFailure(error.code);
   const parsed = schema.safeParse(data);
   if (!parsed.success) throw new ImportError(t.failed, 503);

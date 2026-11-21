@@ -1119,3 +1119,102 @@ source-byte preservation and staged whitespace checks. No amend, push, deploymen
 or environment change; report the commit hash and final Git status and stop.
 Earlier no-commit statements describe prior phases and are superseded only for
 this explicit commit. S-QS-08's remaining functional/security work stays pending.
+
+## S-QS-08F1 — Administrative deadline safety (2026-11-21)
+
+**PASS within the focused disposable scope; no hosted deadline guarantee or
+activation approval.** The historical direct-owner SQL timeout failure does not
+demonstrate a PostgREST failure. PostgREST can hoist an RPC's function setting
+into transaction scope before starting its main statement, whereas entering a
+PostgreSQL function after the outer statement starts is insufficient. See the
+[PostgREST transaction settings](https://docs.postgrest.org/en/v13/references/transactions.html#transaction-scoped-settings).
+
+The installed `qs_admin_transport(uuid,text,jsonb)` retains `statement_timeout=60s`
+and `lock_timeout=5s`. A disposable-only test changes only that function's
+statement setting to **500ms**, reloads the schema cache and waits for a marker
+from the same reload. All inner production routines retain their 60s settings.
+An AFTER INSERT receipt trigger sleeps for three seconds after the batch has
+written versions, keys, memberships, generation and validation invalidation.
+The actual service-role SDK/PostgREST call terminates with **57014 in 508.35ms**.
+The normal production RPC caller independently maps the same real SQL timeout
+to the existing sanitized Italian **503** failure.
+
+**Rollback and recovery:** Exact before/after snapshots match for versions,
+keys, memberships, declarations, registry generation/state, validation/errors,
+certification progress, summaries, inventory/slots and committed receipts.
+An earlier committed batch remains. Client HTTP abort is separately observed:
+the sleeping SQL operation **continues after abort**, then disappears under the
+SQL deadline without persisting the interrupted batch. This is evidence against
+treating HTTP cancellation as database cancellation. Existing certification
+resumes from committed step **1 to 2**. Removing the injected delay and replaying
+the exact batch bytes/UUID commits once; repeating it returns the receipt with
+no extra writes. Ordinary successful bounded administration still works.
+
+**Learner observation:** An anonymous `qs_catalog_page` request returns populated
+published groups in **30.03ms while the administrative SQL is still sleeping**.
+This establishes one overlapping database-API request only: no saturated-pool,
+load percentile, complete Next.js route or hosted responsiveness claim.
+
+**Demonstrated application gap and minimal correction:** The shared service
+client has no configured SDK HTTP timeout. A real loopback HTTP/SDK reproduction
+before the correction stayed pending when its peer accepted a request but
+withheld the response; forced socket closure produced 503. The SQL deadline
+cannot bound response delivery after that service boundary. Only
+`nativeAdminRpc` now supplies `AbortSignal.timeout(80_000)` to the RPC builder.
+This is **per RPC**, allowing 20 seconds around the 60-second SQL budget for
+queue/transport overhead, not a deadline for a multi-call workflow. Signal
+coverage includes response-body consumption. Real socket tests shorten only
+the signal timer to 100ms, verify the requested production duration is 80,000ms,
+exercise stalled headers/body and success, and require one POST/no mutation
+retry. The installed SDK does not automatically retry POST RPCs. Authorization,
+schemas, Italian errors, SQL limits and gates are unchanged; no shared learner
+client timeout, dependency, migration, role or infrastructure configuration change.
+
+**Uncertain delivery:** A 503/HTTP abort is not proof of rollback: an operation
+could have committed before response loss. Preserve existing operation bytes,
+UUID and proof for append/edit/allocation receipt recovery; resume committed
+copy/certification checkpoints. Resolve publication with authorized status,
+and refresh visibility/deletion state instead of blindly replaying those
+mutations. No automatic retry or new recovery protocol is introduced.
+
+**Focused validation:**
+
+- `node scripts/test-local.mjs integration tests/integration/question-storage-admin-deadlines.test.ts`
+  passes **1/1**, 3.27s before the application correction on
+  `iip-tests-1aa8e0f6996b`; final source with explicit checkpoint-resume checks
+  passes **1/1**, 3.21s on `iip-tests-bd8d8314982a`. These overlap, not two
+  distinct acceptance cases. The fixture runs only for that exact runner selector;
+  endpoint/project/loopback ownership and synthetic seed/owner checks precede DDL.
+- Baseline real-HTTP investigation unit **1/1** passes. Final
+  `npm run test:unit -- tests/unit/question-storage-admin-deadlines.test.ts tests/unit/question-storage-admin-transport.test.ts`
+  passes **32/32** (three new real-HTTP cases plus 29 existing transport cases).
+- With synthetic test URLs/keys and empty `SQS08F1_PROJECT`, ordinary integration
+  discovery of this exact file exits 0 with **one intentional skip** and no
+  fixture connection/setup. The runner clears inherited opt-ins for other selectors.
+- `./node_modules/.bin/tsc --noEmit --incremental false --pretty false` passes.
+  Initial new-test typing failed because the async fixture helper is not an SDK
+  builder; corrected to chain abort on the actual service builder. Scoped ESLint
+  of `lib/admin/scalable-transport.ts`, `scripts/test-local.mjs`, both new deadline
+  test files and `tests/unit/question-storage-admin-transport.test.ts` passes with
+  `--max-warnings=0`; `node --check scripts/test-local.mjs` passes.
+- Two sandbox-only startup/cleanup attempts failed before tests
+  (`iip-tests-d107694de278`, `iip-tests-b4264f504a25`); approved unchanged retries
+  above pass. Final exact-label/container and volume-suffix checks find **zero
+  resources for all four projects**. No cleanup failure remains unresolved.
+
+The final safe measurement receipt is a mode-0600 temporary JSON file named
+`iip-sqs08f1-iip-tests-bd8d8314982a.json` in the system temporary directory; it
+contains timings/boolean/checkpoint counts only. Existing 08B and historical
+transition functional/security/lifecycle evidence is reused without rerunning
+campaigns. No full build, browser, migration campaign, secrecy scan, large-bank
+benchmark or twenty-revision acceptance is repeated.
+
+**Environment limits:** The shortened experiment establishes effective RPC
+enforcement on this disposable PostgREST stack, not an elapsed 60-second hosted
+test. Each future target must verify compatible PostgREST hoisting/schema-cache
+settings, effective outer statement and finite pool-wait limits, application
+hosting duration and this caller before enabling the existing default-closed
+gates. A direct SQL operator must separately establish session deadlines before
+its statements. No permissive fallback is added. No real target was inspected,
+connected to or changed; no native activation, real content/history/account
+mutation, plan/migration edit, commit, push, deploy, S-QS-08F2 or S-QS-09.
