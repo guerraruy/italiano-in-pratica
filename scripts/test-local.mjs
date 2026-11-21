@@ -10,6 +10,8 @@ import { createServer } from "node:net";
 import pg from "pg";
 import { insertSecurityContent } from "../tests/fixtures/security-content.mjs";
 const historyPhases = process.env.SQS08C_HISTORY === "1";
+const twentyRevisions = process.argv[2] === "integration" && process.argv.length === 4
+  && process.argv[3] === "tests/integration/question-storage-twenty-revisions.test.ts";
 const phased = historyPhases ? await import("./question-storage/phased.ts") : null;
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -48,7 +50,7 @@ else cpSync(resolve(root, "supabase/migrations"), resolve(workdir, "supabase/mig
 cpSync(resolve(root, "supabase/templates"), resolve(workdir, "supabase/templates"), { recursive: true });
 cpSync(resolve(root, "supabase/seed.sql"), resolve(workdir, "supabase/seed.sql"));
 if (historyPhases) {
-  const scoped = (mode === "integration" && selectors.length === 1 && selectors[0] === "tests/integration/question-storage-history-transition.test.ts")
+  const scoped = twentyRevisions || (mode === "integration" && selectors.length === 1 && selectors[0] === "tests/integration/question-storage-history-transition.test.ts")
     || (mode === "integration" && selectors.length === 3 && selectors[0] === "tests/integration/question-storage-history-transition.test.ts" && selectors[1] === "-t" && selectors[2] === "preserves default-deny")
     || (mode === "e2e" && selectors.length === 2 && selectors[0] === "question-storage-history-transition" && selectors[1] === "--workers=1");
   if (!scoped) throw new Error("S-QS-08C requires its exact focused selector.");
@@ -103,7 +105,7 @@ try {
   if (mode === "all") { await npm("lint"); await npm("typecheck"); await npm("test:unit"); }
   if (historyPhases) {
     // Prefix checks perform real resumable backfill/certification, without suffix DDL.
-    if (mode === "integration" && selectors.length === 3) {
+    if (twentyRevisions || (mode === "integration" && selectors.length === 3)) {
       await phased.backfillPhase({ root, workdir, project, url: status.DB_URL });
     } else await npm("test:integration", ["tests/integration/question-storage-phased-runner.test.ts"]);
     const result = await phased.resumePhases({ root, workdir, project, url: status.DB_URL }, () => cli(["migration", "up", "--local"]));
