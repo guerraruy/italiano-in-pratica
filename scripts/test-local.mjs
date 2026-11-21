@@ -9,6 +9,8 @@ import { fileURLToPath } from "node:url";
 import { createServer } from "node:net";
 import pg from "pg";
 import { insertSecurityContent } from "../tests/fixtures/security-content.mjs";
+const historyPhases = process.env.SQS08C_HISTORY === "1";
+const phased = historyPhases ? await import("./question-storage/phased.ts") : null;
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const mode = process.argv[2] ?? "all";
@@ -41,9 +43,16 @@ let config = readFileSync(resolve(root, "supabase/config.toml"), "utf8");
 if (!/^project_id = "italiano-in-pratica"$/m.test(config)) throw new Error("Unexpected source configuration.");
 config = config.replace('project_id = "italiano-in-pratica"', `project_id = "${project}"`).replaceAll("5532", "5542").replace('site_url = "http://127.0.0.1:3000"', 'site_url = "http://127.0.0.1:3100"');
 writeFileSync(resolve(workdir, "supabase/config.toml"), config);
-cpSync(resolve(root, "supabase/migrations"), resolve(workdir, "supabase/migrations"), { recursive: true });
+if (historyPhases) phased.stagePrefix(root, workdir, project);
+else cpSync(resolve(root, "supabase/migrations"), resolve(workdir, "supabase/migrations"), { recursive: true });
 cpSync(resolve(root, "supabase/templates"), resolve(workdir, "supabase/templates"), { recursive: true });
 cpSync(resolve(root, "supabase/seed.sql"), resolve(workdir, "supabase/seed.sql"));
+if (historyPhases) {
+  const scoped = (mode === "integration" && selectors.length === 1 && selectors[0] === "tests/integration/question-storage-history-transition.test.ts")
+    || (mode === "integration" && selectors.length === 3 && selectors[0] === "tests/integration/question-storage-history-transition.test.ts" && selectors[1] === "-t" && selectors[2] === "preserves default-deny")
+    || (mode === "e2e" && selectors.length === 2 && selectors[0] === "question-storage-history-transition" && selectors[1] === "--workers=1");
+  if (!scoped) throw new Error("S-QS-08C requires its exact focused selector.");
+}
 const cliEnv = { ...process.env, IIP_REAL_DOCKER: dockerPath, PATH: `${resolve(root, "scripts/local-docker")}:${process.env.PATH}` };
 let child;
 let interrupted = false;
@@ -88,9 +97,24 @@ try {
   const env = { ...process.env, IIP_THEORY_FIXTURES: "1", IIP_ABUSE_LOCAL_MODE: "isolated-test", TEST_SUPABASE_URL: status.API_URL, TEST_DATABASE_URL: status.DB_URL,
     TEST_SUPABASE_PUBLISHABLE_KEY: status.ANON_KEY, TEST_SUPABASE_SERVICE_ROLE_KEY: status.SERVICE_ROLE_KEY,
     NEXT_PUBLIC_SUPABASE_URL: status.API_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: status.ANON_KEY,
-    SUPABASE_SERVICE_ROLE_KEY: status.SERVICE_ROLE_KEY, ATTEMPT_SIGNING_SECRET: randomBytes(32).toString("hex") };
+    SUPABASE_SERVICE_ROLE_KEY: status.SERVICE_ROLE_KEY, ATTEMPT_SIGNING_SECRET: randomBytes(32).toString("hex"),
+    ...(historyPhases ? { SQS08C_PROJECT: project, SQS08C_WORKDIR: workdir } : {}) };
   const npm = (script, selection = selectors) => command("npm", ["run", script, ...(["test:integration", "test:e2e"].includes(script) && selection.length ? ["--", ...selection] : [])], env);
   if (mode === "all") { await npm("lint"); await npm("typecheck"); await npm("test:unit"); }
+  if (historyPhases) {
+    // Prefix checks perform real resumable backfill/certification, without suffix DDL.
+    if (mode === "integration" && selectors.length === 3) {
+      await phased.backfillPhase({ root, workdir, project, url: status.DB_URL });
+    } else await npm("test:integration", ["tests/integration/question-storage-phased-runner.test.ts"]);
+    const result = await phased.resumePhases({ root, workdir, project, url: status.DB_URL }, () => cli(["migration", "up", "--local"]));
+    await phased.resumePhases({ root, workdir, project, url: status.DB_URL }, async () => { throw new Error("A completed ledger must not invoke migration again."); });
+    console.log(`Verified phased forward installation: ${result.migrations} ledger entries / ${result.revisions} certified synthetic revisions / ${result.questions} questions.`);
+  }
+  // This focused opt-in owns one setup run. Fail before a build/browser matrix,
+  // rather than rerunning broken SQL setup in every Playwright worker/project.
+  if (mode === "e2e" && process.env.SQS08C_HISTORY === "1") {
+    await npm("test:integration", ["tests/integration/question-storage-history-transition.test.ts"]);
+  }
   // Build under the isolated public URL/key; never serve a main-dataset build.
   if (mode !== "integration") {
     // Commit unique protected content before building: detect build-time data
