@@ -1,7 +1,7 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, within, waitFor, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { StudyExercise } from "@/components/conjugation-study";
+import { StudySession, ConjugationStudy } from "@/components/conjugation-study";
 import { compactStudyForms, presentStudyForms, studyAnswerStatus, studyTables } from "@/lib/study/conjugations";
 import { studyQuestions } from "@/tests/fixtures/conjugation-study";
 
@@ -82,68 +82,252 @@ describe("compact study presentation", () => {
   it("does not accept the display abbreviation as a new answer", () => {
     expect(studyAnswerStatus("sono andato/a", ["sono andato", "sono andata"])).toBe("incorrect");
   });
-  it("removes all inputs on neutral reveal without grading labels or colored row backgrounds", async () => {
-    const user = userEvent.setup(); render(<StudyExercise verb="andare" table={tables[0]} />);
-    await user.type(screen.getByLabelText("io"), "   ");
-    await user.click(screen.getByRole("button", { name: "Verifica e mostra le risposte" }));
-    expect(screen.queryAllByRole("textbox")).toHaveLength(0);
-    expect(screen.getByText("vado", { exact: true })).toHaveClass("text-black");
-    expect(screen.queryByText(/^(Corretto|Non corretto|Non risposta):?$/)).not.toBeInTheDocument();
-    expect(document.querySelector(".text-green-800,.text-red-800,svg")).toBeNull();
-    expect(screen.getAllByRole("button")).toHaveLength(1);
-    expect(screen.getByRole("button", { name: "Riprova" })).toHaveFocus();
-    expect(screen.queryByText(/%|punteggio|non risposte/i)).not.toBeInTheDocument();
-  });
-  it("renders inline results and mistakes, keeps correction independent, and restores editable focus on retry", async () => {
-    const user = userEvent.setup(); render(<><StudyExercise verb="andare" table={tables[0]} /><StudyExercise verb="andare" table={tables[1]} /></>);
-    const regions = document.querySelectorAll("section"); const first = within(regions[0]), second = within(regions[1]);
-    await user.type(first.getByLabelText("io"), " VADO "); await user.type(first.getByLabelText("tu"), "errata");
-    await user.type(second.getByLabelText("io"), "sono andata");
-    await user.click(first.getByRole("button", { name: "Verifica e mostra le risposte" }));
-    expect(first.getByText("vado", { exact: true })).toHaveClass("text-green-800");
-    expect(first.getByText("vai", { exact: true })).toHaveClass("text-black");
-    expect(first.getByText("(errata)", { exact: true })).toHaveClass("text-red-800");
-    expect(first.getByText("andiamo", { exact: true })).toHaveClass("text-black");
-    expect(first.getByText("Non corretto:")).toHaveClass("sr-only");
-    expect(second.queryByText("sono andato/a")).not.toBeInTheDocument();
-    await user.click(first.getByRole("button", { name: "Riprova" }));
-    expect(first.getByLabelText("io")).toHaveValue(""); expect(first.getByLabelText("io")).toHaveFocus();
-    expect(second.getByLabelText("io")).toHaveValue("sono andata");
-    await user.click(second.getByRole("button", { name: "Verifica e mostra le risposte" }));
-    expect(second.getByText("sono andato/a", { exact: true })).toHaveClass("text-green-800");
-    expect(second.getByText("sei andato/a", { exact: true })).toHaveClass("text-black");
-    expect(second.queryByText("Maschile")).not.toBeInTheDocument();
-  });
-  it.each(["", "sono andata", "errata"])("uses the same compact gender text for empty/correct/incorrect: %j", async value => {
-    const user = userEvent.setup(); render(<StudyExercise verb="andare" table={tables[1]} />);
-    if (value) await user.type(screen.getByLabelText("io"), value);
-    await user.click(screen.getByRole("button", { name: "Verifica e mostra le risposte" }));
-    expect(screen.getByText("sono andato/a", { exact: true })).toHaveClass(value === "sono andata" ? "text-green-800" : "text-black");
-    expect(screen.queryByText("(errata)")).toBe(value === "errata" ? screen.getByText("(errata)") : null);
-  });
-  it("moves Enter through all editable paradigms and table boundaries, then focuses verification", async () => {
-    const user = userEvent.setup(); render(<div data-study-area>{tables.map((table, i) => <StudyExercise key={i} verb="andare" table={table} />)}</div>);
-    const inputs = screen.getAllByRole("textbox"); expect(inputs).toHaveLength(22);
-    await user.click(inputs[0]);
-    for (let index = 0; index < inputs.length; index++) {
-      expect(inputs[index]).toHaveFocus(); await user.keyboard("{Enter}");
-      expect(screen.queryByRole("button", { name: "Riprova" })).not.toBeInTheDocument();
-    }
-    expect(screen.getAllByRole("button", { name: "Verifica e mostra le risposte" }).at(-1)).toHaveFocus();
-    expect(screen.getAllByRole("textbox")).toHaveLength(22);
-  });
-  it("skips revealed tables while following visual input order", async () => {
-    const user = userEvent.setup(); render(<div data-study-area>{tables.slice(0, 3).map((table, i) => <StudyExercise key={i} verb="andare" table={table} />)}</div>);
-    await user.click(screen.getAllByRole("button", { name: "Verifica e mostra le risposte" })[1]);
-    const inputs = screen.getAllByRole("textbox"); await user.click(inputs[5]); await user.keyboard("{Enter}");
-    expect(inputs[6]).toHaveFocus(); expect(inputs[6]).toHaveAccessibleName("Forma unica");
-  });
-  it("does not invoke persistence or attempt APIs during correction/reset", async () => {
-    const fetchMock = vi.fn(); vi.stubGlobal("fetch", fetchMock);
+  it("verifies every paradigm once, accepts alternatives, counts blanks and retries the whole session", async () => {
+    const user = userEvent.setup(); const fetchMock = vi.fn(); vi.stubGlobal("fetch", fetchMock);
     try {
-      const user = userEvent.setup(); render(<StudyExercise verb="andare" table={tables[2]} />);
+      render(<StudySession groups={[{ verb: "andare", tables }]} />);
+      const inputs = screen.getAllByRole("textbox"); expect(inputs).toHaveLength(22);
+      await user.type(inputs[0], " VADO "); await user.type(inputs[1], "errata"); await user.type(inputs[6], "sono andata");
+      await user.click(inputs[0]);
+      for (let index = 0; index < inputs.length; index++) { expect(inputs[index]).toHaveFocus(); await user.keyboard("{Enter}"); }
+      expect(screen.getByRole("button", { name: "Verifica e mostra le risposte" })).toHaveFocus();
       await user.click(screen.getByRole("button", { name: "Verifica e mostra le risposte" }));
-      await user.click(screen.getByRole("button", { name: "Riprova" })); expect(fetchMock).not.toHaveBeenCalled();
+      expect(screen.queryAllByRole("textbox")).toHaveLength(0);
+      const summary = within(screen.getByRole("status"));
+      for (const [label, count] of [["Corrette:", 2], ["Errate:", 1], ["Vuote:", 19]] as const) {
+        const hiddenLabel = summary.getByText(label, { exact: true });
+        expect(hiddenLabel).toHaveClass("sr-only"); expect(hiddenLabel.parentElement).toHaveTextContent(`${label} ${count}`);
+      }
+      expect(summary.getByText("Totale: 22")).toBeInTheDocument();
+      const rows = document.querySelectorAll("dl > div");
+      const correctIcon = rows[0].querySelector("svg")!, incorrectIcon = rows[1].querySelector("svg")!;
+      expect(correctIcon).toHaveClass("text-green-800"); expect(incorrectIcon).toHaveClass("text-red-800");
+      expect(correctIcon).toHaveAttribute("stroke-width", "3.5"); expect(incorrectIcon).toHaveAttribute("stroke-width", "3.5");
+      expect(within(rows[0] as HTMLElement).getByText("Corretto:")).toHaveClass("sr-only");
+      expect(within(rows[1] as HTMLElement).getByText("Non corretto:")).toHaveClass("sr-only");
+      expect(rows[2].querySelector("svg")).toBeNull(); expect(within(rows[2] as HTMLElement).getByText("lui/lei", { exact: true })).toBeInTheDocument();
+      expect(within(rows[2] as HTMLElement).getByText("va", { exact: true })).toHaveClass("text-black");
+      expect(screen.queryByText("Vuoto:")).not.toBeInTheDocument();
+      expect(screen.getByText("sono andato/a", { exact: true })).toHaveClass("text-green-800");
+      expect(screen.getByText("(errata)")).toHaveClass("text-red-800");
+      expect(screen.getByRole("button", { name: "Riprova" })).toHaveFocus();
+      await user.click(screen.getByRole("button", { name: "Riprova" }));
+      expect(screen.getAllByRole("textbox")).toHaveLength(22);
+      for (const input of screen.getAllByRole("textbox")) expect(input).toHaveValue("");
+      expect(screen.getAllByRole("textbox")[0]).toHaveFocus();
+      expect(screen.getByRole("status")).toBeEmptyDOMElement(); expect(fetchMock).not.toHaveBeenCalled();
     } finally { vi.unstubAllGlobals(); }
+  });
+});
+
+describe("multi-verb study selection", () => {
+  function setup() {
+    HTMLDialogElement.prototype.showModal = function () { this.setAttribute("open", ""); };
+    HTMLDialogElement.prototype.close = function () { this.removeAttribute("open"); };
+    const fetchMock = vi.fn(async (url: string) => {
+      const params = new URL(url, "http://localhost").searchParams; const verb = params.get("verb");
+      if (!verb) return { ok: true, json: async () => ({ verbs: ["potere", "andare", "applaudire"], tenses: [], tables: [] }) };
+      const tenses = verb === "potere" ? ["presente"] : ["presente", "gerundio", "imperativo", "passato prossimo"];
+      const requested = params.getAll("tense"); const source = studyQuestions([verb], requested);
+      return { ok: true, json: async () => ({ verbs: [], verb, tenses, tables: studyTables(source.questions, requested, source.keys) }) };
+    });
+    vi.stubGlobal("fetch", fetchMock); render(<ConjugationStudy />); return fetchMock;
+  }
+  it("keeps searched selections, previews real counts and missing combinations, preserves drafts and active answers", async () => {
+    const user = userEvent.setup(); const fetchMock = setup();
+    try {
+      const dialog = await screen.findByRole("dialog");
+      expect(within(dialog).getByRole("button", { name: "Inizia lo studio" })).toBeDisabled();
+      await user.click(await within(dialog).findByLabelText("andare", { exact: true }));
+      const search = within(dialog).getByLabelText("Cerca un verbo");
+      await user.type(search, "POT"); await user.click(within(dialog).getByRole("button", { name: "Seleziona risultati filtrati" }));
+      await user.clear(search); expect(within(dialog).getByLabelText("andare", { exact: true })).toBeChecked();
+      expect(within(dialog).getByLabelText("potere", { exact: true })).toBeChecked();
+      expect(within(dialog).getByLabelText("applaudire", { exact: true })).not.toBeChecked();
+      await user.click(await within(dialog).findByLabelText("presente", { exact: true }));
+      await user.click(within(dialog).getByLabelText("gerundio", { exact: true }));
+      await within(dialog).findByText("2 verbi · 2 tempi · 13 forme");
+      expect(within(dialog).getByText("potere: non disponibili — gerundio.")).toBeInTheDocument();
+      await user.click(within(dialog).getByRole("button", { name: "Inizia lo studio" }));
+      expect(screen.getAllByRole("textbox")).toHaveLength(13);
+      const first = screen.getAllByRole("textbox")[0]; await user.type(first, "vado");
+      await user.click(screen.getByRole("button", { name: "Modifica selezione" }));
+      await user.click(within(dialog).getByRole("button", { name: "Rimuovi potere" }));
+      expect(within(dialog).getByRole("button", { name: "Inizia lo studio" })).toBeDisabled();
+      await user.click(within(dialog).getByRole("button", { name: "Annulla" }));
+      expect(first).toHaveValue("vado"); expect(screen.getByRole("button", { name: "Modifica selezione" })).toHaveFocus();
+      await user.click(screen.getByRole("button", { name: "Modifica selezione" }));
+      expect(within(dialog).getByLabelText("potere", { exact: true })).toBeChecked();
+      await waitFor(() => expect(within(dialog).getByRole("button", { name: "Inizia lo studio" })).toBeEnabled());
+      await user.click(within(dialog).getByRole("button", { name: "Inizia lo studio" })); expect(first).toHaveValue("vado");
+      await user.click(screen.getByRole("button", { name: "Modifica selezione" }));
+      await user.click(within(dialog).getByRole("button", { name: "Rimuovi potere" }));
+      await user.click(within(dialog).getByRole("checkbox", { name: /Confermo di voler cambiare/ }));
+      await waitFor(() => expect(within(dialog).getByRole("button", { name: "Inizia lo studio" })).toBeEnabled());
+      await user.click(within(dialog).getByRole("button", { name: "Inizia lo studio" }));
+      expect(screen.getAllByRole("textbox")).toHaveLength(7); expect(screen.getAllByRole("textbox")[0]).toHaveValue("");
+      expect(fetchMock.mock.calls.every(([url]) => url.startsWith("/api/studio/coniugazioni"))).toBe(true);
+    } finally { vi.unstubAllGlobals(); }
+  });
+  it("selects and deselects only filtered verbs and keeps tenses when verbs change", async () => {
+    const user = userEvent.setup(); setup();
+    try {
+      const dialog = await screen.findByRole("dialog"); const view = within(dialog);
+      await user.click(await view.findByLabelText("andare", { exact: true }));
+      await user.click(await view.findByLabelText("presente", { exact: true }));
+      await user.type(view.getByLabelText("Cerca un verbo"), "appla");
+      await user.click(view.getByRole("button", { name: "Seleziona risultati filtrati" }));
+      await user.click(view.getByRole("button", { name: "Deseleziona risultati filtrati" }));
+      await user.clear(view.getByLabelText("Cerca un verbo"));
+      expect(view.getByLabelText("andare", { exact: true })).toBeChecked(); expect(view.getByLabelText("presente", { exact: true })).toBeChecked();
+      await user.click(view.getByRole("button", { name: "Solo selezionati" }));
+      expect(view.queryByLabelText("potere", { exact: true })).not.toBeInTheDocument();
+      await user.click(view.getByRole("button", { name: "Rimuovi andare" }));
+      await waitFor(() => expect(view.getByRole("button", { name: "Inizia lo studio" })).toBeDisabled());
+    } finally { vi.unstubAllGlobals(); }
+  });
+  it("loads paged inventories completely and warns without truncating large selections", async () => {
+    const user = userEvent.setup();
+    HTMLDialogElement.prototype.showModal = function () { this.setAttribute("open", ""); };
+    HTMLDialogElement.prototype.close = function () { this.removeAttribute("open"); };
+    const verbs = Array.from({ length: 51 }, (_, index) => `verbo-${index}`);
+    const fetchMock = vi.fn(async (url: string) => {
+      const params = new URL(url, "http://localhost").searchParams;
+      if (url.includes("/verbi?")) return { ok: true, json: async () => ({ values: verbs.slice(25), nextCursor: null }) };
+      const verb = params.get("verb");
+      if (!verb) return { ok: true, json: async () => ({ verbs: verbs.slice(0, 25), nextCursor: "page-2", tables: [], tenses: [] }) };
+      return { ok: true, json: async () => ({ verb, verbs: [], tenses: ["presente"], tables: params.has("tense") ? [tables[0]] : [] }) };
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      render(<ConjugationStudy />); const dialog = await screen.findByRole("dialog"); const view = within(dialog);
+      await view.findByLabelText("verbo-50", { exact: true });
+      await user.click(view.getByRole("button", { name: "Seleziona risultati filtrati" }));
+      await user.click(await view.findByLabelText("presente", { exact: true }));
+      await view.findByText("51 verbi · 1 tempo · 306 forme");
+      expect(view.getByText(/La selezione contiene 306 campi/)).toBeInTheDocument();
+      await user.click(view.getByRole("button", { name: "Inizia lo studio" }));
+      expect(screen.getAllByRole("textbox")).toHaveLength(306);
+    } finally { vi.unstubAllGlobals(); }
+  });
+
+  it("blocks a selection with no available combination without inventing forms", async () => {
+    const user = userEvent.setup(); setup();
+    try {
+      const dialog = await screen.findByRole("dialog"); const view = within(dialog);
+      await user.click(await view.findByLabelText("andare", { exact: true }));
+      await user.click(await view.findByLabelText("gerundio", { exact: true }));
+      await user.click(view.getByLabelText("potere", { exact: true }));
+      await user.click(view.getByRole("button", { name: "Rimuovi andare" }));
+      await view.findByText("Nessuna combinazione disponibile. Modifica la selezione.");
+      expect(view.getByText("potere: non disponibili — gerundio.")).toBeInTheDocument();
+      expect(view.getByRole("button", { name: "Inizia lo studio" })).toBeDisabled();
+    } finally { vi.unstubAllGlobals(); }
+  });
+
+});
+
+
+describe("study preview request concurrency", () => {
+  function delayedTransport(cancelImmediately: boolean) {
+    const verbs = Array.from({ length: 8 }, (_, index) => `verbo-${index}`);
+    type Pending = { verb: string; tenses: string[]; signal: AbortSignal; settled: boolean; finish: () => void; fail: () => void };
+    const pending: Pending[] = [];
+    let active = 0, maximum = 0;
+    const fetchMock = vi.fn((url: string, options: RequestInit) => {
+      const params = new URL(url, "http://localhost").searchParams;
+      const verb = params.get("verb");
+      if (!verb) return Promise.resolve({ ok: true, json: async () => ({ verbs, tables: [], tenses: [] }) });
+      const signal = options.signal as AbortSignal;
+      expect(signal.aborted).toBe(false);
+      active++; maximum = Math.max(maximum, active);
+      let resolve!: (value: unknown) => void, reject!: (reason: unknown) => void;
+      // Headers arrive immediately; the response body remains in flight.
+      const body = new Promise((yes, no) => { resolve = yes; reject = no; });
+      const request: Pending = { verb, tenses: params.getAll("tense"), signal, settled: false, finish: () => settle(false), fail: () => settle(true) };
+      function settle(failed: boolean) {
+        if (request.settled) return;
+        request.settled = true; active--;
+        signal.removeEventListener("abort", abort);
+        if (failed) reject(new DOMException("Aborted", "AbortError"));
+        else {
+          const source = studyQuestions([verb!], request.tenses);
+          resolve({ verb, verbs: [], tenses: ["presente", "gerundio"], tables: studyTables(source.questions, request.tenses, source.keys) });
+        }
+      }
+      function abort() { if (cancelImmediately) request.fail(); }
+      signal.addEventListener("abort", abort, { once: true });
+      pending.push(request);
+      return Promise.resolve({ ok: true, json: () => body });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    HTMLDialogElement.prototype.showModal = function () { this.setAttribute("open", ""); };
+    HTMLDialogElement.prototype.close = function () { this.removeAttribute("open"); };
+    const rendered = render(<ConjugationStudy />);
+    return { ...rendered, pending, get active() { return active; }, get maximum() { return maximum; } };
+  }
+
+  it.each([true, false])("shares four actual in-flight slots across rapid generations (prompt cancellation: %s)", async promptCancellation => {
+    const user = userEvent.setup(); const transport = delayedTransport(promptCancellation);
+    try {
+      const dialog = within(await screen.findByRole("dialog"));
+      await user.click(await dialog.findByLabelText("verbo-0", { exact: true }));
+      await waitFor(() => expect(transport.pending).toHaveLength(1));
+      await act(async () => transport.pending[0].finish());
+      await user.click(await dialog.findByLabelText("presente", { exact: true }));
+      await waitFor(() => expect(transport.pending).toHaveLength(2));
+      await act(async () => transport.pending[1].finish());
+      await dialog.findByText("1 verbo · 1 tempo · 6 forme");
+      await user.click(dialog.getByRole("button", { name: "Seleziona risultati filtrati" }));
+      await waitFor(() => expect(transport.active).toBe(4));
+      const initial = transport.pending.slice(2);
+      expect(initial).toHaveLength(4);
+      const initialSignal = initial[0].signal;
+      // Supersede while four response bodies are still pending, then supersede again.
+      await user.click(dialog.getByLabelText("gerundio", { exact: true }));
+      expect(initialSignal.aborted).toBe(true);
+      await user.click(dialog.getByLabelText("presente", { exact: true }));
+      await user.click(dialog.getByLabelText("presente", { exact: true }));
+      expect(transport.maximum).toBe(4);
+      expect(transport.pending.filter(request => request.signal === initialSignal)).toHaveLength(4);
+      if (!promptCancellation) {
+        // Abort has not settled these bodies: new generations must wait.
+        expect(transport.active).toBe(4); expect(transport.pending).toHaveLength(6);
+        await act(async () => initial[0].finish());
+        await waitFor(() => expect(transport.pending).toHaveLength(7));
+        expect(transport.active).toBe(4);
+      }
+      // Drain the latest generation while deliberately retaining three stale bodies.
+      for (let iteration = 0; iteration < 40; iteration++) {
+        const latest = transport.pending.filter(request => !request.settled && !request.signal.aborted);
+        if (!latest.length) break;
+        await act(async () => latest.forEach(request => request.finish()));
+        expect(transport.active).toBeLessThanOrEqual(4);
+      }
+      await dialog.findByText("8 verbi · 2 tempi · 56 forme");
+      const requestsBeforeStale = transport.pending.length;
+      await act(async () => transport.pending.filter(request => !request.settled).forEach(request => request.finish()));
+      expect(transport.pending).toHaveLength(requestsBeforeStale);
+      expect(transport.active).toBe(0); expect(transport.maximum).toBe(4);
+      expect(dialog.getByText("8 verbi · 2 tempi · 56 forme")).toBeInTheDocument();
+      await user.click(dialog.getByRole("button", { name: "Inizia lo studio" }));
+      expect(screen.getAllByRole("textbox")).toHaveLength(56);
+    } finally { transport.unmount(); vi.unstubAllGlobals(); }
+  });
+
+  it.each([true, false])("aborts pending work on unmount and never starts queued requests (prompt cancellation: %s)", async promptCancellation => {
+    const user = userEvent.setup(); const transport = delayedTransport(promptCancellation);
+    try {
+      const dialog = within(await screen.findByRole("dialog"));
+      await dialog.findByLabelText("verbo-7", { exact: true });
+      await user.click(dialog.getByRole("button", { name: "Seleziona risultati filtrati" }));
+      await waitFor(() => expect(transport.active).toBe(4));
+      const count = transport.pending.length;
+      transport.unmount();
+      expect(transport.pending.every(request => request.signal.aborted)).toBe(true);
+      if (!promptCancellation) expect(transport.active).toBe(4);
+      await act(async () => transport.pending.forEach(request => request.finish()));
+      expect(transport.pending).toHaveLength(count); expect(transport.active).toBe(0); expect(transport.maximum).toBe(4);
+    } finally { transport.unmount(); vi.unstubAllGlobals(); }
   });
 });

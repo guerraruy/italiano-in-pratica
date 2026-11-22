@@ -1,122 +1,101 @@
 import { expect, test } from "@playwright/test";
-import { openStudyFixture } from "../fixtures/conjugation-study-database";
+import { studyTables } from "../../lib/study/conjugations";
+import { studyQuestions, studyVerbs, studyTenses } from "../fixtures/conjugation-study";
 
-// Run this fixed-group fixture with --workers=1 across viewport projects.
-let fixture: Awaited<ReturnType<typeof openStudyFixture>>;
-test.beforeAll(async () => { fixture = await openStudyFixture(); });
-test.afterAll(async () => { await fixture?.close(); });
-
-test("guest studies selected current conjugations, corrects independently and reveals blanks neutrally", async ({ page }, info) => {
-  const forbiddenRequests: string[] = [];
-  page.on("request", request => {
-    if (/\/api\/(attempts|admin|history)/u.test(request.url())) forbiddenRequests.push(request.url());
+// UI-only fixture: no database, educational content, attempts or history are mutated.
+test("multi-verb study modal, global correction, safe selection changes and retry", async ({ page }, info) => {
+  const forbidden: string[] = [];
+  page.on("request", request => { if (/\/api\/(attempts|admin|history)/u.test(request.url())) forbidden.push(request.url()); });
+  await page.route("**/api/studio/coniugazioni**", async route => {
+    const params = new URL(route.request().url()).searchParams;
+    const verb = params.get("verb"); const requested = params.getAll("tense");
+    const source = studyQuestions(verb ? [verb] : [], requested);
+    await route.fulfill({ json: { verbs: verb ? [] : studyVerbs, verb, tenses: verb ? studyTenses : [], tables: studyTables(source.questions, requested, source.keys) } });
   });
-  const before = (await fixture.db.query("select (select count(*)::int from attempts) as attempts,(select count(*)::int from attempt_answers) as answers")).rows[0];
-  await page.goto("/");
-  await page.getByRole("link", { name: "Studia le coniugazioni", exact: true }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Studia le coniugazioni" })).toBeVisible();
-  const verbs = page.getByLabel("Verbo", { exact: true });
-  await expect(verbs.locator("option")).toHaveCount(82);
-  const catalog = await page.request.get("/api/studio/coniugazioni");
-  expect(catalog.ok()).toBe(true); expect((await catalog.json()).verbs).toHaveLength(81);
-  const search = page.getByLabel("Cerca un verbo");
-  await search.fill("ANDA"); await expect(verbs.locator("option")).toHaveCount(2);
-  await verbs.selectOption("andare");
-  await page.getByLabel("Tempi da studiare", { exact: true }).click();
-  for (const name of ["presente", "passato prossimo", "gerundio", "participio passato", "imperativo"]) await page.getByRole("checkbox", { name, exact: true }).check();
-  const resultPromise = page.waitForResponse(response => response.url().includes("/api/studio/coniugazioni?") && response.url().includes("tense="));
-  await page.getByRole("button", { name: "Studia i tempi selezionati" }).click();
-  const response = await resultPromise; const body = await response.json();
-  expect(response.headers()["cache-control"]).toContain("no-store");
-  expect(body.tables.map((table: { slots: unknown[] }) => table.slots.length)).toEqual([6,6,1,1,4,4]);
-  expect(JSON.stringify(body)).not.toMatch(/STUDY_(PRIVATE|DRAFT|SUPERSEDED)|questionId|question_id|prompt|explanation|revisionId|correctOption|userId|attemptId/);
-  expect(JSON.stringify(body)).not.toContain("applaudisco");
-  const present = page.getByRole("region", { name: "presente", exact: true });
-  const compound = page.getByRole("region", { name: "passato prossimo", exact: true });
-  const gerund = page.getByRole("region", { name: "gerundio", exact: true });
-  const imperative = page.getByRole("region", { name: "imperativo — Forma affermativa", exact: true });
-  await expect(present.getByRole("textbox")).toHaveCount(6);
-  expect(await present.locator("label").allTextContents()).toEqual(["io", "tu", "lui/lei", "noi", "voi", "loro"]);
-  expect(await imperative.locator("label").allTextContents()).toEqual(["tu", "Lei", "noi", "voi"]);
-  await expect(page.getByRole("region", { name: "imperativo — Forma negativa", exact: true }).getByRole("textbox")).toHaveCount(4);
-  await expect(page.getByRole("region", { name: "participio passato", exact: true }).getByText("Forma di dizionario: maschile singolare")).toBeVisible();
-  const inputs = await page.locator("input[data-study-input]").all();
-  expect(inputs).toHaveLength(22);
-  for (const input of inputs) {
-    const label = page.locator(`label[for="${await input.getAttribute("id")}"]`);
-    const a = (await label.boundingBox())!, b = (await input.boundingBox())!;
-    expect(a.x + a.width).toBeLessThanOrEqual(b.x);
-    expect(a.height).toBeLessThanOrEqual(24);
-    expect(a.y).toBeLessThan(b.y + b.height); expect(a.y + a.height).toBeGreaterThan(b.y);
-    expect(b.height).toBeGreaterThanOrEqual(44); expect(b.width).toBeGreaterThanOrEqual(100);
+  await page.goto("/studia/coniugazioni");
+  const dialog = page.getByRole("dialog"); const search = dialog.getByLabel("Cerca un verbo");
+  await expect(dialog).toBeVisible(); await expect(search).toBeFocused();
+  await expect(dialog.getByRole("button", { name: "Inizia lo studio" })).toBeDisabled();
+  await dialog.getByRole("button", { name: "Annulla" }).focus(); await page.keyboard.press("Tab");
+  await expect(dialog.getByRole("button", { name: "Chiudi selezione" })).toBeFocused();
+  expect(await dialog.getByRole("button", { name: "Chiudi selezione" }).evaluate(element => getComputedStyle(element).outlineStyle)).not.toBe("none");
+  await page.keyboard.press("Shift+Tab"); await expect(dialog.getByRole("button", { name: "Annulla" })).toBeFocused();
+  await search.fill("ANDA"); await dialog.getByRole("checkbox", { name: "andare", exact: true }).check();
+  await search.fill("appla"); await dialog.getByRole("button", { name: "Seleziona risultati filtrati", exact: true }).click();
+  await search.clear();
+  await expect(dialog.getByRole("checkbox", { name: "andare", exact: true })).toBeChecked();
+  await expect(dialog.getByRole("checkbox", { name: "applaudire", exact: true })).toBeChecked();
+  for (const tense of ["presente", "passato prossimo", "gerundio", "participio passato", "imperativo"]) await dialog.getByRole("checkbox", { name: tense, exact: true }).check();
+  await expect(dialog.getByRole("status").filter({ hasText: "2 verbi · 5 tempi · 44 forme" })).toBeVisible();
+  expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+  const modalBounds = (await dialog.boundingBox())!;
+  expect(modalBounds.x).toBeGreaterThanOrEqual(0); expect(modalBounds.y).toBeGreaterThanOrEqual(0);
+  expect(modalBounds.x + modalBounds.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  expect(modalBounds.y + modalBounds.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+  for (const name of ["Annulla", "Inizia lo studio", "Chiudi selezione"]) {
+    const bounds = (await dialog.getByRole("button", { name, exact: true }).boundingBox())!;
+    expect(bounds.height).toBeGreaterThanOrEqual(44); expect(bounds.width).toBeGreaterThanOrEqual(44);
+    expect(bounds.y + bounds.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+  }
+  await page.screenshot({ path: info.outputPath("study-selection.png") });
+  await dialog.getByRole("button", { name: "Inizia lo studio" }).click();
+  await expect(dialog).not.toBeVisible();
+  const fields = page.locator("[data-study-input]"); await expect(fields).toHaveCount(44);
+  const first = fields.first(); await expect(first).toBeFocused();
+  const verbs = page.locator("form[data-study-area] > section > h2"); await expect(verbs).toHaveText(["ANDARE", "APPLAUDIRE"]);
+  for (const input of await fields.all()) {
     await expect(input).toHaveCSS("font-size", "16px");
+    const bounds = (await input.boundingBox())!; expect(bounds.height).toBeGreaterThanOrEqual(44); expect(bounds.width).toBeGreaterThanOrEqual(100);
+    expect(await input.getAttribute("aria-label")).toMatch(/andare|applaudire/);
   }
-  await inputs[0].focus();
-  for (let index = 0; index < inputs.length; index++) {
-    await expect(inputs[index]).toBeFocused(); await page.keyboard.press("Enter");
-  }
-  await expect(page.getByRole("region", { name: "imperativo — Forma negativa", exact: true }).getByRole("button", { name: "Verifica e mostra le risposte" })).toBeFocused();
-  await expect(page.locator("input[data-study-input]")).toHaveCount(22);
-  await present.getByLabel("io", { exact: true }).fill(" VADO ");
-  await present.getByLabel("tu", { exact: true }).fill("errore");
-  await present.getByLabel("noi", { exact: true }).fill(" \t ");
-  await present.getByRole("button", { name: "Verifica e mostra le risposte" }).click();
-  await expect(present.getByRole("textbox")).toHaveCount(0);
-  await expect(present.locator(".text-green-800")).toHaveText("vado · forma alternativa pubblicata");
-  await expect(present.getByText("vai", { exact: true })).toHaveCSS("color", "rgb(0, 0, 0)");
-  await expect(present.getByText("(errore)", { exact: true })).toHaveClass("text-red-800");
-  await expect(present.getByText("andiamo", { exact: true })).toHaveCSS("color", "rgb(0, 0, 0)");
-  await expect(present.getByRole("button", { name: "Riprova" })).toBeFocused();
-  const wrongRow = present.locator("dl > div").nth(1);
-  await expect(wrongRow).toHaveText(/tu.*vai.*\(errore\)/u);
-  const personBounds = (await wrongRow.locator("dt").boundingBox())!, resultBounds = (await wrongRow.locator("dd").boundingBox())!;
-  expect(personBounds.x + personBounds.width).toBeLessThanOrEqual(resultBounds.x);
-  expect(Math.abs(personBounds.y - resultBounds.y)).toBeLessThan(5);
-  await expect(compound.getByRole("button", { name: "Verifica e mostra le risposte" })).toBeVisible();
-  await compound.getByLabel("io", { exact: true }).fill(" SONO  ANDATA ");
-  await compound.getByLabel("tu", { exact: true }).fill("sei andatto");
-  await compound.getByRole("button", { name: "Verifica e mostra le risposte" }).click();
-  await expect(compound.getByText("sono andato/a", { exact: true })).toHaveClass("text-green-800");
-  await expect(compound.getByText("sei andato/a", { exact: true })).toHaveCSS("color", "rgb(0, 0, 0)");
-  await expect(compound.getByText("(sei andatto)", { exact: true })).toHaveClass("text-red-800");
-  await expect(compound.getByText("è andato/a", { exact: true })).toHaveCSS("color", "rgb(0, 0, 0)");
-  await expect(compound.getByText("siamo andati/e", { exact: true })).toBeVisible();
-  await expect(compound.getByRole("textbox")).toHaveCount(0);
-  await gerund.getByRole("button", { name: "Verifica e mostra le risposte" }).click();
-  await expect(gerund.getByText("andando", { exact: true })).toHaveCSS("color", "rgb(0, 0, 0)");
-  await expect(gerund.getByText(/^(Corretto|Non corretto|Non risposta):?$/)).toHaveCount(0);
-  await expect(gerund.locator(".text-red-800,.text-green-800,svg")).toHaveCount(0);
-  await expect(page.locator("main")).not.toContainText(/%|punteggio|non risposte/iu);
-  await page.screenshot({ path: info.outputPath("study-compact-corrections.png"), fullPage: true });
-  await present.getByRole("button", { name: "Riprova" }).click();
-  await expect(present.getByLabel("io", { exact: true })).toHaveValue("");
-  await expect(present.getByLabel("io", { exact: true })).toBeFocused();
-  await expect(compound.getByRole("textbox")).toHaveCount(0);
-  await expect(compound.getByText("sono andato/a", { exact: true })).toBeVisible();
-  await present.getByRole("button", { name: "Verifica e mostra le risposte" }).click();
-  await expect(present.getByText(/^(Corretto|Non corretto|Non risposta):?$/)).toHaveCount(0);
-  await expect(present.locator(".text-green-800,.text-red-800")).toHaveCount(0);
+  await page.getByLabel("andare · presente · io", { exact: true }).fill(" VADO ");
+  await page.getByLabel("andare · presente · tu", { exact: true }).fill("errore");
+  await page.getByLabel("andare · passato prossimo · io", { exact: true }).fill(" SONO  ANDATA ");
+  await page.getByLabel("applaudire · presente · io", { exact: true }).fill("applaudisco");
+  await first.focus();
+  for (const input of await fields.all()) { await expect(input).toBeFocused(); await page.keyboard.press("Enter"); }
+  const verify = page.getByRole("button", { name: "Verifica e mostra le risposte" }); await expect(verify).toBeFocused();
+  await page.getByRole("button", { name: "Modifica selezione" }).click();
+  await expect(dialog.getByRole("checkbox", { name: "andare", exact: true })).toBeChecked();
+  await dialog.getByRole("button", { name: "Rimuovi applaudire" }).click();
+  await expect(dialog.getByRole("button", { name: "Inizia lo studio" })).toBeDisabled();
+  await page.keyboard.press("Escape"); await expect(dialog).not.toBeVisible();
+  await expect(page.getByRole("button", { name: "Modifica selezione" })).toBeFocused();
+  await expect(page.getByLabel("andare · presente · io", { exact: true })).toHaveValue(" VADO ");
+  await verify.click(); await expect(fields).toHaveCount(0);
+  const summary = page.getByRole("status").filter({ hasText: "Totale: 44" });
+  await expect(summary).toBeVisible();
+  for (const label of ["Corrette: 3", "Errate: 1", "Vuote: 40"]) await expect(summary).toContainText(label);
+  await expect(page.getByText("(errore)", { exact: true })).toHaveClass("text-red-800");
+  await expect(page.getByText("sono andato/a", { exact: true })).toHaveClass("text-green-800");
+  await expect(page.getByRole("button", { name: "Riprova", exact: true })).toHaveCount(1);
+  await page.screenshot({ path: info.outputPath("study-results.png"), fullPage: true });
+  await page.getByRole("button", { name: "Riprova", exact: true }).click(); await expect(fields).toHaveCount(44); await expect(first).toBeFocused();
+  for (const input of await fields.all()) await expect(input).toHaveValue("");
+  await page.getByRole("button", { name: "Modifica selezione" }).click();
+  await dialog.getByRole("button", { name: "Inizia lo studio" }).click(); await expect(fields).toHaveCount(44);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  for (const element of await page.locator("main input:visible,main select:visible,main button:visible,main summary:visible").all()) {
-    const bounds = (await element.boundingBox())!;
-    expect(bounds.x).toBeGreaterThanOrEqual(0); expect(bounds.x + bounds.width).toBeLessThanOrEqual(page.viewportSize()!.width);
-    const target = await element.getAttribute("type") === "checkbox" ? (await element.locator("..").boundingBox())! : bounds;
-    expect(target.height).toBeGreaterThanOrEqual(44); expect(target.width).toBeGreaterThanOrEqual(44);
-  }
-  await search.focus(); await page.keyboard.press("Tab"); await expect(verbs).toBeFocused();
-  expect(await verbs.evaluate(element => getComputedStyle(element).outlineStyle)).not.toBe("none");
-  await search.fill("applaud"); await verbs.selectOption("applaudire");
-  await page.getByLabel("Tempi da studiare", { exact: true }).click();
-  await page.getByRole("checkbox", { name: "presente", exact: true }).check();
-  await page.getByRole("button", { name: "Studia i tempi selezionati" }).click();
-  const applause = page.getByRole("region", { name: "presente", exact: true });
-  await applause.getByLabel("io", { exact: true }).fill("applaudisco");
-  await applause.getByRole("button", { name: "Verifica e mostra le risposte" }).click();
-  await expect(applause.locator(".text-green-800")).toHaveText("applaudo · applaudisco (variante rara)");
-  await expect(applause.getByRole("textbox")).toHaveCount(0);
-  const forged = await page.request.get("/api/studio/coniugazioni?verb=andare&tense=presente&revisionId=forged");
-  expect(forged.status()).toBe(400); expect(JSON.stringify(await forged.json())).not.toMatch(/STUDY_/);
-  expect(forbiddenRequests).toEqual([]);
-  expect((await fixture.db.query("select (select count(*)::int from attempts) as attempts,(select count(*)::int from attempt_answers) as answers")).rows[0]).toEqual(before);
-  await page.screenshot({ path: info.outputPath("study-compact-applaudire.png"), fullPage: true });
+  expect(forbidden).toEqual([]);
+});
+
+// Retain the existing real-service projection/persistence regression separately
+// from UI-only QA. Run through the isolated test-local harness, never everyday LOCAL.
+test("published study HTTP projection remains narrow and read-only", async ({ request }) => {
+  const { openStudyFixture } = await import("../fixtures/conjugation-study-database");
+  const fixture = await openStudyFixture();
+  try {
+    const counts = async () => (await fixture.db.query("select (select count(*)::int from attempts) as attempts,(select count(*)::int from attempt_answers) as answers")).rows[0];
+    const before = await counts();
+    const catalog = await request.get("/api/studio/coniugazioni");
+    expect(catalog.ok()).toBe(true); expect((await catalog.json()).verbs).toHaveLength(81);
+    const selected = await request.get("/api/studio/coniugazioni?verb=andare&tense=presente&tense=passato+prossimo&tense=gerundio&tense=participio+passato&tense=imperativo");
+    expect(selected.ok()).toBe(true); expect(selected.headers()["cache-control"]).toContain("no-store");
+    const body = await selected.json();
+    expect(body.tables.map((table: { slots: unknown[] }) => table.slots.length)).toEqual([6, 6, 1, 1, 4, 4]);
+    expect(JSON.stringify(body)).not.toMatch(/STUDY_(PRIVATE|DRAFT|SUPERSEDED)|questionId|question_id|prompt|explanation|revisionId|correctOption|userId|attemptId/);
+    expect(JSON.stringify(body)).not.toContain("applaudisco");
+    const forged = await request.get("/api/studio/coniugazioni?verb=andare&tense=presente&revisionId=forged");
+    expect(forged.status()).toBe(400); expect(JSON.stringify(await forged.json())).not.toMatch(/STUDY_/);
+    expect(await counts()).toEqual(before);
+  } finally { await fixture.close(); }
 });
