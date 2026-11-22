@@ -6,8 +6,8 @@ test("theory: public discovery, safe Markdown, keyboard navigation and responsiv
   await menu.focus(); expect(await menu.evaluate(el => getComputedStyle(el).outlineStyle)).toBe("solid"); await page.keyboard.press("Enter");
   await expect(page).toHaveURL("/teoria");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Teoria");
-  await expect(page.getByText("Livello B1/B2", { exact: true })).toBeVisible();
-  await page.getByRole("link", { name: "Leggi la lezione: Introduzione sintetica", exact: true }).click();
+  await expect(page.getByText("Livello B1/B2", { exact: true })).toHaveCount(0);
+  await page.getByRole("link", { name: "Introduzione sintetica", exact: true }).click();
   await page.getByRole("link", { name: "Continua lo studio" }).click();
   await expect(page).toHaveURL("/teoria/congiuntivo-che-di-infinito");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Lezione sintetica per i test");

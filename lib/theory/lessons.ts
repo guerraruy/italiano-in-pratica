@@ -7,7 +7,7 @@ import remarkParse from "remark-parse";
 import remarkGfm from "remark-gfm";
 import { localQuotaMode } from "@/lib/abuse/identity";
 
-export type Lesson = { slug: string; title: string; summary?: string; level?: string; markdown: string };
+export type Lesson = { slug: string; title: string; summary?: string; level?: string; markdown: string; folders?: string[] };
 export const validTheorySlug = (slug: string) => slug.length <= 120 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug);
 // A fixed fixture folder is available only to the fully guarded disposable harness.
 // No environment value or route parameter can select an arbitrary filesystem root.
@@ -17,20 +17,12 @@ export function theoryDirectory() {
 function theoryFixturesEnabled() { return process.env.IIP_THEORY_FIXTURES === "1" && process.env.IIP_ABUSE_LOCAL_MODE === "isolated-test" && localQuotaMode(); }
 
 /** Route preflight avoids a streamed HTTP 200 for a missing dynamic lesson.
- * These statically scoped reads also trace Markdown into the Node proxy package. */
+ * Recursive Markdown is included explicitly in the Node proxy package trace. */
 export async function theoryRouteExists(slug: string) {
   if (!validTheorySlug(slug)) return false;
-  let names;
-  try {
-    names = theoryFixturesEnabled()
-      ? await readdir(path.join(process.cwd(), "tests/fixtures/theory"))
-      : await readdir(path.join(process.cwd(), "content/teoria"));
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return false;
-    throw error;
-  }
-  return names.includes(`${slug}.md`) && (await readLesson(slug)) !== null;
+  return (await readLesson(slug)) !== null;
 }
+
 const parser = unified().use(remarkParse).use(remarkGfm);
 type TextNode = { type: string; value?: string; children?: TextNode[] };
 function plainText(node: TextNode): string {
@@ -47,30 +39,55 @@ export function describeLesson(slug: string, markdown: string): Lesson | null {
   const levels = [...new Set(plainText(tree).match(/\bB[12]\b/g) ?? [])];
   return { slug, title, markdown, ...(preview ? { summary: preview.length > 180 ? `${preview.slice(0, 177).trimEnd()}…` : preview } : {}), ...(levels.length ? { level: levels.join("/") } : {}) };
 }
-export async function readLesson(slug: string, directory = theoryDirectory()): Promise<Lesson | null> {
-  if (!validTheorySlug(slug)) return null;
+type LessonFile = { slug: string; filename: string; folders: string[] };
+
+async function discoverFiles(directory: string, folders: string[] = []): Promise<LessonFile[]> {
+  let entries;
+  try { entries = await readdir(/* turbopackIgnore: true */ path.join(directory, ...folders), { withFileTypes: true }); }
+  catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
+    throw new Error("Non è stato possibile caricare le lezioni.");
+  }
+  const files: LessonFile[] = [];
+  for (const entry of entries) {
+    // Never follow file or directory symlinks. Dot directories are not content.
+    if (entry.isDirectory() && !entry.name.startsWith(".")) {
+      files.push(...await discoverFiles(directory, [...folders, entry.name]));
+    } else if (entry.isFile() && entry.name.endsWith(".md") && validTheorySlug(entry.name.slice(0, -3))) {
+      files.push({ slug: entry.name.slice(0, -3), filename: path.join(directory, ...folders, entry.name), folders });
+    }
+  }
+  return files;
+}
+async function uniqueFiles(directory: string) {
+  const files = await discoverFiles(directory);
+  const seen = new Set<string>();
+  for (const file of files) {
+    // Flat public URLs require globally unique basenames; never choose silently.
+    if (seen.has(file.slug)) throw new Error("Due lezioni hanno lo stesso identificatore. Assegna nomi file univoci alle lezioni.");
+    seen.add(file.slug);
+  }
+  return files;
+}
+async function loadLesson(source: LessonFile): Promise<Lesson | null> {
   let file;
   try {
-    // Reject symlinks as well as traversal; only regular top-level Markdown files.
-    // Packaging is explicitly limited by outputFileTracingIncludes. The optional
-    // directory is for isolated filesystem tests, never request input.
-    file = await open(/* turbopackIgnore: true */ path.join(directory, `${slug}.md`), constants.O_RDONLY | constants.O_NOFOLLOW);
+    file = await open(/* turbopackIgnore: true */ source.filename, constants.O_RDONLY | constants.O_NOFOLLOW);
     if (!(await file.stat()).isFile()) return null;
-    return describeLesson(slug, await file.readFile("utf8"));
+    const lesson = describeLesson(source.slug, await file.readFile("utf8"));
+    return lesson ? { ...lesson, folders: source.folders } : null;
   } catch (error) {
     if (["ENOENT", "ENOTDIR", "ELOOP"].includes((error as NodeJS.ErrnoException).code ?? "")) return null;
     throw new Error("Non è stato possibile caricare la lezione.");
   } finally { await file?.close(); }
 }
+export async function readLesson(slug: string, directory = theoryDirectory()): Promise<Lesson | null> {
+  if (!validTheorySlug(slug)) return null;
+  const source = (await uniqueFiles(directory)).find(file => file.slug === slug);
+  return source ? loadLesson(source) : null;
+}
 export async function listLessons(directory = theoryDirectory()): Promise<Lesson[]> {
-  let entries;
-  try { entries = await readdir(/* turbopackIgnore: true */ directory, { withFileTypes: true }); }
-  catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
-    throw new Error("Non è stato possibile caricare le lezioni.");
-  }
-  const lessons = await Promise.all(entries.filter(entry => entry.isFile() && entry.name.endsWith(".md"))
-    .map(entry => readLesson(entry.name.slice(0, -3), directory)));
+  const lessons = await Promise.all((await uniqueFiles(directory)).map(loadLesson));
   return lessons.filter((lesson): lesson is Lesson => lesson !== null)
     .sort((a, b) => a.slug.localeCompare(b.slug, "it"));
 }

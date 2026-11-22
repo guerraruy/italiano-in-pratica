@@ -1,4 +1,4 @@
-import { mkdtemp, writeFile, rm, rename, symlink } from "node:fs/promises";
+import { mkdtemp, mkdir, writeFile, rm, rename, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { render, screen } from "@testing-library/react";
@@ -10,6 +10,8 @@ import { TheoryMarkdown, theoryUrl } from "@/components/theory-markdown";
 import { getExerciseLessons, getLessonExercise, publishedExerciseHref } from "@/lib/theory/associations";
 import { getCatalog } from "@/lib/catalog/queries";
 import type { CatalogQuiz } from "@/lib/catalog/catalog";
+import userEvent from "@testing-library/user-event";
+import { buildTheoryNavigation } from "@/lib/theory/navigation";
 import { TheoryCatalog } from "@/components/theory-catalog";
 
 const directories: string[] = [];
@@ -68,5 +70,52 @@ describe("exercise associations", () => {
   it("fails gracefully on provider outages and omits missing lesson backlinks", async () => {
     vi.mocked(getCatalog).mockRejectedValueOnce(new Error("PRIVATE_DETAIL")); expect(await getLessonExercise("congiuntivo-che-di-infinito")).toBeNull();
     expect(await getExerciseLessons("missing-exercise", 1)).toEqual([]);
+  });
+});
+
+describe("hierarchical theory navigation", () => {
+  it("discovers nested lessons, omits empty folders and rejects directory symlinks and duplicate basenames", async () => {
+    const dir = await directory();
+    await mkdir(path.join(dir, "tempi", "congiuntivo"), { recursive: true });
+    await mkdir(path.join(dir, "vuota"));
+    await writeFile(path.join(dir, "tempi", "congiuntivo", "presente.md"), "# Il presente\n\nTesto originale.");
+    const outside = await directory();
+    await writeFile(path.join(outside, "segreta.md"), "# Segreta");
+    await symlink(outside, path.join(dir, "collegamento"));
+    const lessons = await listLessons(dir);
+    expect(lessons).toHaveLength(1);
+    expect(await readLesson("presente", dir)).toMatchObject({ slug: "presente", title: "Il presente", folders: ["tempi", "congiuntivo"], markdown: "# Il presente\n\nTesto originale." });
+    expect(buildTheoryNavigation(lessons)).toMatchObject([{ title: "Tempi", children: [{ title: "Congiuntivo", children: [{ slug: "presente" }] }] }]);
+    await writeFile(path.join(dir, "presente.md"), "# Altro presente");
+    await expect(listLessons(dir)).rejects.toThrow("stesso identificatore");
+    await expect(readLesson("presente", dir)).rejects.toThrow("stesso identificatore");
+  });
+  it("sorts folders and titles deterministically and treats unusual labels as plain text", () => {
+    const lessons = [{ slug: "z", title: "<script> & perché?", folders: ["grammatica_e-sintassi"] }, { slug: "b", title: "Beta" }, { slug: "a", title: "Alfa" }];
+    expect(buildTheoryNavigation(lessons)).toEqual(buildTheoryNavigation([...lessons].reverse()));
+    expect(buildTheoryNavigation(lessons)[0]).toMatchObject({ title: "Grammatica e sintassi" });
+  });
+  it("expands independently with keyboard controls, hides descendants and links each lesson once without previews", async () => {
+    const user = userEvent.setup();
+    render(<TheoryCatalog lessons={[
+      { slug: "prima", title: "Prima lezione", markdown: "", summary: "Anteprima nascosta", level: "B2", folders: ["verbi", "congiuntivo"] },
+      { slug: "seconda", title: "Seconda lezione", markdown: "", folders: ["pronomi"] },
+    ]} />);
+    const verbs = screen.getByRole("button", { name: "Verbi" });
+    verbs.focus(); await user.keyboard("{Enter}");
+    expect(verbs).toHaveAttribute("aria-expanded", "true");
+    const nested = screen.getByRole("button", { name: "Congiuntivo" });
+    nested.focus(); await user.keyboard(" ");
+    await user.click(screen.getByRole("button", { name: "Pronomi" }));
+    expect(verbs).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("link", { name: "Prima lezione" })).toHaveAttribute("href", "/teoria/prima");
+    expect(screen.getAllByRole("link")).toHaveLength(2);
+    expect(screen.queryByText("Anteprima nascosta")).not.toBeInTheDocument();
+    expect(screen.queryByText(/B2/)).not.toBeInTheDocument();
+    await user.click(verbs);
+    expect(screen.queryByRole("link", { name: "Prima lezione" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Seconda lezione" })).toBeVisible();
+    await user.click(verbs);
+    expect(screen.getByRole("link", { name: "Prima lezione" })).toBeVisible();
   });
 });
