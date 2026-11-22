@@ -1,4 +1,5 @@
 import "server-only";
+import { nativeAdminEnabled, initializeNativeAdmin } from "./scalable-transport";
 import { applyPromptProposals, promptProposals, PROMPT_RULE_VERSION } from "@/lib/quiz/prompt-normalization";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { prepareSubtopicImport, type ImportConversion } from "./subtopic-import";
@@ -46,6 +47,11 @@ async function processImport(raw: string, action: unknown, source: unknown, opti
     const expires = Number(token.split(".")[0]);
     if (!/^\d{10}\.[a-f0-9]{64}$/.test(token) || expires <= Date.now() / 1000 || expires > Date.now() / 1000 + 600
       || !timingSafeEqual(Buffer.from(token), Buffer.from(previewToken(raw, action, source, options.conversion, expires, options.simplify)))) throw new ImportError("Apri una nuova anteprima e conferma le scelte di importazione prima di salvare.", 422);
+  }
+  if (nativeAdminEnabled()) {
+    const created = await initializeNativeAdmin("import", { document: validated.data, action: parsedAction.data,
+      origin: parsedSource.data, fingerprint: createHash("sha256").update(raw, "utf8").digest("hex") });
+    return { success: true as const, id: created.revisionId, warnings: validated.warnings };
   }
   const { data, error } = await client.rpc("import_quiz_draft", {
     document: validated.data, import_action: parsedAction.data, origin: parsedSource.data,

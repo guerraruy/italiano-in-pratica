@@ -4,7 +4,7 @@ export const importIt = {
   action: "Operazione", choose: "Scegli un’operazione",
   newEdition: "Nuovo gruppo indipendente",
   revision: "Nuova bozza di un gruppo",
-  actionHint: "Slug del test e numero del gruppo sono quelli del JSON. Una nuova bozza conserva tutte le revisioni e le bozze precedenti. I metadati di un test esistente devono coincidere.",
+  actionHint: "Slug del test e numero del gruppo sono quelli del JSON. Una nuova bozza conserva le revisioni precedenti. Se esiste già una bozza, aprila per modificarla o aggiungere domande. I metadati di un test esistente devono coincidere.",
   source: "Origine del JSON", paste: "Incolla JSON", file: "Carica file JSON", json: "Contenuto JSON", upload: "File JSON",
   save: "Valida e salva bozza", saving: "Validazione e salvataggio…",
   invalid: "Controlla il JSON e l’operazione selezionata.",

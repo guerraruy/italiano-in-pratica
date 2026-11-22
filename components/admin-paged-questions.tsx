@@ -32,6 +32,7 @@ export function AdminPagedQuestions({ initial, initialList = "coverage" }: { ini
   const [metadata, setMetadata] = useState<{ items: unknown[]; cursor: string | null }>();
   const [kind, setKind] = useState<string>(initialList); const [filterKey, setFilterKey] = useState<string>();
   const locked = useRef(false), serial = useRef(0), alert = useRef<HTMLParagraphElement>(null);
+  const adoption = useRef<string | null>(null);
   const editAttempt = useRef<{ value: string; id: string } | undefined>(undefined);
   const dirtyChange = useCallback((value: boolean) => setDirty(value), []);
   useEffect(() => { if (error) alert.current?.focus(); }, [error]);
@@ -67,6 +68,16 @@ export function AdminPagedQuestions({ initial, initialList = "coverage" }: { ini
     const url = URL.createObjectURL(new Blob([JSON.stringify(value) + "\n"], { type: "application/json" }));
     const anchor = document.createElement("a"); anchor.href = url; anchor.download = name; anchor.click(); URL.revokeObjectURL(url);
   }
+  if (context.backend === "legacy" && context.status === "draft") return <section className="space-y-4" aria-busy={busy}>
+    <h1 className="text-3xl font-bold">{context.title}</h1>
+    <p>Prepara questa bozza per modificarla e verificarla nel nuovo archivio. Le domande e la provenienza vengono conservate.</p>
+    {error && <p ref={alert} tabIndex={-1} role="alert">{error}</p>}
+    <button className="action-primary" disabled={busy || !context.transportEnabled} onClick={() => void perform(async () => {
+      adoption.current ??= crypto.randomUUID();
+      setContext(await request("adopt", { revisionId: context.revisionId, generation: context.generation,
+        activeRevisionId: context.activeRevisionId, operationId: adoption.current }));
+    })}>Prepara la bozza</button>
+  </section>;
   return <section className="min-w-0 space-y-5 [overflow-wrap:anywhere]" aria-busy={busy}>
     <h1 className="text-3xl font-bold">{t.title} · {context.title}</h1>
     {!context.transportEnabled && <p>{t.inactive}</p>}<p role="status">{context.status === "published" ? "Revisione pubblicata: i contenuti sono immutabili." : context.copyState === "complete" ? t.unpublished : `${t.copying}: ${context.processed ?? 0} / ${context.total ?? 0}`}</p>

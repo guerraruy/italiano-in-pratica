@@ -31,6 +31,17 @@ export async function nativeAdminRpc<T>(operation: TransportOperation, input: ob
   if (!parsed.success) throw new ImportError(t.failed, 503);
   return parsed.data;
 }
+/** Initialization uses the same verified actor, server gate and service-only role. */
+export async function initializeNativeAdmin(operation: "import" | "adopt", input: object) {
+  const { user } = await requireAdmin();
+  if (!nativeAdminEnabled()) throw new ImportError(t.inactive, 409);
+  const { data, error } = await createGradingClient().rpc("qs_admin_initialize", { actor_id: user.id, operation, input })
+    .abortSignal(AbortSignal.timeout(80_000));
+  if (error) transportFailure(error.code);
+  const result = z.object({ revisionId: z.uuid(), generation: z.number().int().nonnegative().safe() }).safeParse(data);
+  if (!result.success) throw new ImportError(t.failed, 503);
+  return result.data;
+}
 export async function nativeAdminAvailable() {
   if (!nativeAdminEnabled()) return false;
   try { return (await nativeAdminRpc("capability", {}, z.strictObject({ enabled: z.literal(true) }))).enabled; }

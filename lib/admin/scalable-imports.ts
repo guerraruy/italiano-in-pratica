@@ -6,7 +6,7 @@ import { ImportError } from "./import";
 import { quizSchemaV1, questionSchemaV1 } from "@/lib/validation/import-schema";
 import { validateIncrementalBatch } from "@/lib/validation/incremental-batch";
 import { scalableImportsIt as t } from "@/lib/strings/scalable-imports-it";
-import { nativeAdminRpc, nativeAdminAvailable, progressSchema, mutationResultSchema, boundedAdminResponse } from "./scalable-transport";
+import { nativeAdminRpc, nativeAdminAvailable, nativeAdminEnabled, initializeNativeAdmin, progressSchema, mutationResultSchema, boundedAdminResponse } from "./scalable-transport";
 import { certifyNativePage, certificationStatus } from "./scalable-publication";
 import { inspectNativeAllocation } from "./scalable-lifecycle";
 import type { ScalableContext } from "./scalable-import-model";
@@ -66,7 +66,9 @@ export async function getScalableContext(id: string): Promise<ScalableContext | 
   if (error) throw new ImportError(t.failed, 503);
   const result = contextSchema.safeParse(data);
   if (!result.success) throw new ImportError(t.failed, 503);
-  return result.data.backend === "versions" ? { ...result.data, transportEnabled: await nativeAdminAvailable() } : null;
+  if (result.data.backend !== "versions" && !nativeAdminEnabled()) return null;
+  return { ...result.data, copyState: result.data.backend === "legacy" && result.data.status === "published" ? "complete" as const : result.data.copyState,
+    transportEnabled: await nativeAdminAvailable() };
 }
 async function readAdminQuestionPage(input: unknown) {
   const { client, user } = await requireAdmin();
@@ -191,6 +193,11 @@ export async function scalableAdminOperation(operation: string, input: unknown) 
     const request = { ...intent, action: "edit", origin: "editor", questions: [], rawSha256: hash(JSON.stringify(intent)) };
     const replay = await rpc(client, "qs_batch_receipt", request);
     return replay ?? nativeAdminRpc("edit", request, mutationResultSchema);
+  }
+  if (operation === "adopt") {
+    const intent = z.strictObject({ revisionId: z.uuid(), generation: integer, activeRevisionId: z.uuid().nullable(), operationId: z.uuid() }).parse(input);
+    await initializeNativeAdmin("adopt", intent);
+    return getScalableContext(intent.revisionId);
   }
   if (operation === "context") return getScalableContext(z.object({ revisionId: z.uuid() }).strict().parse(input).revisionId);
   if (operation === "metadata") {
