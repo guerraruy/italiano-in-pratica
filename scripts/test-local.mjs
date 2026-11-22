@@ -2,7 +2,7 @@
 // Never reads .env.local, invokes db reset, or stops the everyday project.
 import { spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { cpSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,6 +17,8 @@ const phased = historyPhases ? await import("./question-storage/phased.ts") : nu
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const mode = process.argv[2] ?? "all";
 const selectors = process.argv.slice(3);
+const learnerPerformance = mode === "e2e" && selectors.length === 3
+  && selectors[0] === "question-storage-learner-performance" && selectors[1] === "--workers=1" && selectors[2] === "--project=phone-390";
 const adminDeadlines = mode === "integration" && selectors.length === 1
   && selectors[0] === "tests/integration/question-storage-admin-deadlines.test.ts";
 const nativeStudyFlow = (mode === "e2e" && selectors.length === 2 && selectors[0] === "question-storage-native-study-flow" && selectors[1] === "--workers=1")
@@ -33,7 +35,7 @@ function docker(args) {
 }
 const [bridge] = JSON.parse(docker(["network", "inspect", network]));
 if (bridge.Driver !== "bridge" || bridge.EnableIPv6 || bridge.Options?.["com.docker.network.bridge.host_binding_ipv4"] !== "127.0.0.1") throw new Error("Expected the documented IPv4 loopback bridge.");
-for (const port of [3100, 55420, 55421, 55422, 55424]) {
+for (const port of [3100, 55420, 55421, 55422, 55424, ...(learnerPerformance ? [19229] : [])]) {
   await new Promise((accept, reject) => {
     const server = createServer();
     server.once("error", () => reject(new Error(`Port ${port} is occupied; no service was stopped.`)));
@@ -105,7 +107,8 @@ try {
     NEXT_PUBLIC_SUPABASE_URL: status.API_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: status.ANON_KEY,
     SUPABASE_SERVICE_ROLE_KEY: status.SERVICE_ROLE_KEY, ATTEMPT_SIGNING_SECRET: randomBytes(32).toString("hex"),
     // Never inherit this opt-in into ordinary discovery or unrelated selectors.
-    SQS08E_PROJECT: nativeStudyFlow ? project : "",
+    SQS08E_PROJECT: nativeStudyFlow || learnerPerformance ? project : "",
+    SQS08F2_PROJECT: learnerPerformance ? project : "",
     SQS08F1_PROJECT: adminDeadlines ? project : "",
     ...(historyPhases ? { SQS08C_PROJECT: project, SQS08C_WORKDIR: workdir } : {}) };
   const npm = (script, selection = selectors) => command("npm", ["run", script, ...(["test:integration", "test:e2e"].includes(script) && selection.length ? ["--", ...selection] : [])], env);
@@ -125,10 +128,34 @@ try {
     await npm("test:integration", ["tests/integration/question-storage-history-transition.test.ts"]);
   }
   // Build under the isolated public URL/key; never serve a main-dataset build.
-  if (mode === "e2e" && nativeStudyFlow) {
+  if (mode === "e2e" && (nativeStudyFlow || learnerPerformance)) {
     await npm("test:integration", ["tests/integration/question-storage-native-study-flow.test.ts"]);
   }
-  if (mode !== "integration") {
+  if (learnerPerformance) {
+    if (process.env.SQS08F2_HTTP_ONLY !== "1") await npm("test:integration", ["tests/integration/question-storage-learner-performance.test.ts"]);
+    // One isolated production build; existing secrecy evidence remains valid.
+    // Harness-only retries may reuse a completed build, but only with unchanged
+    // production source and an exact compiled disposable public URL/key match.
+    const productionDiff = spawnSync("git", ["diff", "--name-only", "HEAD", "--", "app", "components", "lib", "content", "supabase", "package.json", "package-lock.json", "next.config.ts"], { encoding: "utf8" });
+    const chunks = resolve(root, ".next/server/chunks");
+    const reusable = process.env.SQS08F2_REUSE_BUILD === "1" && productionDiff.status === 0 && !productionDiff.stdout.trim()
+      && existsSync(resolve(root, ".next/BUILD_ID")) && existsSync(chunks)
+      && readdirSync(chunks).filter(name => name.endsWith(".js")).some(name => {
+        const bytes = readFileSync(resolve(chunks, name), "utf8");
+        return bytes.includes(status.API_URL) && bytes.includes(status.ANON_KEY);
+      });
+    if (reusable) console.log("Reusing completed isolated build: unchanged production source and exact public binding match.");
+    else try { await command("npm", ["run", "build"], env, true); }
+    catch (error) {
+      // The known advisory interrupts a completed build once and explicitly
+      // requests one unchanged retry. Keep that retry in the same owned stack.
+      const diagnostics = readFileSync(resolve(workdir, "private-cli.log"), "utf8");
+      if (!diagnostics.includes("SecurityFatalError") || !diagnostics.includes("Retry the same command")) throw error;
+      console.log("Known Next.js advisory interrupted the build; retrying once unchanged. No dependency upgrade.");
+      await npm("build");
+    }
+  }
+  if (mode !== "integration" && !learnerPerformance) {
     // Commit unique protected content before building: detect build-time data
     // inlining too, rather than scanning markers first created after compilation.
     const probeDb = new pg.Client({ connectionString: status.DB_URL });
@@ -155,7 +182,7 @@ try {
     if (mode === "e2e" && selectors.length === 2 && ["question-storage-admin-transport", "question-storage-native-study-flow"].includes(selectors[0]) && selectors[1] === "--workers=1") {
       await npm("test:e2e", [...selectors, "--project=desktop-1280"]);
       await npm("test:e2e", [...selectors, "--project=phone-360", "--project=phone-390", "--project=tablet-768", "--project=reduced-motion-390"]);
-    } else await npm("test:e2e");
+    } else await npm("test:e2e", learnerPerformance ? [...selectors, "--config=playwright.performance.config.ts"] : selectors);
   }
 } catch (error) { console.error(error.message); process.exitCode = 1; }
 finally {

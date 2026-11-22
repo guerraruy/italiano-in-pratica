@@ -14,12 +14,15 @@ it.runIf(Boolean(process.env.SQS08E_PROJECT))("prepares certified native-only fi
   try {
     await identity(f.db);
     const data = basicQuiz();
-    const { questions, keys } = studyQuestions(["andare", "potere"], ["presente", "gerundio", "participio passato", "imperativo"]);
+    // The opt-in performance fixture needs an unrelated complete verb so a
+    // filtered 24 start is both feasible and narrower than a broad 24 start.
+    const verbs = process.env.SQS08F2_PROJECT ? ["andare", "potere", "credere"] : ["andare", "potere"];
+    const { questions, keys } = studyQuestions(verbs, ["presente", "gerundio", "participio passato", "imperativo"]);
     data.questions = questions.map(q => ({ id: q.question_id, type: "text-input", prompt: "Coniuga la forma sintetica richiesta.", metadata: metadataSchemaV1.parse(q.metadata),
       acceptedAnswers: keys.get(q.question_id)!, explanation: "Spiegazione sintetica riservata." }));
     // Several candidates for the same personal slots; selection must stay six.
     data.questions.push(...data.questions.slice(0, 6).map(q => ({ ...q, id: `${q.id}-alternativa` })));
-    data.filters = [{ key: "verb", label: "Verbo", values: ["andare", "potere"] },
+    data.filters = [{ key: "verb", label: "Verbo", values: verbs },
       { key: "tense", label: "Tempo verbale", values: ["presente", "gerundio", "participio passato", "imperativo"] }];
     const source = await fixture(f.db, data, "conjugation");
     // Retain all synthetic seed rows. Finalize its complete legacy draft through

@@ -1218,3 +1218,248 @@ gates. A direct SQL operator must separately establish session deadlines before
 its statements. No permissive fallback is added. No real target was inspected,
 connected to or changed; no native activation, real content/history/account
 mutation, plan/migration edit, commit, push, deploy, S-QS-08F2 or S-QS-09.
+
+## S-QS-08F2 — Final learner performance/resource acceptance (2026-11-21)
+
+**PASS for the remaining scoped disposable measurements.** This is not overall
+S-QS-08 completion, hosted acceptance or activation approval. No milestone status,
+SPEC, implementation plan, production code, migration, dependency or educational
+content changed. HEAD remains `a65a27b19bf56e765f8590460a76ddb8f9200a1a`.
+
+### Contract, prior evidence and measurement scope
+
+The governing sources are IMPLEMENTATION_PLAN.md, QS08-01–04/09/10 and its
+measurement protocol (lines 165–185), plus the interactive resource targets in
+`docs/question-storage-scalability.md` §7. Mandatory scoped limits remain:
+**warm DB p95 <1,000ms; unshaped API p95 <2,000ms; ordinary Next.js handler RSS
+increment ≤128 MiB**. Selected start/study targets remain ≤256 KiB, inventory
+pages ≤128 KiB and ordinary HTTP responses <4 MiB. The shaped condition is
+**1.6 Mbps / 150ms RTT**; the API latency gate does not apply to shaped journey
+totals. No new end-to-end usability time threshold is invented.
+
+Reused without another campaign: S-QS-08C history/Auth/authorization and original
+revision guarantees; S-QS-08D small twenty-revision correctness/retention evidence;
+S-QS-08E native learner/study correctness, payload/query locality, secrecy and
+360/390/768/desktop/reduced-motion evidence; S-QS-08F1 effective PostgREST SQL
+deadline, 80-second application per-RPC protection, rollback/checkpoint recovery,
+and its single 30.03ms overlapping anonymous catalog observation. These remain
+separate evidence; neither worker/VM RSS nor that one catalog observation is
+substituted for the new handler/concurrency measurements.
+
+The new evidence is [the sanitized raw measurement receipt](evidence/question-storage-08f2.json).
+It preserves every selected sample, first-request observations, min/max/p50/p95,
+actual Next.js PIDs/RSS, request waterfall, incomplete/cancelled requests and
+failed parent-run outcomes. It contains no credentials, answers or question IDs.
+Do not pool the repeated partial runs or count reruns as distinct passing cases.
+
+Five warmups precede **30 successful timed requests per serial operation**;
+nearest-rank p50/p95 use sorted indexes **14/28**. This reuses the documented
+minimum protocol on owner-authorized small fixtures, not the deferred 10k/50k
+datasets. SQL runs under actual `anon`/`service_role` roles and role claims;
+elapsed time includes the local PostgreSQL client round trip and serialization.
+HTTP uses the production Next.js server and real Supabase RPCs, including ordinary
+Auth/rate-limit/signing/grading work; no route-success mocks or timing subtraction.
+There is no exact per-query attribution from HTTP elapsed time.
+
+The SQL fixture has **30 native questions / two verbs / 24 selected slots**.
+The HTTP fixture adds one complete unrelated synthetic verb: **46 questions /
+three verbs / 40 slots**. Filtered numeric starts exclude that third verb and
+select exactly 24 questions; broad starts sample 24 from the larger eligible union.
+The protected administrative fixture contains two questions. All are synthetic.
+SQL and HTTP are different recorded small fixtures, not a same-dataset comparison.
+Warmups/first observations do not establish OS/storage-cold performance.
+
+### Warm latency results
+
+Every row has **n=30** per reported distribution. Values are milliseconds.
+All timed requests in these selected valid groups succeeded; **zero 429s or
+application/SQL timeouts**. The earlier invalid fixture request is recorded below.
+
+| Operation | DB p50 / p95 | Next.js HTTP p50 / p95 |
+|---|---:|---:|
+| Catalog discovery | 1.45 / 1.90 | 20.52 / 26.56 |
+| Published group selection | 1.27 / 1.65 | 31.50 / 40.24 |
+| Verb prefix inventory | 1.57 / 2.14 | 11.56 / 12.73 |
+| Selected-verb tense availability | 1.78 / 2.23 | 15.49 / 17.29 |
+| Six-person preparation | 5.46 / 6.25 | 15.83 / 24.19 |
+| Six-question start | 5.99 / 6.47 | 42.79 / 46.70 |
+| Broad 24-question start | 4.32 / 4.99 | 39.98 / 47.49 |
+| Filtered 24-question start | Not separately isolated | 47.61 / 56.25 |
+| Selected one-verb study | 4.11 / 5.47 | 24.06 / 25.78 |
+| Grading-key retrieval / complete server grading | 1.64 / 2.29 | 26.72 / 29.01 |
+| Protected two-item admin page | Not separately isolated | 75.25 / 113.82 |
+
+Catalog/group HTTP figures measure their real dynamic HTML routes; inventory,
+preparation, start, study, grading and admin paging measure their actual APIs.
+DB grading is the protected key read; HTTP grading also verifies the envelope,
+scores six correct responses at 100%, and applies normal guest persistence rules.
+The filtered start/admin page HTTP maxima are **112.79/181.86ms**, respectively:
+those entire requests also conservatively bound their contained DB calls below
+1s; this is an upper bound, not invented isolated DB timing. The direct ordinary
+DB maximum is **6.53ms**. Raw min/max and all first observations are in the receipt.
+Thirty samples provide the specified empirical acceptance resolution, not a
+confidence bound on future hosted p95. Fixed small predicates do not certify
+first/middle/end locality at large bank sizes; existing locality evidence is reused.
+
+### Bounded administrative noninterference
+
+Ten **fixed independent guest sessions**, each making three rounds, performed
+catalog → prepare → six-question start → selected study → trusted grading.
+That is **150 Next.js learner requests**, **30 per endpoint**, paced with 500ms
+between each session's operations (no identity rotation to evade quotas).
+Existing quotas stayed enabled. Before and after every learner operation the
+observer verified the administrative transaction was still sleeping.
+The concurrent distributions reuse the preceding serial requests' server warmup;
+there are no additional five-request warmups per concurrent session or endpoint.
+New-session quota setup remains included in these elapsed times.
+
+One real service-role **PostgREST append of two questions**, on a separate owned
+draft, held its receipt transaction for 15 seconds using a disposable-only trigger.
+The production 60s SQL/5s lock budgets were unchanged. The writer then committed
+exactly two memberships. This tests an occupied writer connection/transaction and
+shared service contention, not CPU saturation or concurrent Next.js admin HTTP
+validation. No whole-workflow completion target is imposed.
+
+| Concurrent learner endpoint | p50 / p95 / max ms |
+|---|---:|
+| Catalog | 41.33 / 128.19 / 131.43 |
+| Preparation | 26.81 / 63.66 / 78.43 |
+| Six-question start | 69.15 / 124.93 / 138.54 |
+| Study | 46.79 / 75.81 / 80.26 |
+| Grading | 45.56 / 53.69 / 55.17 |
+
+All returned correct counts/selections/scores and the required public DTO
+protections. No failed learner request, timeout or 429 occurred. Combined with
+08F1's deadline/rollback/recovery evidence, this supports the scoped bounded
+noninterference requirement. It does not certify a saturated pool, same-group
+correction contention, an HTTP admin writer, a large import or hosted concurrency.
+The historical 64k 60-second load campaign remains deferred, not passed.
+
+### Actual Next.js memory
+
+The test-only configuration starts Node's inspector on **127.0.0.1:19229**.
+It reads `process.memoryUsage().rss` and `process.resourceUsage().maxRSS` from
+the actual Next.js server, converting the OS high-water reading from KiB to bytes.
+No production instrumentation, heap profiler, forced GC or dependency is added.
+OS high-water RSS catches transient peaks between observations; Vitest workers,
+browser memory and Docker-VM availability are not used as handler evidence.
+
+| Actual Next.js window | Baseline current RSS | OS peak RSS | Conservative increment |
+|---|---:|---:|---:|
+| Serial learner operations through grading, PID 61733 | 127.02 MiB | 206.14 MiB | **79.12 MiB** |
+| Admin paging + shaped learner/admin flows, PID 62934 | 126.85 MiB | 170.41 MiB | **43.56 MiB** |
+
+The whole-window peak minus its initial current RSS is a conservative upper
+bound on an individual handler's growth in that window. Both are ≤128 MiB.
+The first window has recorded observations through grading; its later overlap/
+browser peak was not saved and is not invented. The second window supplies the
+missing actual browser/admin-handler observation. Baselines follow Next.js
+readiness, not process boot. No long-duration leak or hosted memory guarantee.
+
+### Shaped 390px acceptance
+
+One Chromium 390px pass, browser cache disabled, uses CDP download/upload
+**200,000 bytes/s** and latency **150ms**. Existing viewport/accessibility evidence
+is reused; this is neither another mobile matrix nor physical-device certification.
+
+| Required usable control/result | Observed elapsed |
+|---|---:|
+| Initial catalog link | 1,225ms |
+| Group preparation/start control | 1,334ms |
+| Six-question start → editable answer | 197ms |
+| Final correction → 6/6 result | 229ms |
+| Study navigation/selection → six editable slots | 1,932ms |
+| Protected admin navigation → loaded editable page | 1,604ms |
+
+These are one observation per flow, not percentiles or API-SLA samples. Study
+time includes scripted selection actions. Both learner and admin journeys have
+no horizontal overflow at the checked final screens. Guest practice really
+starts/submits; study and guest flows leave attempt/answer counts unchanged.
+
+The receipt records **116 requests**, **722,765 completed wire bytes**, start
+**2,744 bytes**, correction **1,454 bytes**, selected study **717 bytes**, protected
+two-item page **1,764 bytes** and individual inventory transfers **422–453 bytes**.
+These CDP encoded transfer sizes include transport overhead and compression;
+they are distinct from the uncompressed response-bound assertions. Seven requests
+lack a captured completion event at the usable-control snapshot: six background
+GETs and the login POST, which returned 200. The latter is not classified as a
+prefetch or proof of a stalled login; the subsequent authenticated admin page and
+enabled editing control establish successful login, while its transfer-completion
+timing remains unavailable. All eight
+cancellations and a **400 during intentional filter clearing** are retained;
+the latter is consistent with required empty-filter refusal, followed by a valid
+200 preparation and successful six-question attempt. Do not report an all-2xx
+waterfall. No final learner action failed. Speculative prefetch streams are
+observed without waiting indefinitely for their bodies.
+
+### Commands, interruptions and final validation
+
+Initial focused command:
+
+```sh
+node scripts/test-local.mjs e2e question-storage-learner-performance --workers=1 --project=phone-390
+```
+
+The initial sandbox launch failed on CLI telemetry permissions before testing.
+The escalated unchanged run passed native setup **1/1** and the SQL measurement
+case **1/1**, then hit the already-known Next.js advisory build interruption.
+The advisory remains unfixed, as instructed. A later isolated production build
+passed. No dependency upgrade is authorized or performed.
+
+HTTP-only retries used the same command prefixed with `SQS08F2_HTTP_ONLY=1`;
+later retries also used `SQS08F2_REUSE_BUILD=1`. Reuse requires unchanged tracked
+production source and an exact compiled disposable public URL/key match. The
+final two invocations additionally used `SQS08F2_SHAPED_ONLY=1`, retaining the
+passing serial/overlap evidence instead of repeating those requests. The last
+invocation passes **1/1 Playwright case**, **13.7s test / 16.4s Playwright**, exit 0.
+Its native fixture setup also passes **1/1**. This is a composed evidence pass;
+no all-green combined default invocation is claimed.
+
+Every failed parent is listed in the receipt: two known advisory interruptions;
+one Playwright CommonJS/import.meta helper incompatibility; one incorrect raw-HTML
+button assertion; one infeasible filtered fixture request (400 during warmup);
+one numbered-heading locator mismatch; and one 180s collector timeout waiting
+for speculative response streams. Corrections affect only the harness/fixtures,
+not thresholds, production code or response protections. The filtered fixture
+correction adds a complete synthetic third verb. The final collector uses CDP
+completion events. These failures are not silently removed or pooled into the
+passing percentile samples. Disposable startup was repeated after cleanup on
+failure; only the passing evidence that remained applicable was reused.
+
+Final focused checks:
+
+- `./node_modules/.bin/tsc --noEmit --pretty false --project /private/tmp/iip-sqs08f2-tsconfig.json`
+  passes. The temporary configuration extends the repository configuration and
+  includes only the five affected TypeScript roots plus their imported graph.
+- `./node_modules/.bin/eslint scripts/test-local.mjs playwright.performance.config.ts tests/fixtures/learner-performance.ts tests/integration/question-storage-learner-performance.test.ts tests/integration/question-storage-native-study-flow.test.ts tests/e2e/question-storage-learner-performance.spec.ts --max-warnings=0`
+  passes. `node --check scripts/test-local.mjs` and `git diff --check` pass.
+- Ordinary integration discovery with synthetic endpoint/key placeholders and
+  empty `SQS08F2_PROJECT` passes with **one intentional skip**, no fixture setup or
+  connection. Exact command: `TEST_SUPABASE_URL=http://127.0.0.1:55421 TEST_DATABASE_URL=postgresql://postgres:synthetic@127.0.0.1:55422/postgres TEST_SUPABASE_PUBLISHABLE_KEY=synthetic TEST_SUPABASE_SERVICE_ROLE_KEY=synthetic SQS08F2_PROJECT= ./node_modules/.bin/vitest run --project integration tests/integration/question-storage-learner-performance.test.ts`.
+- No full suite, migration regression campaign, secrecy scan, additional mobile
+  matrix or large benchmark was run. Normal migration replay is only disposable
+  setup. Earlier full-repository `tsc --noEmit --incremental false --pretty false`
+  also passed; the final check is scoped.
+
+### Isolation, deferred work and remaining prerequisites
+
+Every started stack was freshly owned and verified on **55421/55422 IPv4
+loopback**, with project/seed/owner checks before native setup; the HTTP fixture
+also checks exact project binding before connecting. Ordinary discovery cannot
+activate persistent fixtures. Each runner removed only its owned containers and
+data volumes. Final exact-label/volume checks cover all nine project IDs in the
+receipt, including the sandbox-only attempt, and find zero remaining resources.
+
+Everyday LOCAL, staging, production and unknown targets were never connected to
+or modified. No existing real attempt/result was deleted. No real content import,
+native activation, security upgrade, paid API, commit, push, deploy or S-QS-09.
+
+**No mandatory F2-scoped disposable learner latency, handler-memory,
+bounded-writer noninterference or shaped-network measurement gap remains.**
+Large 10k/50k/64k/100k and bulk twenty-revision benchmarks remain **Deferred /
+not passed**, not activation blockers under the owner decision. Broader mandatory
+environment-specific S-QS-08/activation prerequisites still remain: actual target
+region/latency, effective outer SQL/pool-wait deadlines, hosting duration, resource
+headroom/cost, compatible deployment/RPC/schema-cache and recovery/activation
+review. No real-target operational prerequisite is marked satisfied. Milestone
+status is deliberately unchanged. Stop after this report; do not start S-QS-09.
