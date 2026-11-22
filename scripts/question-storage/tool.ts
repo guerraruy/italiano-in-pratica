@@ -74,7 +74,9 @@ export async function captureLegacy(db:Client) {
       (select jsonb_agg(jsonb_build_array(c.oid,c.relowner,c.relacl::text,c.relrowsecurity,c.relforcerowsecurity) order by c.oid)
         from pg_class c where c.relnamespace in ('public'::regnamespace,'private'::regnamespace,'auth'::regnamespace)),
       'policies',(select jsonb_agg(to_jsonb(p) order by schemaname,tablename,policyname) from pg_policies p where schemaname in ('public','private','auth')),
-      'functions',(select jsonb_agg(jsonb_build_array(p.oid,pg_get_functiondef(p.oid),p.proacl::text,p.proowner) order by p.oid) from pg_proc p where p.pronamespace in ('public'::regnamespace,'private'::regnamespace,'auth'::regnamespace)),
+      'functions',(select jsonb_agg(jsonb_build_array(p.oid,case when p.prokind<>'a' then pg_get_functiondef(p.oid) end,to_jsonb(p)) order by p.oid) from pg_proc p where p.pronamespace in ('public'::regnamespace,'private'::regnamespace,'auth'::regnamespace)),
+      'aggregates',(select jsonb_agg(to_jsonb(a) order by a.aggfnoid::oid) from pg_aggregate a join pg_proc p on p.oid=a.aggfnoid where p.pronamespace in ('public'::regnamespace,'private'::regnamespace,'auth'::regnamespace)),
+      'triggers',(select jsonb_agg(jsonb_build_array(t.oid,t.tgenabled,pg_get_triggerdef(t.oid)) order by t.oid) from pg_trigger t where not t.tgisinternal),
       'constraints',(select jsonb_agg(jsonb_build_array(c.oid,pg_get_constraintdef(c.oid),c.convalidated) order by c.oid) from pg_constraint c where c.connamespace in ('public'::regnamespace,'private'::regnamespace,'auth'::regnamespace))) snapshot`)).rows[0].snapshot;
     await db.query('commit');return {data,securityDigest:hash(security)};
   } catch(error) {await db.query('rollback');throw error;}
