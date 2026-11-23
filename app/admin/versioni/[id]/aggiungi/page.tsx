@@ -1,4 +1,4 @@
-import { AdminCoverageExport } from "@/components/admin-coverage-export";
+import { AdminGroupCoverageExport } from "@/components/admin-group-coverage-export";
 import { redirect } from "next/navigation";
 import { AdminIncremental } from "@/components/admin-incremental";
 import { getEditionLifecycle } from "@/lib/admin/edition-lifecycle";
@@ -23,7 +23,7 @@ export default async function IncrementalPage({ params }: { params: Promise<{ id
     if (error instanceof AuthorizationError && error.status === 401) redirect("/accedi");
     return <p role="alert">{error instanceof AuthorizationError && error.status === 403 ? adminIt.denied : t.unavailable}</p>;
   }
-  if (scalable) return <AdminPagedQuestions key={`${scalable.revisionId}:${scalable.generation}:${scalable.status}`} initial={scalable} />;
+  if (scalable) return <section className="min-w-0 space-y-6"><AdminGroupCoverageExport id={id} /><AdminPagedQuestions key={`${scalable.revisionId}:${scalable.generation}:${scalable.status}`} initial={scalable} /></section>;
   if (!group) return <p role="alert">{t.unavailable}</p>;
-  return <section className="space-y-6"><h1 className="text-3xl font-bold">{t.action}</h1><AdminCoverageExport id={id} category={group.category} /><AdminIncremental id={id} /></section>;
+  return <section className="space-y-6"><h1 className="text-3xl font-bold">{t.action}</h1><AdminGroupCoverageExport id={id} /><AdminIncremental id={id} /></section>;
 }

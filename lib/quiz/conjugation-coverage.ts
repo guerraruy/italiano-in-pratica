@@ -2,7 +2,8 @@ import { conjugationParadigm, conjugationPolarities, supportsConjugation, conjug
 import { ALL_CONJUGATION_PERSONS, type QuestionMetadata } from "@/lib/quiz/metadata";
 
 type CoverageInput = {
-  questions: ReadonlyArray<{ metadata?: QuestionMetadata }>;
+  // A structural aggregate may carry a trusted slot count instead of duplicating metadata.
+  questions: ReadonlyArray<{ metadata?: QuestionMetadata; count?: number }>;
   filters: ReadonlyArray<{ key: string; values: readonly string[] }>;
 };
 export type ConjugationPerson = typeof ALL_CONJUGATION_PERSONS[number];
@@ -24,15 +25,15 @@ export function getConjugationCoverage(input: CoverageInput) {
   const totals = new Map<string, number>();
   const observedVerbs = new Set<string>(), observedTenses = new Set<string>();
   let questionCount = 0;
-  input.questions.forEach(({ metadata }, index) => {
+  input.questions.forEach(({ metadata, count = 1 }, index) => {
     if (!metadata?.verb || !metadata.tense) return;
     const { verb, tense, polarity } = metadata;
     const key = pairKey(verb, tense, polarity);
     groups.set(key, { verb, tense, ...(polarity ? { polarity } : {}), path: ["questions", index, "metadata", conjugationParadigm(tense).id === "impersonal-single-form" ? "tense" : "person"] });
-    observedVerbs.add(verb); observedTenses.add(tense); questionCount++;
-    totals.set(key, (totals.get(key) ?? 0) + 1);
+    observedVerbs.add(verb); observedTenses.add(tense); questionCount += count;
+    totals.set(key, (totals.get(key) ?? 0) + count);
     const slots = counts.get(key) ?? emptyPersonCounts(tense);
-    if (metadata.person) slots[metadata.person] = (slots[metadata.person] ?? 0) + 1;
+    if (metadata.person) slots[metadata.person] = (slots[metadata.person] ?? 0) + count;
     counts.set(key, slots);
   });
   const verbs = input.filters.find(f => f.key === "verb");

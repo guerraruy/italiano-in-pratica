@@ -48,3 +48,17 @@ it("announces network failures and locks repeated clicks while pending", async (
   await act(async () => reject(new Error("network")));
   expect(screen.getByRole("alert")).toHaveTextContent(t.unavailable); expect(create).not.toHaveBeenCalled(); expect(button).toBeEnabled();
 });
+
+it("shows distinct published/draft sources, defaults to published and requests the chosen source", async () => {
+  const fetcher = vi.fn().mockResolvedValue(new Response(body, { headers }));
+  vi.stubGlobal("fetch", fetcher);
+  vi.stubGlobal("URL", class extends URL { static createObjectURL = vi.fn(() => "blob:test"); static revokeObjectURL = vi.fn(); });
+  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+  render(<AdminCoverageExport id={id} category="conjugation" sources={["published", "draft"]} />);
+  const select = screen.getByRole("combobox", { name: t.source });
+  expect(select).toHaveValue("published");
+  expect(screen.getByRole("option", { name: t.published })).toBeInTheDocument();
+  fireEvent.change(select, { target: { value: "draft" } });
+  fireEvent.click(screen.getByRole("button", { name: t.export }));
+  await waitFor(() => expect(fetcher).toHaveBeenCalledWith(`/api/admin/editions/${id}/coverage?source=draft`, expect.any(Object)));
+});

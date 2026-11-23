@@ -6,9 +6,11 @@ import { exportConjugationCoverage, logCoverageFailure } from "@/lib/admin/cover
 import { coverageIt as t } from "@/lib/strings/coverage-it";
 import { adminIt } from "@/lib/strings/admin-it";
 
-export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const report = await exportConjugationCoverage((await params).id);
+    const source = new URL(request.url).searchParams.get("source");
+    if (source !== null && source !== "published" && source !== "draft") throw new ImportError(t.invalidSource, 422);
+    const report = await exportConjugationCoverage((await params).id, source ?? undefined);
     const status = report.sourceRevision.status === "draft" ? "bozza" : "pubblicata";
     return new NextResponse(JSON.stringify(report, null, 2) + "\n", { headers: { ...authHeaders,
       "Content-Type": "application/json; charset=utf-8", "X-Content-Type-Options": "nosniff",

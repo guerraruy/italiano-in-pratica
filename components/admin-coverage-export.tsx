@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { coverageIt as t } from "@/lib/strings/coverage-it";
 import { adminIt } from "@/lib/strings/admin-it";
 
-export function AdminCoverageExport({ id, category }: { id: string; category: string }) {
+export function AdminCoverageExport({ id, category, sources }: { id: string; category: string; sources?: Array<"published" | "draft"> }) {
+  const [source, setSource] = useState(sources?.[0]);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const lock = useRef(false);
@@ -15,7 +16,7 @@ export function AdminCoverageExport({ id, category }: { id: string; category: st
     lock.current = true; setPending(true); setError("");
     try {
       // Inspect HTTP errors before handing anything to the browser downloader.
-      const response = await fetch(`/api/admin/editions/${id}/coverage`, {
+      const response = await fetch(`/api/admin/editions/${id}/coverage${source ? `?source=${source}` : ""}`, {
         credentials: "same-origin", cache: "no-store", redirect: "error",
         headers: { Accept: "application/json" },
       });
@@ -29,7 +30,7 @@ export function AdminCoverageExport({ id, category }: { id: string; category: st
       const body = await response.text();
       const manifest = JSON.parse(body);
       if (manifest.format !== "italiano-in-pratica/conjugation-coverage" || manifest.formatVersion !== 1
-        || manifest.group?.id !== id || !manifest.sourceRevision?.id) throw new Error();
+        || manifest.group?.id !== id || !manifest.sourceRevision?.id || source && manifest.sourceRevision.status !== source) throw new Error();
       // Preserve the server's exact JSON bytes and attachment name.
       const url = URL.createObjectURL(new Blob([body], { type: "application/json; charset=utf-8" }));
       const link = document.createElement("a");
@@ -40,7 +41,12 @@ export function AdminCoverageExport({ id, category }: { id: string; category: st
     } catch { setError(t.unavailable); }
     finally { lock.current = false; setPending(false); }
   }
-  return <div className="space-y-3">
+  return <div className="min-w-0 space-y-3">
+    {source && <label className="block">{t.source}
+      <select className="mt-2 min-h-12 w-full rounded-lg border border-stone-500 p-3 text-base" value={source} disabled={pending} onChange={event => setSource(event.target.value as "published" | "draft")}>
+        {sources?.map(value => <option key={value} value={value}>{value === "published" ? t.published : t.draft}</option>)}
+      </select>
+    </label>}
     <button type="button" onClick={() => void download()} disabled={pending} className="action-secondary">{t.export}</button>
     {pending && <p role="status">{t.downloading}</p>}
     {error && <p ref={alert} role="alert" tabIndex={-1}>{error}</p>}
