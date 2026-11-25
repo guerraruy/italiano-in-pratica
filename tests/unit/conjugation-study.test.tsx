@@ -140,7 +140,7 @@ describe("multi-verb study selection", () => {
       expect(within(dialog).getByRole("button", { name: "Inizia lo studio" })).toBeDisabled();
       await user.click(await within(dialog).findByLabelText("andare", { exact: true }));
       const search = within(dialog).getByLabelText("Cerca un verbo");
-      await user.type(search, "POT"); await user.click(within(dialog).getByRole("button", { name: "Seleziona risultati filtrati" }));
+      await user.type(search, "POT"); await user.click(within(dialog).getByRole("button", { name: "Seleziona i risultati" }));
       await user.clear(search); expect(within(dialog).getByLabelText("andare", { exact: true })).toBeChecked();
       expect(within(dialog).getByLabelText("potere", { exact: true })).toBeChecked();
       expect(within(dialog).getByLabelText("applaudire", { exact: true })).not.toBeChecked();
@@ -153,7 +153,7 @@ describe("multi-verb study selection", () => {
       const first = screen.getAllByRole("textbox")[0]; await user.type(first, "vado");
       await user.click(screen.getByRole("button", { name: "Modifica selezione" }));
       await user.click(within(dialog).getByRole("button", { name: "Rimuovi potere" }));
-      expect(within(dialog).getByRole("button", { name: "Inizia lo studio" })).toBeDisabled();
+      expect(screen.queryByRole("dialog", { name: "Cambiare la selezione?" })).not.toBeInTheDocument();
       await user.click(within(dialog).getByRole("button", { name: "Annulla" }));
       expect(first).toHaveValue("vado"); expect(screen.getByRole("button", { name: "Modifica selezione" })).toHaveFocus();
       await user.click(screen.getByRole("button", { name: "Modifica selezione" }));
@@ -162,9 +162,15 @@ describe("multi-verb study selection", () => {
       await user.click(within(dialog).getByRole("button", { name: "Inizia lo studio" })); expect(first).toHaveValue("vado");
       await user.click(screen.getByRole("button", { name: "Modifica selezione" }));
       await user.click(within(dialog).getByRole("button", { name: "Rimuovi potere" }));
-      await user.click(within(dialog).getByRole("checkbox", { name: /Confermo di voler cambiare/ }));
       await waitFor(() => expect(within(dialog).getByRole("button", { name: "Inizia lo studio" })).toBeEnabled());
       await user.click(within(dialog).getByRole("button", { name: "Inizia lo studio" }));
+      const confirmation = screen.getByRole("dialog", { name: "Cambiare la selezione?" });
+      expect(within(confirmation).getByRole("button", { name: "Annulla" })).toHaveFocus();
+      await user.click(within(confirmation).getByRole("button", { name: "Annulla" }));
+      expect(first).toHaveValue("vado");
+      expect(within(dialog).getByRole("button", { name: "Inizia lo studio" })).toHaveFocus();
+      await user.click(within(dialog).getByRole("button", { name: "Inizia lo studio" }));
+      await user.click(within(confirmation).getByRole("button", { name: "Cambia selezione" }));
       expect(screen.getAllByRole("textbox")).toHaveLength(7); expect(screen.getAllByRole("textbox")[0]).toHaveValue("");
       expect(fetchMock.mock.calls.every(([url]) => url.startsWith("/api/studio/coniugazioni"))).toBe(true);
     } finally { vi.unstubAllGlobals(); }
@@ -176,16 +182,70 @@ describe("multi-verb study selection", () => {
       await user.click(await view.findByLabelText("andare", { exact: true }));
       await user.click(await view.findByLabelText("presente", { exact: true }));
       await user.type(view.getByLabelText("Cerca un verbo"), "appla");
-      await user.click(view.getByRole("button", { name: "Seleziona risultati filtrati" }));
-      await user.click(view.getByRole("button", { name: "Deseleziona risultati filtrati" }));
+      await user.click(view.getByRole("button", { name: "Seleziona i risultati" }));
+      await user.click(view.getByRole("button", { name: "Deseleziona i risultati" }));
       await user.clear(view.getByLabelText("Cerca un verbo"));
       expect(view.getByLabelText("andare", { exact: true })).toBeChecked(); expect(view.getByLabelText("presente", { exact: true })).toBeChecked();
       await user.click(view.getByRole("button", { name: "Solo selezionati" }));
+      const selectedOnly = view.getByRole("button", { name: "Solo selezionati" });
+      expect(selectedOnly).toHaveAttribute("aria-pressed", "true");
+      expect(selectedOnly).toHaveTextContent("✓");
+      expect(view.getAllByText("1 selezionato")).toHaveLength(2);
       expect(view.queryByLabelText("potere", { exact: true })).not.toBeInTheDocument();
+      await user.type(view.getByLabelText("Cerca un verbo"), "POT");
+      expect(view.getByText("Nessun verbo selezionato corrisponde alla ricerca.")).toBeInTheDocument();
+      expect(view.getAllByText("1 selezionato")).toHaveLength(2);
+      await user.click(selectedOnly);
+      expect(selectedOnly).toHaveAttribute("aria-pressed", "false");
+      expect(view.getByLabelText("potere", { exact: true })).not.toBeChecked();
+      await user.click(view.getByRole("button", { name: "Seleziona i risultati" }));
+      expect(view.getByText("2 selezionati")).toBeInTheDocument();
+      await user.click(within(view.getByRole("group", { name: "Verbi" })).getByRole("button", { name: /^Deseleziona tutti$/ }));
+      expect(view.getByText("0 selezionati")).toBeInTheDocument();
+      await user.type(view.getByLabelText("Cerca un verbo"), "nessuno");
+      expect(view.getByText("Nessun verbo trovato.")).toBeInTheDocument();
+      await user.clear(view.getByLabelText("Cerca un verbo"));
+      await user.click(view.getByLabelText("andare", { exact: true }));
       await user.click(view.getByRole("button", { name: "Rimuovi andare" }));
       await waitFor(() => expect(view.getByRole("button", { name: "Inizia lo studio" })).toBeDisabled());
     } finally { vi.unstubAllGlobals(); }
   });
+  it("applies clean changes directly, ignores selection order, tracks cleared inputs and protects blank results", async () => {
+    const user = userEvent.setup(); setup();
+    try {
+      const dialog = await screen.findByRole("dialog", { name: "Scegli verbi e tempi" }); const view = within(dialog);
+      await user.click(await view.findByLabelText("andare", { exact: true }));
+      await user.click(view.getByLabelText("applaudire", { exact: true }));
+      await user.click(await view.findByLabelText("presente", { exact: true }));
+      const apply = view.getByRole("button", { name: "Inizia lo studio" });
+      await waitFor(() => expect(apply).toBeEnabled()); await user.click(apply);
+      const edit = screen.getByRole("button", { name: "Modifica selezione" });
+      let first = screen.getAllByRole("textbox")[0]; await user.type(first, "vado");
+      await user.click(edit);
+      await user.click(view.getByLabelText("andare", { exact: true }));
+      await user.click(view.getByLabelText("andare", { exact: true }));
+      await waitFor(() => expect(apply).toBeEnabled()); await user.click(apply);
+      expect(first).toHaveValue("vado"); expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      await user.clear(first);
+      await user.click(edit); await user.click(view.getByRole("button", { name: "Rimuovi applaudire" }));
+      await waitFor(() => expect(apply).toBeEnabled()); await user.click(apply);
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(screen.getAllByRole("textbox")).toHaveLength(6);
+      await user.click(screen.getByRole("button", { name: "Verifica e mostra le risposte" }));
+      await user.click(edit); await waitFor(() => expect(apply).toBeEnabled()); await user.click(apply);
+      expect(screen.getByText("Totale: 6")).toBeInTheDocument();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      await user.click(edit); await user.click(view.getByLabelText("applaudire", { exact: true }));
+      await waitFor(() => expect(apply).toBeEnabled()); await user.click(apply);
+      const confirmation = screen.getByRole("dialog", { name: "Cambiare la selezione?" });
+      await user.click(within(confirmation).getByRole("button", { name: "Annulla" }));
+      expect(screen.getByText("Totale: 6")).toBeInTheDocument();
+      await user.click(apply); await user.click(within(confirmation).getByRole("button", { name: "Cambia selezione" }));
+      first = screen.getAllByRole("textbox")[0]; expect(first).toHaveValue("");
+      expect(screen.getAllByRole("textbox")).toHaveLength(12);
+    } finally { vi.unstubAllGlobals(); }
+  });
+
   it("loads paged inventories completely and warns without truncating large selections", async () => {
     const user = userEvent.setup();
     HTMLDialogElement.prototype.showModal = function () { this.setAttribute("open", ""); };
@@ -202,7 +262,7 @@ describe("multi-verb study selection", () => {
     try {
       render(<ConjugationStudy />); const dialog = await screen.findByRole("dialog"); const view = within(dialog);
       await view.findByLabelText("verbo-50", { exact: true });
-      await user.click(view.getByRole("button", { name: "Seleziona risultati filtrati" }));
+      await user.click(view.getByRole("button", { name: "Seleziona i risultati" }));
       await user.click(await view.findByLabelText("presente", { exact: true }));
       await view.findByText("51 verbi · 1 tempo · 306 forme");
       expect(view.getByText(/La selezione contiene 306 campi/)).toBeInTheDocument();
@@ -278,7 +338,7 @@ describe("study preview request concurrency", () => {
       await waitFor(() => expect(transport.pending).toHaveLength(2));
       await act(async () => transport.pending[1].finish());
       await dialog.findByText("1 verbo · 1 tempo · 6 forme");
-      await user.click(dialog.getByRole("button", { name: "Seleziona risultati filtrati" }));
+      await user.click(dialog.getByRole("button", { name: "Seleziona i risultati" }));
       await waitFor(() => expect(transport.active).toBe(4));
       const initial = transport.pending.slice(2);
       expect(initial).toHaveLength(4);
@@ -320,7 +380,7 @@ describe("study preview request concurrency", () => {
     try {
       const dialog = within(await screen.findByRole("dialog"));
       await dialog.findByLabelText("verbo-7", { exact: true });
-      await user.click(dialog.getByRole("button", { name: "Seleziona risultati filtrati" }));
+      await user.click(dialog.getByRole("button", { name: "Seleziona i risultati" }));
       await waitFor(() => expect(transport.active).toBe(4));
       const count = transport.pending.length;
       transport.unmount();

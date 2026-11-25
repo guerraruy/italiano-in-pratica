@@ -8,6 +8,7 @@ type Selection = { verbs: string[]; tenses: string[] };
 export type StudyGroup = { verb: string; tables: StudyTable[] };
 const ordered = (values: string[]) => [...new Set(values)].sort((a, b) => a.localeCompare(b, "it"));
 const selectionKey = (selection: Selection) => JSON.stringify([ordered(selection.verbs), ordered(selection.tenses)]);
+const selectedCount = (count: number) => `${count} ${count === 1 ? "selezionato" : "selezionati"}`;
 const countForms = (groups: StudyGroup[]) => groups.reduce((total, group) => total + group.tables.reduce((n, table) => n + table.slots.length, 0), 0);
 
 async function fetchStudy(verb: string, tenses: string[], signal: AbortSignal): Promise<StudyData> {
@@ -74,6 +75,7 @@ export const StudySession = memo(function StudySession({ groups, onDirty }: { gr
   const verify = useRef<HTMLButtonElement>(null);
   const retry = useRef<HTMLButtonElement>(null);
   const dirty = useRef(false);
+  const filledInputs = useRef(new Set<string>());
   const [answers, setAnswers] = useState<string[] | null>(null);
   const [generation, setGeneration] = useState(0);
   const slots = groups.flatMap(group => group.tables.flatMap(table => table.slots));
@@ -86,8 +88,15 @@ export const StudySession = memo(function StudySession({ groups, onDirty }: { gr
   let position = 0;
   return <form ref={form} data-study-area onSubmit={event => {
     event.preventDefault();
+    dirty.current = true; onDirty?.(true);
     setAnswers(Array.from(form.current?.querySelectorAll<HTMLInputElement>("[data-study-input]") ?? [], input => input.value));
-  }} onChange={() => { if (!dirty.current) { dirty.current = true; onDirty?.(true); } }}>
+  }} onChange={event => {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement)) return;
+    if (input.value.trim()) filledInputs.current.add(input.id); else filledInputs.current.delete(input.id);
+    const hasAnswers = filledInputs.current.size > 0;
+    if (dirty.current !== hasAnswers) { dirty.current = hasAnswers; onDirty?.(hasAnswers); }
+  }}>
     {groups.map(group => <section key={group.verb} aria-label={group.verb} className="min-w-0 border-t border-stone-300 py-4">
       <h2 className="text-xl font-bold text-primary-ink">{group.verb.toLocaleUpperCase("it-IT")}</h2>
       {group.tables.map(table => {
@@ -129,7 +138,7 @@ export const StudySession = memo(function StudySession({ groups, onDirty }: { gr
       <span>Totale: {slots.length}</span>
     </>}</div>
     {!answers ? <button ref={verify} type="submit" className="action-primary">{t.verify}</button> : <button ref={retry} type="button" className="action-secondary" onClick={event => {
-      event.preventDefault(); dirty.current = false; onDirty?.(false); setAnswers(null); setGeneration(value => value + 1);
+      event.preventDefault(); filledInputs.current.clear(); dirty.current = false; onDirty?.(false); setAnswers(null); setGeneration(value => value + 1);
     }}>{t.retry}</button>}
   </form>;
 });
@@ -137,6 +146,10 @@ export const StudySession = memo(function StudySession({ groups, onDirty }: { gr
 export function ConjugationStudy() {
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
+  const confirmation = useRef<HTMLDialogElement>(null);
+  const cancelConfirmation = useRef<HTMLButtonElement>(null);
+  const applyButton = useRef<HTMLButtonElement>(null);
+  const applying = useRef(false);
   const search = useRef<HTMLInputElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const [requestStudy] = useState(createStudyRequestQueue);
@@ -154,7 +167,11 @@ export function ConjugationStudy() {
   const [error, setError] = useState("");
   const [reload, setReload] = useState(0);
   const [dirty, setDirty] = useState(false);
-  const [discard, setDiscard] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+
+  useEffect(() => {
+    if (confirming) { confirmation.current?.showModal(); cancelConfirmation.current?.focus(); }
+  }, [confirming]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -229,7 +246,16 @@ export function ConjugationStudy() {
   const tenses = ordered([...Object.values(preview?.tenses ?? {}).flat(), ...draft.tenses]);
   const changed = !active || selectionKey(active.selection) !== selectionKey(draft);
   const warn = Boolean(active && dirty && changed);
-  const toggle = (key: keyof Selection, value: string) => { if (key === "verbs" && selectedOnly && draft.verbs.includes(value)) search.current?.focus(); setDraft(current => ({ ...current, [key]: current[key].includes(value) ? current[key].filter(item => item !== value) : [...current[key], value] })); setDiscard(false); };
+  const toggle = (key: keyof Selection, value: string) => { if (key === "verbs" && selectedOnly && draft.verbs.includes(value)) search.current?.focus(); setDraft(current => ({ ...current, [key]: current[key].includes(value) ? current[key].filter(item => item !== value) : [...current[key], value] })); };
+  function applySelection() {
+    if (applying.current || !ready || !total) return;
+    applying.current = true;
+    if (changed) { setActive({ selection: { verbs: ordered(draft.verbs), tenses: ordered(draft.tenses) }, groups: groups.filter(group => group.tables.length) }); setDirty(false); }
+    confirmation.current?.close(); setConfirming(false); close();
+  }
+  function dismissConfirmation() {
+    confirmation.current?.close(); setConfirming(false); applyButton.current?.focus();
+  }
   return <div className="min-w-0 space-y-4">
     <div><h1 className="text-3xl font-bold text-primary-ink">{t.title}</h1><p className="mt-2">{t.intro}</p><p className="mt-2 text-sm text-stone-700">{t.scope}</p></div>
     {active && <div className="min-w-0 rounded-lg border border-stone-200 p-3">
@@ -237,7 +263,7 @@ export function ConjugationStudy() {
       <p className="mt-1 break-words text-sm">{ordered(active.selection.verbs).join(", ")} · {ordered(active.selection.tenses).join(", ")}</p>
     </div>}
     <button ref={trigger} type="button" className="action-secondary" aria-haspopup="dialog" aria-expanded={open} onClick={() => {
-      setDraft(active?.selection ?? draft); setQuery(""); setSelectedOnly(false); setDiscard(false); setOpen(true);
+      setDraft(active?.selection ?? draft); setQuery(""); setSelectedOnly(false); applying.current = false; setOpen(true);
     }}>{active ? "Modifica selezione" : "Scegli verbi e tempi"}</button>
     <dialog ref={dialog} aria-labelledby={`${id}-title`} aria-describedby={`${id}-help`}
       className="fixed inset-x-0 top-[var(--study-top,0px)] m-auto my-2 h-[calc(var(--study-height,100dvh)-1rem)] max-h-[calc(var(--study-height,100dvh)-1rem)] w-[calc(100%-1rem)] max-w-3xl overflow-hidden rounded-xl border border-stone-300 bg-white text-stone-900 shadow-xl backdrop:bg-black/60 sm:my-auto sm:h-fit sm:max-h-[min(50rem,calc(var(--study-height,100dvh)-2rem))]"
@@ -251,25 +277,29 @@ export function ConjugationStudy() {
       }}>
       <div className="flex h-full max-h-[inherit] min-h-0 flex-col">
         <div className="flex items-center justify-between gap-2 border-b border-stone-200 p-4"><h2 id={`${id}-title`} className="text-xl font-semibold text-primary-ink">Scegli verbi e tempi</h2><button type="button" className="action-secondary px-3" aria-label="Chiudi selezione" onClick={close}>×</button></div>
-        <div className="min-h-0 space-y-4 overflow-y-auto overscroll-contain p-4">
+        <div className="min-h-0 space-y-6 overflow-y-auto overscroll-contain p-4">
           <p id={`${id}-help`} className="text-sm">Seleziona i verbi e i tempi. Sono incluse solo le combinazioni disponibili negli esercizi pubblicati.</p>
-          <fieldset className="min-w-0"><legend className="font-semibold">Verbi · {draft.verbs.length} selezionati</legend>
-            <label htmlFor={`${id}-search`} className="mt-2 block">{t.search}</label><input ref={search} id={`${id}-search`} type="search" value={query} onChange={event => setQuery(event.target.value)} className="mt-1 min-h-11 w-full rounded-lg border border-stone-500 px-3 text-base" />
-            <div className="my-2 flex flex-wrap gap-2">
-              <button type="button" className="action-secondary px-3" onClick={() => { setDraft(current => ({ ...current, verbs: ordered([...current.verbs, ...matches]) })); setDiscard(false); }}>Seleziona risultati filtrati</button>
-              <button type="button" className="action-secondary px-3" onClick={() => { setDraft(current => ({ ...current, verbs: current.verbs.filter(verb => !matches.includes(verb)) })); setDiscard(false); }}>Deseleziona risultati filtrati</button>
-              <button type="button" className="action-secondary px-3" onClick={() => { setDraft(current => ({ ...current, verbs: [] })); setDiscard(false); }}>Deseleziona tutti</button>
-              <button type="button" className="action-secondary px-3" aria-pressed={selectedOnly} onClick={() => setSelectedOnly(value => !value)}>Solo selezionati</button>
+          <fieldset aria-label="Verbi" className="min-w-0"><legend className="mb-3 w-full"><span className="flex items-baseline justify-between gap-3"><span className="font-semibold">Verbi</span><span aria-live="polite" className="shrink-0 text-sm text-stone-600">{selectedCount(draft.verbs.length)}</span></span></legend>
+            <label htmlFor={`${id}-search`} className="block">{t.search}</label><input ref={search} id={`${id}-search`} type="search" value={query} onChange={event => setQuery(event.target.value)} className="mt-1 min-h-11 w-full rounded-lg border border-stone-500 px-3 text-base" />
+            <div className="my-4 space-y-3">
+              <div role="group" aria-label="Azioni sui risultati" className="grid grid-cols-2 gap-2">
+                <button type="button" className="action-secondary px-2 text-sm" onClick={() => setDraft(current => ({ ...current, verbs: ordered([...current.verbs, ...matches]) }))}>Seleziona i risultati</button>
+                <button type="button" className="action-secondary px-2 text-sm" onClick={() => setDraft(current => ({ ...current, verbs: current.verbs.filter(verb => !matches.includes(verb)) }))}>Deseleziona i risultati</button>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-stone-200 pt-3">
+                <button type="button" className="action-secondary px-2 text-sm" onClick={() => setDraft(current => ({ ...current, verbs: [] }))}>Deseleziona tutti</button>
+                <button type="button" className={`action-secondary px-2 text-sm ${selectedOnly ? "border-primary-ink bg-primary-soft font-semibold ring-2 ring-primary-ink" : ""}`} aria-pressed={selectedOnly} onClick={() => setSelectedOnly(value => !value)}><span aria-hidden="true">{selectedOnly ? "✓ " : ""}</span>Solo selezionati</button>
+              </div>
             </div>
             <div className="max-h-52 overflow-y-auto rounded-lg border border-stone-300 p-2" role="group" aria-label="Verbi disponibili">
-              {matches.map(verb => <label key={verb} className="flex min-h-11 cursor-pointer items-center gap-3 rounded px-2 hover:bg-primary-soft"><input type="checkbox" className="h-5 w-5 shrink-0" checked={draft.verbs.includes(verb)} onChange={() => toggle("verbs", verb)} /><span className="min-w-0 break-words">{verb}</span></label>)}
-              {!matches.length && <p>{t.noVerbs}</p>}
+              {matches.map(verb => <label key={verb} className="flex min-h-11 cursor-pointer items-center gap-3 rounded px-2 py-2 hover:bg-primary-soft focus-within:bg-primary-soft"><input type="checkbox" className="h-5 w-5 shrink-0" checked={draft.verbs.includes(verb)} onChange={() => toggle("verbs", verb)} /><span className="min-w-0 break-words">{verb}</span></label>)}
+              {!matches.length && <p role="status" className="p-2 text-sm text-stone-700">{selectedOnly ? "Nessun verbo selezionato corrisponde alla ricerca." : t.noVerbs}</p>}
             </div>
             <div className="mt-2 flex max-h-28 flex-wrap gap-2 overflow-y-auto p-1" aria-label="Verbi selezionati">{ordered(draft.verbs).map(verb => <button key={verb} type="button" className="action-secondary px-3 py-2 text-sm" aria-label={`Rimuovi ${verb}`} onClick={() => { toggle("verbs", verb); search.current?.focus(); }}>{verb} ×</button>)}</div>
           </fieldset>
-          <fieldset className="min-w-0"><legend className="font-semibold">{t.tenses} · {draft.tenses.length} selezionati</legend>
-            <div className="my-2 flex flex-wrap gap-2"><button type="button" className="action-secondary" onClick={() => { setDraft(current => ({ ...current, tenses })); setDiscard(false); }}>Seleziona tutti</button><button type="button" className="action-secondary" onClick={() => { setDraft(current => ({ ...current, tenses: [] })); setDiscard(false); }}>Deseleziona tutti</button></div>
-            <div className="max-h-52 overflow-y-auto rounded-lg border border-stone-300 p-2">{tenses.map(tense => <label key={tense} className="flex min-h-11 cursor-pointer items-center gap-3 rounded px-2 hover:bg-primary-soft"><input type="checkbox" className="h-5 w-5 shrink-0" checked={draft.tenses.includes(tense)} onChange={() => toggle("tenses", tense)} />{tense}</label>)}</div>
+          <fieldset aria-label={t.tenses} className="min-w-0 border-t border-stone-200 pt-4"><legend className="w-full"><span className="flex items-baseline justify-between gap-3"><span className="font-semibold">{t.tenses}</span><span aria-live="polite" className="shrink-0 text-sm text-stone-600">{selectedCount(draft.tenses.length)}</span></span></legend>
+            <div className="mb-4 grid grid-cols-2 gap-2"><button type="button" className="action-secondary px-2 text-sm" onClick={() => { setDraft(current => ({ ...current, tenses })); }}>Seleziona tutti</button><button type="button" className="action-secondary px-2 text-sm" onClick={() => { setDraft(current => ({ ...current, tenses: [] })); }}>Deseleziona tutti</button></div>
+            <div className="max-h-52 overflow-y-auto rounded-lg border border-stone-300 p-2">{tenses.map(tense => <label key={tense} className="flex min-h-11 cursor-pointer items-center gap-3 rounded px-2 py-2 hover:bg-primary-soft focus-within:bg-primary-soft"><input type="checkbox" className="h-5 w-5 shrink-0" checked={draft.tenses.includes(tense)} onChange={() => toggle("tenses", tense)} />{tense}</label>)}</div>
           </fieldset>
           {ready && draft.verbs.map(verb => {
             const missing = draft.tenses.filter(tense => !preview.tenses[verb]?.includes(tense));
@@ -277,16 +307,29 @@ export function ConjugationStudy() {
           })}
           {loading && <p role="status">{t.loading}</p>}
           {error && <div role="alert"><p>{error}</p><button type="button" className="action-secondary" onClick={() => setReload(value => value + 1)}>{t.retry}</button></div>}
-          {!draft.verbs.length || !draft.tenses.length ? <p role="status">Seleziona almeno un verbo e un tempo.</p> : ready && !total && <p role="status">Nessuna combinazione disponibile. Modifica la selezione.</p>}
+          {draft.verbs.length > 0 && draft.tenses.length > 0 && ready && !total && <p role="status">Nessuna combinazione disponibile. Modifica la selezione.</p>}
           {ready && <p role="status" className="font-semibold">{t.summary(draft.verbs.length, draft.tenses.length, total)}</p>}
           {total >= 300 && <p className="rounded border border-amber-500 p-3">La selezione contiene {total} campi: lo studio potrebbe richiedere molto tempo. Tutte le forme saranno incluse.</p>}
-          {warn && <label className="flex min-h-11 items-start gap-3 rounded border border-amber-500 p-3"><input type="checkbox" className="mt-1 h-5 w-5 shrink-0" checked={discard} onChange={event => setDiscard(event.target.checked)} />Confermo di voler cambiare selezione: le risposte inserite e i risultati saranno cancellati.</label>}
         </div>
-        <div className="flex shrink-0 flex-wrap gap-2 border-t border-stone-200 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"><button type="button" className="action-secondary grow" onClick={close}>Annulla</button><button type="button" className="action-primary grow" disabled={!ready || !total || (warn && !discard)} onClick={() => {
-          if (changed) { setActive({ selection: { verbs: ordered(draft.verbs), tenses: ordered(draft.tenses) }, groups: groups.filter(group => group.tables.length) }); setDirty(false); }
-          close();
-        }}>Inizia lo studio</button></div>
+        <div className="shrink-0 border-t border-stone-300 bg-stone-50 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          {(!draft.verbs.length || !draft.tenses.length) && <p role="status" id={`${id}-incomplete`} className="mb-3 text-sm text-stone-700">Seleziona almeno un verbo e un tempo.</p>}
+          <div className="flex gap-3"><button type="button" className="action-secondary grow" onClick={close}>Annulla</button><button ref={applyButton} type="button" className="action-primary grow" disabled={!ready || !total} aria-describedby={!draft.verbs.length || !draft.tenses.length ? `${id}-incomplete` : undefined} onClick={() => {
+            if (warn) setConfirming(true); else applySelection();
+          }}>Inizia lo studio</button></div>
+        </div>
       </div>
+    </dialog>
+    <dialog ref={confirmation} aria-labelledby={`${id}-confirm-title`} aria-describedby={`${id}-confirm-help`}
+      className="fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-stone-300 bg-white p-5 text-stone-900 shadow-xl backdrop:bg-black/60"
+      onCancel={event => { event.preventDefault(); dismissConfirmation(); }} onKeyDown={event => {
+        if (event.key !== "Tab") return;
+        const buttons = confirmation.current?.querySelectorAll("button");
+        if (event.shiftKey && document.activeElement === buttons?.[0]) { event.preventDefault(); buttons?.[1]?.focus(); }
+        else if (!event.shiftKey && document.activeElement === buttons?.[1]) { event.preventDefault(); buttons?.[0]?.focus(); }
+      }}>
+      <h2 id={`${id}-confirm-title`} className="text-xl font-semibold text-primary-ink">Cambiare la selezione?</h2>
+      <p id={`${id}-confirm-help`} className="mt-3">Modificando i verbi o i tempi, perderai le risposte e i risultati della sessione corrente.</p>
+      <div className="mt-5 flex flex-wrap gap-3"><button ref={cancelConfirmation} type="button" className="action-secondary grow" onClick={dismissConfirmation}>Annulla</button><button type="button" className="action-primary grow" onClick={applySelection}>Cambia selezione</button></div>
     </dialog>
     {active && <StudySession key={selectionKey(active.selection)} groups={active.groups} onDirty={setDirty} />}
   </div>;
