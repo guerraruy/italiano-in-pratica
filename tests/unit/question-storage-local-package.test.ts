@@ -3,10 +3,24 @@ import { createHash } from "node:crypto";
 import { cpSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { afterEach, expect, it } from "vitest";
+import { afterAll, afterEach, expect, it } from "vitest";
 import { inspectLedger, inspectPackage, phaseChecks, preparePackage, reviewPhase, type LocalPhase } from "../../scripts/question-storage/local-package";
 
-const root = process.cwd();
+// This is the historical 39-migration offline checker, not the current release
+// package. Build an explicitly synthetic fixture so later migrations/dependency
+// locks cannot turn test collection into a false operational approval.
+const sourceRoot = process.cwd();
+const root = mkdtempSync(join(tmpdir(), "iip-09d-historical-unit-"));
+const inventory = JSON.parse(readFileSync(join(sourceRoot, "scripts/question-storage/local-package-lock.json"), "utf8")) as {
+  files: Array<{ path: string; sha256: string }>;
+};
+for (const file of inventory.files) {
+  mkdirSync(dirname(join(root, file.path)), { recursive: true });
+  cpSync(join(sourceRoot, file.path), join(root, file.path));
+  file.sha256 = createHash("sha256").update(readFileSync(join(root, file.path))).digest("hex");
+}
+writeFileSync(join(root, "scripts/question-storage/local-package-lock.json"), JSON.stringify(inventory));
+afterAll(() => rmSync(root, { recursive: true, force: true }));
 const checked = inspectPackage(root);
 const h = (v: unknown) => createHash("sha256").update(JSON.stringify(v)).digest("hex");
 const hash = "a".repeat(64);
@@ -37,7 +51,8 @@ const scratch: string[] = [];
 function temporary() { const path = mkdtempSync(join(tmpdir(), "iip-09d-unit-")); scratch.push(path); return path; }
 afterEach(() => { for (const path of scratch.splice(0)) rmSync(path, { recursive: true, force: true }); });
 
-it("pins the exact 39 migrations, helpers, CLI/config and authoring artifact", () => {
+it("pins the synthetic historical 39-migration fixture and refuses the current release tree", () => {
+  expect(() => inspectPackage(sourceRoot)).toThrow("Unreviewed migration inventory");
   expect(checked.inventory.cli).toBe("2.122.0");
   expect(checked.migrations).toHaveLength(39);
   expect(checked.migrations[31]).toMatch(/^20261115040000_/);

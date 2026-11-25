@@ -1,0 +1,64 @@
+name: Release checks (manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      isolated:
+        description: Run disposable database and focused browser gates
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-checks-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run test:unit
+      - run: npm run build
+      - run: npm run test:security:assets
+      - run: npm audit --audit-level=moderate
+      - run: git diff --check
+
+  isolated:
+    if: ${{ inputs.isolated }}
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx --no-install playwright install --with-deps chromium
+      - name: Create isolated IPv4 loopback bridge on this ephemeral runner
+        run: docker network create --driver bridge --opt com.docker.network.bridge.host_binding_ipv4=127.0.0.1 italiano-in-pratica-local
+      - name: Authorization and data-integrity fixtures
+        run: node scripts/test-local.mjs integration tests/integration/rls-foundation.test.ts tests/integration/security.test.ts tests/integration/question-storage-history-security.test.ts tests/integration/question-storage-publication-security.test.ts
+      - name: Native administration and critical guest/account journeys
+        env:
+          SCALABLE_ADMIN_TRANSPORT_ENABLED: '1'
+        run: node scripts/test-local.mjs e2e '(^|/)(native-admin-compatibility|practice-guest-journey|registration|account-approval|history)\.spec\.ts$' --workers=1 --project=phone-360 --project=desktop-1280 --max-failures=1
+      # No hosted secrets, environments, deploy/migration hooks, or trace uploads.
+      # Native cutover evidence uses its separate reviewed phased invocation;
+      # this final-schema replay does not claim to rehearse a hosted transition.

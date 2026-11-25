@@ -10,6 +10,6 @@ export const scalableImportsIt = {
   progress: "Domande trasferite", saved: "Lotto salvato nella bozza.", edit: "Modifica domanda", remove: "Rimuovi domanda dalla bozza",
   retry: "Riprova la stessa operazione", details: "Esamina le nuove domande", back: "Torna alle domande",
   pending: "Operazione in corso…", cancel: "Chiudi modifica", leave: "Ci sono modifiche non salvate. Vuoi lasciarle?",
-  operation: "Identificatore dell’operazione", coverage: "Copertura della bozza", history: "Revisioni", declarations: "Filtri dichiarati",
+  operation: "Identificatore dell’operazione", coverage: "Copertura della revisione", history: "Revisioni", declarations: "Filtri dichiarati",
   export: "Scarica questa parte JSON", empty: "Nessuna domanda trovata.",
 } as const;

@@ -1,5 +1,6 @@
 "use client";
 import { PromptReview } from "@/components/prompt-review";
+import { JsonFileInput } from "@/components/json-file-input";
 import type { PromptProposal } from "@/lib/quiz/prompt-normalization";
 import { abuseIt } from "@/lib/strings/abuse-it";
 import { useRef, useState, type FormEvent } from "react";
@@ -88,7 +89,7 @@ export function AdminImport() {
     {source === "paste" ? <div className="space-y-2"><label htmlFor="import-json" className="block font-semibold">{t.json}</label>
       <textarea id="import-json" name="json" required rows={12} disabled={pending} className={control} spellCheck={false} /></div>
       : <div className="space-y-2"><label htmlFor="import-file" className="block font-semibold">{t.upload}</label>
-        <input id="import-file" name="file" type="file" accept=".json,application/json" required disabled={pending} className={`${control} overflow-hidden`} /></div>}
+        <JsonFileInput id="import-file" name="file" required disabled={pending} /></div>}
     {detected.length > 0 && <section aria-label="Categorie originali rilevate"><h2 className="font-semibold">Categorie originali rilevate</h2><ul>{detected.map(item => <li key={item.label}>{item.label}: {item.count} domande</li>)}</ul><p>Controlla che questi argomenti appartengano tutti alla categoria di destinazione prima di confermare la conversione.</p></section>}
     {preview && <section aria-label="Anteprima dell’importazione" className="space-y-4 rounded-xl border border-primary p-4">
       <h2 className="text-xl font-semibold">Controlla l’importazione</h2>

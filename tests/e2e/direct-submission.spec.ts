@@ -20,8 +20,13 @@ for (const size of [12, 24, 48, "all"] as const) test(`direct submission: missin
     expect(login.status()).toBe(200);
   }
   await page.goto(`/catalogo/${fixture.data.quiz.slug}/1`);
-  await expect(page.getByRole("button", { name: "Sottoargomenti", exact: true })).toContainText("22 sottoargomenti selezionati");
-  await page.getByRole("radio", { name: size === "all" ? t.independentSize.all : t.attemptSize.labels[size], exact: true }).check();
+  const subtopics = page.getByRole("group", { name: "Sottoargomenti", exact: true });
+  await expect(subtopics.getByRole("checkbox", { name: "Tutti", exact: true })).toBeChecked();
+  await subtopics.getByRole("checkbox", { name: "Tutti", exact: true }).uncheck();
+  await expect(subtopics.getByRole("checkbox")).toHaveCount(23);
+  for (const value of fixture.data.filters![0].values) await subtopics.getByRole("checkbox", { name: value, exact: true }).check();
+  await expect(subtopics.getByRole("status")).toHaveText("22 valori selezionati");
+  await page.getByRole("combobox", { name: "Numero di domande", exact: true }).selectOption(String(size));
   const pending = page.waitForResponse("**/api/attempts/start"); await page.getByRole("button", { name: t.start }).click();
   const started = await pending; expect(started.status()).toBe(201); const a: PublicAttempt = await started.json();
   expect(a.questions).toHaveLength(size === "all" ? 66 : size); expect(a.filters.subtopic).toHaveLength(22);
@@ -112,7 +117,7 @@ test("direct submission: an entirely unanswered test saves and reconstructs all 
   const learner=await fixture.identity("student");
   expect((await page.request.post("/api/auth/learner-login",{headers:{origin:"http://127.0.0.1:3100"},data:{email:learner.email,password:learner.password}})).status()).toBe(200);
   await page.goto(`/catalogo/${fixture.data.quiz.slug}/1`);
-  await page.getByRole("radio",{name:t.attemptSize.labels[12],exact:true}).check();
+  await page.getByRole("combobox",{name:"Numero di domande",exact:true}).selectOption("12");
   const pending=page.waitForResponse("**/api/attempts/start");await page.getByRole("button",{name:t.start}).click();
   const a:PublicAttempt=await(await pending).json();expect(a.questions).toHaveLength(12);
   for(let i=0;i<11;i++)await page.getByRole("button",{name:t.next,exact:true}).click();

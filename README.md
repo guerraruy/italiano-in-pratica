@@ -1,5 +1,15 @@
 # Italiano in Pratica
 
+## Production release
+
+Use [the current release runbook](docs/production-release.md) for 5.4-B/5.5-A–D,
+content approval, environment scopes, protected preview and migration/recovery gates.
+LOCAL activation is complete; older dormant/NO-GO headings below and in the 09
+documents record their original scope. They are not hosted execution instructions.
+Never use old reset/seed or LOCAL-only package commands against hosted targets.
+The manual-only [release workflow](.github/workflows/release-checks.yml) is prepared
+for owner review; no remote CI enablement, push or deployment has been performed.
+
 ## Teoria — lezioni Markdown nel repository
 
 La sezione pubblica **Teoria** è disponibile su `/teoria`, senza login. Copia i documenti esistenti in **`content/teoria/`** (percorso assoluto locale: `/Users/ruyguerra/__portfolio/italiano-in-pratica/content/teoria/`). La cartella vuota contiene soltanto `.gitkeep`: il catalogo mostra un messaggio amichevole e un collegamento agli esercizi. Nessuna lezione dimostrativa viene pubblicata.
@@ -83,7 +93,7 @@ Install the Playwright Chromium browser once with `npx playwright install chromi
 
 Vitest uses separate `unit` (jsdom with RTL cleanup) and `integration` (Node, sequential files) projects in `vitest.config.mts`. Neither loads the application's `.env.local`. Integration setup requires `TEST_SUPABASE_URL` to be a loopback HTTP URL and rejects hosted URLs. Database suites use separate test credentials and the disposable local schema/fixtures introduced in Task 1.4; do not reuse application or production credentials. Task 1.4 adds the local database and schema suite described below. Missing configuration/database now fails the suite; there is no empty-suite success flag.
 
-Run local validation in this order: `npm run lint`, `npm run typecheck`, `npm run test:unit -- shell`, `npm run build`, `npm run test:e2e -- shell`. No CI workflow is added because CI execution/provider setup has not been explicitly authorized. These same commands are ready for a later authorized workflow without hosted secrets.
+Run local validation in this order: `npm run lint`, `npm run typecheck`, `npm run test:unit -- shell`, `npm run build`, `npm run test:e2e -- shell`. Historical Task 1.2 added no workflow. The current manual-only release workflow is documented at the top of this README; remote enablement/execution remains separately owner-controlled and needs no hosted application secrets.
 
 Accessibility checks here cover shell semantics and programmatic live-region assertions, plus browser keyboard/focus, responsive and reduced-motion checks. They do not constitute a full screen-reader or WCAG audit. The catalog uses associated native select labels and the base stylesheet establishes 1rem form typography.
 

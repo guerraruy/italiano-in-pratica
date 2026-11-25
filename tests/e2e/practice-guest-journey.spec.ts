@@ -18,9 +18,12 @@ test("practice guest-journey: real corrections for both editions and formats, fr
   test.setTimeout(60000);
   for (const edition of [1, 2]) {
     await page.goto(`/catalogo/ripasso-sintetico/${edition}`);
-    await page.getByLabel("Verbo", { exact: true }).click(); await page.getByRole("checkbox", { name: "andare", exact: true }).check();
-    await page.getByRole("button", { name: /^Conferma selezione/ }).click();
-    await page.getByLabel("Tempo verbale", { exact: true }).click(); await page.getByRole("checkbox", { name: "presente", exact: true }).check();
+    const verbs = page.getByRole("group", { name: "Verbi", exact: true });
+    await verbs.getByRole("checkbox", { name: "Tutti", exact: true }).uncheck();
+    await verbs.getByRole("checkbox", { name: "andare", exact: true }).check();
+    const tenses = page.getByRole("group", { name: "Tempi verbali", exact: true });
+    await tenses.getByRole("checkbox", { name: "Tutti", exact: true }).uncheck();
+    await tenses.getByRole("checkbox", { name: "presente", exact: true }).check();
     const startResponse = page.waitForResponse("**/api/attempts/start");
     await page.getByRole("button", { name: "Inizia il test" }).click();
     const attempt: PublicAttempt = await (await startResponse).json();
@@ -83,8 +86,9 @@ test("practice guest-journey: real corrections for both editions and formats, fr
     await page.getByRole("button", { name: "Abbandona e torna ai gruppi" }).click();
     await expect(page).toHaveURL(/\/catalogo\/categorie\/conjugation$/);
     await page.goto(`/catalogo/pronomi/${edition}`);
-    await page.getByRole("button", { name: "Deseleziona tutti" }).click();
-    await page.getByRole("checkbox", { name: "Pronomi diretti atoni", exact: true }).check();
+    const pronouns = page.getByRole("group", { name: "Tipi di pronome", exact: true });
+    await pronouns.getByRole("checkbox", { name: "Tutti", exact: true }).uncheck();
+    await pronouns.getByRole("checkbox", { name: "Pronomi diretti atoni", exact: true }).check();
     const choicesStarted = page.waitForResponse("**/api/attempts/start");
     await page.getByRole("button", { name: "Inizia il test" }).click();
     const choiceAttempt: PublicAttempt = await (await choicesStarted).json();

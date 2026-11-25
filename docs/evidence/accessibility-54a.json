@@ -1,0 +1,820 @@
+{
+  "task": "5.4-A",
+  "date": "2026-11-25",
+  "repositoryCheckpoint": "f8dc6c7",
+  "scope": "Synthetic isolated localhost:3100 application; no everyday/hosted data. Automated computed-style probe plus separately recorded visual examination, not assistive-technology certification.",
+  "method": {
+    "widths": [
+      360,
+      390,
+      768,
+      1280
+    ],
+    "probeViewportHeight": 900,
+    "reducedMotionWidth": 390,
+    "colors": "Chromium computed CSS Lab/RGB colors converted with canvas to sRGB; WCAG relative luminance, 4.5:1 normal text / 3:1 large text and meaningful input boundaries. Stored values rounded only for reporting.",
+    "visibility": "Text candidates intersecting the viewport only; excludes hidden/screen-reader-only/disabled content. Input boundaries checked on rendered controls. No image/gradient/placeholder/all-interaction-state contrast certification.",
+    "targets": "Approximate project 44px primary-control goal; inline links/checkbox labelled hit areas require contextual review, not automatic WCAG failure.",
+    "screenshots": "Private temporary probe screenshots and ignored Playwright artifacts; not committed.",
+    "assistiveTechnology": "No VoiceOver/NVDA/JAWS or physical-device testing performed."
+  },
+  "before": [
+    {
+      "surface": "home",
+      "width": 360,
+      "horizontalOverflow": false,
+      "textContrastFindings": 0,
+      "unlabelledInputs": 0,
+      "undersizedNonInlineCandidates": 0,
+      "minimumSampledTextContrast": 7.31,
+      "inputBoundaryContrasts": []
+    },
+    {
+      "surface": "category",
+      "width": 360,
+      "horizontalOverflow": false,
+      "textContrastFindings": 0,
+      "unlabelledInputs": 0,
+      "undersizedNonInlineCandidates": 0,
+      "minimumSampledTextContrast": 7.31,
+      "inputBoundaryContrasts": []
+    },
+    {
+      "surface": "preparation",
+      "width": 360,
+      "horizontalOverflow": false,
+      "textContrastFindings": 0,
+      "unlabelledInputs": 0,
+      "undersizedNonInlineCandidates": 0,
+      "minimumSampledTextContrast": 4.95,
+      "inputBoundaryContrasts": [
+        4.58
+      ]
+    },
+    {
+      "surface": "registration",
+      "width": 360,
+      "horizontalOverflow": false,
+      "textContrastFindings": 0,
+      "unlabelledInputs": 0,
+      "undersizedNonInlineCandidates": 0,
+      "minimumSampledTextContrast": 5.17,
+      "inputBoundaryContrasts": [
+        4.79
+      ]
+    },
+    {
+      "surface": "learner-login",
+      "width": 360,
+      "horizontalOverflow": false,
+      "textContrastFindings": 0,
+      "unlabelledInputs": 0,
+      "undersizedNonInlineCandidates": 0,
+      "minimumSampledTextContrast": 5.17,
+      "inputBoundaryContrasts": [
+        4.79
+      ]
+    },
+    {
+      "surface": "admin-login",
+      "width": 360,
+      "horizontalOverflow": false,
+      "textContrastFindings": 0,
+      "unlabelledInputs": 0,
+      "undersizedNonInlineCandidates": 0,
+      "minimumSampledTextContrast": 5.17,
+      "inputBoundaryContrasts": [
+        4.79
+      ]
+    },
+    {
+      "surface": "theory",
+      "width": 360,
+      "horizontalOverflow": false,
+      "textContrastFindings": 0,
+      "unlabelledInputs": 0,
+      "undersizedNonInlineCandidates": 0,
+      "minimumSampledTextContrast": 7.31,
+      "inputBoundaryContrasts": []
+    },
+    {
+      "surface": "study-dialog",
+      "width": 360,
+      "horizontalOverflow": false,
+      "textContrastFindings": 0,
+      "unlabelledInputs": 0,
+      "undersizedNonInlineCandidates": 0,
+      "minimumSampledTextContrast": 7.64,
+      "inputBoundaryContrasts": [
+        5.17
+      ]
+    },
+    {
+      "surface": "study-edit",
+      "width": 360,
+      "horizontalOverflow": false,
+      "textContrastFindings": 0,
+      "unlabelledInputs": 0,
+      "undersizedNonInlineCandidates": 0,
+      "minimumSampledTextContrast": 8.35,
+      "inputBoundaryContrasts": [
+        2.59,
+        5.17
+      ]
+    },
+    {
+      "surface": "study-reveal",
+      "width": 360,
+      "horizontalOverflow": false,
+      "textContrastFindings": 0,
+      "unlabelledInputs": 0,
+      "undersizedNonInlineCandidates": 0,
+      "minimumSampledTextContrast": 5.17,
+      "inputBoundaryContrasts": []
+    },
+    {
+      "surface": "home",
+      "width": 390,
+      "horizontalOverflow": false,
+      "textContrastFindings": 0,
+      "unlabelledInputs": 0,
+      "undersizedNonInlineCandidates": 0,
+      "minimumSampledTextContrast": 7.31,
+      "inputBoundaryContrasts": []
+    },
+    {
+      "surface": "category",
+      "width": 390,
+      "horizontalOverflow": false,
+      "textContrastFindings": 0,
+      "unlabelledInputs": 0,
+      "undersizedNonInlineCandidates": 0,
+      "minimumSampledTextContrast": 7.31,
+      "inputBoundaryContrasts": []
+    },
+    {
+      "surface": "preparation",
+      "width": 390,
+      "horizontalOverflow": false,
+      "textContrastFindings": 0,
+      "unlabelledInputs": 0,
+      "undersizedNonInlineCandidates": 0,
+      "minimumSampledTextContrast": 4.95,
+      "inputBoundaryContrasts": [
+        4.58
+      ]
+    },
+    {
+      "surface": "registration",
+      "width": 390,
+      "horizontalOverflow": false,
+      "textContrastFindings": 0,
+      "unlabelledInputs": 0,
+      "undersizedNonInlineCandidates": 0,
+      "minimumSampledTextContrast": 5.17,
+      "inputBoundaryContrasts": [
+        4.79
+      ]
+    },
+    {
+      "surface": "learner-login",
+      "width": 390,
+      "horizontalOverflow": false,
+      "textContrastFindings": 0,
+      "unlabelledInputs": 0,
+      "undersizedNonInlineCandidates": 0,
+      "minimumSampledTextContrast": 5.17,
+      "inputBoundaryContrasts": [
+        4.79
+      ]
+    },
+    {
+      "surface": "admin-login",
+      "width": 390,
+      "horizontalOverflow": false,
+      "textContrastFindings": 0,
+      "unlabelledInputs": 0,
+      "undersizedNonInlineCandidates": 0,
+      "minimumSampledTextContrast": 5.17,
+      "inputBoundaryContrasts": [
+        4.79
+      ]
+    },
+    {
+      "surface": "theory",
+      "width": 390,
+      "horizontalOverflow": false,
+      "textContrastFindings": 0,
+      "unlabelledInputs": 0,
+      "undersizedNonInlineCandidates": 0,
+      "minimumSampledTextContrast": 7.31,
+      "inputBoundaryContrasts": []
+    },
+    {
+      "surface": "study-dialog",
+      "width": 390,
+      "horizontalOverflow": false,
+      "textContrastFindings": 0,
+      "unlabelledInputs": 0,
+      "undersizedNonInlineCandidates": 0,
+      "minimumSampledTextContrast": 7.64,
+      "inputBoundaryContrasts": [
+        5.17
+      ]
+    },
+    {
+      "surface": "study-edit",
+      "width": 390,
+      "horizontalOverflow": false,
+      "textContrastFindings": 0,
+      "unlabelledInputs": 0,
+      "undersizedNonInlineCandidates": 0,
+      "minimumSampledTextContrast": 8.35,
+      "inputBoundaryContrasts": [
+        2.59,
+        5.17
+      ]
+    },
+    {
+      "surface": "study-reveal",
+      "width": 390,
+      "horizontalOverflow": false,
+      "textContrastFindings": 0,
+      "unlabelledInputs": 0,
+      "undersizedNonInlineCandidates": 0,
+      "minimumSampledTextContrast": 7.31,
+      "inputBoundaryContrasts": []
+    },
+    {
+      "surface": "home",
+      "width": 768,
+      "horizontalOverflow": false,
+      "textContrastFindings": 0,
+      "unlabelledInputs": 0,
+      "undersizedNonInlineCandidates": 0,
+      "minimumSampledTextContrast": 7.31,
+      "inputBoundaryContrasts": []
+    },
+    {
+      "surface": "category",
+      "width": 768,
+      "horizontalOverflow": false,
+      "textContrastFindings": 0,
+      "unlabelledInputs": 0,
+      "undersizedNonInlineCandidates": 0,
+      "minimumSampledTextContrast": 7.31,
+      "inputBoundaryContrasts": []
+    },
+    {
+      "surface": "preparation",
+      "width": 768,
+      "horizontalOverflow": false,
+      "textContrastFindings": 0,
+      "unlabelledInputs": 0,
+      "undersizedNonInlineCandidates": 0,
+      "minimumSampledTextContrast": 4.95,
+      "inputBoundaryContrasts": [
+        4.58
+      ]
+    },
+    {
+      "surface": "registration",
+      "width": 768,
+      "horizontalOverflow": false,
+      "textContrastFindings": 0,
+      "unlabelledInputs": 0,
+      "undersizedNonInlineCandidates": 0,
+      "minimumSampledTextContrast": 5.17,
+      "inputBoundaryContrasts": [
+        4.79
+      ]
+    },
+    {
+      "surface": "learner-login",
+      "width": 768,
+      "horizontalOverflow": false,
+      "textContrastFindings": 0,
+      "unlabelledInputs": 0,
+      "undersizedNonInlineCandidates": 0,
+      "minimumSampledTextContrast": 5.17,
+      "inputBoundaryContrasts": [
+        4.79
+      ]
+    },
+    {
+      "surface": "admin-login",
+      "width": 768,
+      "horizontalOverflow": false,
+      "textContrastFindings": 0,
+      "unlabelledInputs": 0,
+      "undersizedNonInlineCandidates": 0,
+      "minimumSampledTextContrast": 5.17,
+      "inputBoundaryContrasts": [
+        4.79
+      ]
+    },
+    {
+      "surface": "theory",
+      "width": 768,
+      "horizontalOverflow": false,
+      "textContrastFindings": 0,
+      "unlabelledInputs": 0,
+      "undersizedNonInlineCandidates": 0,
+      "minimumSampledTextContrast": 7.31,
+      "inputBoundaryContrasts": []
+    },
+    {
+      "surface": "study-dialog",
+      "width": 768,
+      "horizontalOverflow": false,
+      "textContrastFindings": 0,
+      "unlabelledInputs": 0,
+      "undersizedNonInlineCandidates": 0,
+      "minimumSampledTextContrast": 7.64,
+      "inputBoundaryContrasts": [
+        5.17
+      ]
+    },
+    {
+      "surface": "study-edit",
+      "width": 768,
+      "horizontalOverflow": false,
+      "textContrastFindings": 0,
+      "unlabelledInputs": 0,
+      "undersizedNonInlineCandidates": 0,
+      "minimumSampledTextContrast": 8.35,
+      "inputBoundaryContrasts": [
+        2.59,
+        5.17
+      ]
+    },
+    {
+      "surface": "study-reveal",
+      "width": 768,
+      "horizontalOverflow": false,
+      "textContrastFindings": 0,
+      "unlabelledInputs": 0,
+      "undersizedNonInlineCandidates": 0,
+      "minimumSampledTextContrast": 5.17,
+      "inputBoundaryContrasts": []
+    },
+    {
+      "surface": "home",
+      "width": 1280,
+      "horizontalOverflow": false,
+      "textContrastFindings": 0,
+      "unlabelledInputs": 0,
+      "undersizedNonInlineCandidates": 0,
+      "minimumSampledTextContrast": 7.31,
+      "inputBoundaryContrasts": []
+    },
+    {
+      "surface": "category",
+      "width": 1280,
+      "horizontalOverflow": false,
+      "textContrastFindings": 0,
+      "unlabelledInputs": 0,
+      "undersizedNonInlineCandidates": 0,
+      "minimumSampledTextContrast": 7.31,
+      "inputBoundaryContrasts": []
+    },
+    {
+      "surface": "preparation",
+      "width": 1280,
+      "horizontalOverflow": false,
+      "textContrastFindings": 0,
+      "unlabelledInputs": 0,
+      "undersizedNonInlineCandidates": 0,
+      "minimumSampledTextContrast": 4.95,
+      "inputBoundaryContrasts": [
+        4.58
+      ]
+    },
+    {
+      "surface": "registration",
+      "width": 1280,
+      "horizontalOverflow": false,
+      "textContrastFindings": 0,
+      "unlabelledInputs": 0,
+      "undersizedNonInlineCandidates": 0,
+      "minimumSampledTextContrast": 5.17,
+      "inputBoundaryContrasts": [
+        4.79
+      ]
+    },
+    {
+      "surface": "learner-login",
+      "width": 1280,
+      "horizontalOverflow": false,
+      "textContrastFindings": 0,
+      "unlabelledInputs": 0,
+      "undersizedNonInlineCandidates": 0,
+      "minimumSampledTextContrast": 5.17,
+      "inputBoundaryContrasts": [
+        4.79
+      ]
+    },
+    {
+      "surface": "admin-login",
+      "width": 1280,
+      "horizontalOverflow": false,
+      "textContrastFindings": 0,
+      "unlabelledInputs": 0,
+      "undersizedNonInlineCandidates": 0,
+      "minimumSampledTextContrast": 5.17,
+      "inputBoundaryContrasts": [
+        4.79
+      ]
+    },
+    {
+      "surface": "theory",
+      "width": 1280,
+      "horizontalOverflow": false,
+      "textContrastFindings": 0,
+      "unlabelledInputs": 0,
+      "undersizedNonInlineCandidates": 0,
+      "minimumSampledTextContrast": 7.31,
+      "inputBoundaryContrasts": []
+    },
+    {
+      "surface": "study-dialog",
+      "width": 1280,
+      "horizontalOverflow": false,
+      "textContrastFindings": 0,
+      "unlabelledInputs": 0,
+      "undersizedNonInlineCandidates": 0,
+      "minimumSampledTextContrast": 7.64,
+      "inputBoundaryContrasts": [
+        5.17
+      ]
+    },
+    {
+      "surface": "study-edit",
+      "width": 1280,
+      "horizontalOverflow": false,
+      "textContrastFindings": 0,
+      "unlabelledInputs": 0,
+      "undersizedNonInlineCandidates": 0,
+      "minimumSampledTextContrast": 8.35,
+      "inputBoundaryContrasts": [
+        2.59,
+        5.17
+      ]
+    },
+    {
+      "surface": "study-reveal",
+      "width": 1280,
+      "horizontalOverflow": false,
+      "textContrastFindings": 0,
+      "unlabelledInputs": 0,
+      "undersizedNonInlineCandidates": 0,
+      "minimumSampledTextContrast": 5.17,
+      "inputBoundaryContrasts": []
+    }
+  ],
+  "afterStudyBoundaryFix": [
+    {
+      "surface": "study-dialog",
+      "width": 360,
+      "horizontalOverflow": false,
+      "textContrastFindings": 0,
+      "unlabelledInputs": 0,
+      "undersizedNonInlineCandidates": 0,
+      "minimumSampledTextContrast": 7.64,
+      "inputBoundaryContrasts": [
+        5.17
+      ]
+    },
+    {
+      "surface": "study-edit",
+      "width": 360,
+      "horizontalOverflow": false,
+      "textContrastFindings": 0,
+      "unlabelledInputs": 0,
+      "undersizedNonInlineCandidates": 0,
+      "minimumSampledTextContrast": 8.35,
+      "inputBoundaryContrasts": [
+        4.79,
+        5.17
+      ]
+    },
+    {
+      "surface": "study-reveal",
+      "width": 360,
+      "horizontalOverflow": false,
+      "textContrastFindings": 0,
+      "unlabelledInputs": 0,
+      "undersizedNonInlineCandidates": 0,
+      "minimumSampledTextContrast": 5.17,
+      "inputBoundaryContrasts": []
+    },
+    {
+      "surface": "study-dialog",
+      "width": 390,
+      "horizontalOverflow": false,
+      "textContrastFindings": 0,
+      "unlabelledInputs": 0,
+      "undersizedNonInlineCandidates": 0,
+      "minimumSampledTextContrast": 7.64,
+      "inputBoundaryContrasts": [
+        5.17
+      ]
+    },
+    {
+      "surface": "study-edit",
+      "width": 390,
+      "horizontalOverflow": false,
+      "textContrastFindings": 0,
+      "unlabelledInputs": 0,
+      "undersizedNonInlineCandidates": 0,
+      "minimumSampledTextContrast": 8.35,
+      "inputBoundaryContrasts": [
+        4.79,
+        5.17
+      ]
+    },
+    {
+      "surface": "study-reveal",
+      "width": 390,
+      "horizontalOverflow": false,
+      "textContrastFindings": 0,
+      "unlabelledInputs": 0,
+      "undersizedNonInlineCandidates": 0,
+      "minimumSampledTextContrast": 7.31,
+      "inputBoundaryContrasts": []
+    },
+    {
+      "surface": "study-dialog",
+      "width": 768,
+      "horizontalOverflow": false,
+      "textContrastFindings": 0,
+      "unlabelledInputs": 0,
+      "undersizedNonInlineCandidates": 0,
+      "minimumSampledTextContrast": 7.64,
+      "inputBoundaryContrasts": [
+        5.17
+      ]
+    },
+    {
+      "surface": "study-edit",
+      "width": 768,
+      "horizontalOverflow": false,
+      "textContrastFindings": 0,
+      "unlabelledInputs": 0,
+      "undersizedNonInlineCandidates": 0,
+      "minimumSampledTextContrast": 8.35,
+      "inputBoundaryContrasts": [
+        4.79,
+        5.17
+      ]
+    },
+    {
+      "surface": "study-reveal",
+      "width": 768,
+      "horizontalOverflow": false,
+      "textContrastFindings": 0,
+      "unlabelledInputs": 0,
+      "undersizedNonInlineCandidates": 0,
+      "minimumSampledTextContrast": 5.17,
+      "inputBoundaryContrasts": []
+    },
+    {
+      "surface": "study-dialog",
+      "width": 1280,
+      "horizontalOverflow": false,
+      "textContrastFindings": 0,
+      "unlabelledInputs": 0,
+      "undersizedNonInlineCandidates": 0,
+      "minimumSampledTextContrast": 7.64,
+      "inputBoundaryContrasts": [
+        5.17
+      ]
+    },
+    {
+      "surface": "study-edit",
+      "width": 1280,
+      "horizontalOverflow": false,
+      "textContrastFindings": 0,
+      "unlabelledInputs": 0,
+      "undersizedNonInlineCandidates": 0,
+      "minimumSampledTextContrast": 8.35,
+      "inputBoundaryContrasts": [
+        4.79,
+        5.17
+      ]
+    },
+    {
+      "surface": "study-reveal",
+      "width": 1280,
+      "horizontalOverflow": false,
+      "textContrastFindings": 0,
+      "unlabelledInputs": 0,
+      "undersizedNonInlineCandidates": 0,
+      "minimumSampledTextContrast": 5.17,
+      "inputBoundaryContrasts": []
+    }
+  ],
+  "finding": {
+    "surface": "Study answer inputs, unfocused",
+    "beforeRatio": 2.59,
+    "afterRatio": 4.79,
+    "focusRatio": 5.17,
+    "correction": "Use the established stone-500 input boundary instead of stone-400.",
+    "status": "Corrected; existing study browser test now checks computed unfocused contrast >=3."
+  },
+  "limitations": [
+    "The 40 baseline states and 12 study rechecks are guided automated observations, not 52 independent tests.",
+    "Study UI browser fixture mocks selected read-only study responses; separate existing HTTP test and guided real-service probe are explicitly distinct.",
+    "Official linguistic content, hosted configuration and actual assistive-technology announcements are not certified.",
+    "Functional browser passes do not close the explicitly observed BODY focus issue or browser-generated English upload text."
+  ],
+  "reviewedSourceSha256": {
+    "components/conjugation-study.tsx": "3d97b9efbcc1a82a5837cb1bd00197e6aaa6083fc9338418b9d15850b9832f6b",
+    "components/admin-paged-questions.tsx": "92d6811c48696becb5f62c24ff8fb2264d599ddefd522279926805e514a8a854",
+    "lib/strings/account-approval-it.ts": "aa5ef021034f422454247e29e16862b8d47a22ec22eda13f2050d20b7efd624b",
+    "lib/strings/scalable-imports-it.ts": "6b9a6d5453533b4914ff6f17e756584cb773d9f1dad4e7db1cac5f9b376995a6",
+    "tests/e2e/account-approval.spec.ts": "e8b8524822f5c5deb3c9c1a631cbfe73acafad34054c241c387ffa654e963778",
+    "tests/e2e/conjugation-study.spec.ts": "a3091da5e2d247357528cda8b4273e2a37aad8b252a2031f6b3507e780f1d98b",
+    "tests/e2e/direct-submission.spec.ts": "5c3e4f571635287db312f75b32e02e7a3b9a7b23e2243d1c7b74270ecea94d04",
+    "tests/e2e/native-admin-compatibility.spec.ts": "f22311ec891c2331679a2eae3971d02e305f5dc90358369fd1585d91da4a78d3",
+    "tests/e2e/practice-guest-journey.spec.ts": "6077b4f573db4bfa68fe108b98064642c2e16195795b37450a4cca601ff48395",
+    "tests/e2e/registration.spec.ts": "03521c002e9a5e4daee1c8f415bb8696e1b1f0ca789b00c7c845ac5c63a6749f",
+    "tests/unit/account-approval.test.tsx": "c724f3449973c199b27fb6f65a3408f67aca38c274e04be89d59736740fb6932"
+  },
+  "nativeEditorFocus": [
+    {
+      "project": "phone-360",
+      "observed": {
+        "onOpen": {
+          "tag": "BODY",
+          "id": ""
+        },
+        "onSave": {
+          "tag": "BODY",
+          "id": ""
+        }
+      }
+    },
+    {
+      "project": "phone-390",
+      "observed": {
+        "onOpen": {
+          "tag": "BODY",
+          "id": ""
+        },
+        "onSave": {
+          "tag": "BODY",
+          "id": ""
+        }
+      }
+    },
+    {
+      "project": "tablet-768",
+      "observed": {
+        "onOpen": {
+          "tag": "BODY",
+          "id": ""
+        },
+        "onSave": {
+          "tag": "BODY",
+          "id": ""
+        }
+      }
+    },
+    {
+      "project": "desktop-1280",
+      "observed": {
+        "onOpen": {
+          "tag": "BODY",
+          "id": ""
+        },
+        "onSave": {
+          "tag": "BODY",
+          "id": ""
+        }
+      }
+    },
+    {
+      "project": "reduced-motion-390",
+      "observed": {
+        "onOpen": {
+          "tag": "BODY",
+          "id": ""
+        },
+        "onSave": {
+          "tag": "BODY",
+          "id": ""
+        }
+      }
+    }
+  ],
+  "openFindings": [
+    {
+      "id": "IT-54A-03",
+      "status": "Open",
+      "evidence": "Visual inspection of the real 360px native admin edit page: native file chooser renders Choose File / No file chosen despite navigator locale it-IT. Main import also uses a visible native file input.",
+      "scope": "Browser UI language; application-controlled Italian affordance is needed to guarantee visible Italian across browser UI locales."
+    },
+    {
+      "id": "A11Y-54A-02",
+      "status": "Open",
+      "evidence": "Existing native admin test records activeElement BODY on editor entry and successful save; source lacks restoration.",
+      "scope": "Keyboard focus/context; not automatically a complete WCAG conformance determination."
+    }
+  ],
+  "executedChecks": {
+    "baselineUnit": {
+      "passed": 290,
+      "files": 16
+    },
+    "affectedUnitAfterCorrections": {
+      "passed": 76,
+      "files": 5,
+      "overlapsBaseline": true
+    },
+    "finalBrowserMatrix": {
+      "passed": 131,
+      "failed": 0,
+      "skipped": 0,
+      "minutes": 8.8,
+      "projectPassCounts": {
+        "phone-360": 26,
+        "phone-390": 26,
+        "tablet-768": 26,
+        "desktop-1280": 27,
+        "reduced-motion-390": 26
+      },
+      "project": "iip-tests-9cba344a4ce7",
+      "cleanup": "Runner confirmed removal of only its owned synthetic containers and volumes."
+    },
+    "fullSuite": "Not run; targeted UI audit only. Historical security/native transition evidence is reused explicitly in the plan.",
+    "lint": "Passed after application/copy changes; final native test diagnostics separately scoped-linted.",
+    "typecheck": "Passed, including final normal check.",
+    "normalProductionBuild": "Passed after the isolated browser run; no isolated endpoint in normal browser assets.",
+    "normalAssetScan": {
+      "passed": 37,
+      "command": "node --env-file=.env.local scripts/security-assets.mjs"
+    },
+    "whitespace": "git diff --check passed.",
+    "sourceHistory": "11 source/test hashes unchanged through final validation; original task/history text preserved except the preceding roadmap status reconciliation.",
+    "status": "PARTIAL: functional/browser checks pass; file-control language, editor focus and actual assistive-technology evidence remain open."
+  },
+  "closure": {
+    "date": "2026-11-25",
+    "status": "DONE",
+    "ownerDecision": "Resolve FILE/FOCUS together, reuse existing broad evidence, treat missing real manual AT as a known nonblocking limitation.",
+    "unitPassed": 13,
+    "unitFiles": 4,
+    "browserPassed": 2,
+    "browserProjects": [
+      "phone-360",
+      "desktop-1280"
+    ],
+    "browserSeconds": 14.1,
+    "resolvedFindings": [
+      "A11Y-54A-02",
+      "IT-54A-03"
+    ],
+    "sourceSha256": {
+      "components/json-file-input.tsx": "06aa49a312a6445a2a00fdd9ec3a828118e50310e679862fbce7680c9b89bfea",
+      "components/admin-import.tsx": "5f21e4462cc23d02b3dcb7546867e384d9ae74056a6668fbaac25931f807e326",
+      "components/admin-paged-questions.tsx": "f4457bcb6d72ef25da7a329c860e050ae289c055d94cee855d3272571f36fde2",
+      "tests/unit/json-file-input.test.tsx": "b72132ac80214575564efbb04a54c0f74a8c773029b9e9bffa4e270a7a29635e",
+      "tests/unit/admin-import.test.tsx": "db9ab08b9441d2ca7d70cce49651ed519d7a253b402a7778de6a145b79697157",
+      "tests/e2e/native-admin-compatibility.spec.ts": "edcc6e6207859647c532479fbc5a6f5dbaaec05399883e9b13bec47eaa4422e4"
+    },
+    "focusReceipts": [
+      {
+        "project": "desktop-1280",
+        "observed": {
+          "onOpen": {
+            "tag": "TEXTAREA",
+            "id": "questions[0].prompt"
+          },
+          "onSave": {
+            "tag": "BUTTON",
+            "id": ""
+          }
+        }
+      },
+      {
+        "project": "phone-360",
+        "observed": {
+          "onOpen": {
+            "tag": "TEXTAREA",
+            "id": "questions[0].prompt"
+          },
+          "onSave": {
+            "tag": "BUTTON",
+            "id": ""
+          }
+        }
+      }
+    ],
+    "limitations": [
+      "No manual VoiceOver/NVDA or native OS picker cancellation by a human; cancellation event/native selection preservation checked.",
+      "The prior 131-case matrix is reused, not rerun. Native OS picker language follows the platform."
+    ]
+  },
+  "currentStatus": "DONE; historical open findings and earlier PARTIAL outcome below are superseded by closure."
+}

@@ -1,5 +1,6 @@
 "use client";
 import { AdminNativePublication } from "./admin-native-publication";
+import { JsonFileInput } from "./json-file-input";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AdminEditor } from "./admin-editor";
 import { AdminPreviewQuestion } from "./admin-preview-question";
@@ -35,6 +36,15 @@ export function AdminPagedQuestions({ initial, initialList = "coverage" }: { ini
   const adoption = useRef<string | null>(null);
   const editAttempt = useRef<{ value: string; id: string } | undefined>(undefined);
   const dirtyChange = useCallback((value: boolean) => setDirty(value), []);
+  const editor = useRef<HTMLDivElement>(null), searchInput = useRef<HTMLInputElement>(null);
+  const editButtons = useRef(new Map<string, HTMLButtonElement>());
+  const returnToQuestion = useRef<string | null>(null);
+  useEffect(() => { if (selected) editor.current?.querySelector<HTMLTextAreaElement>("textarea")?.focus(); }, [selected]);
+  useEffect(() => {
+    if (selected || busy || !page || !returnToQuestion.current) return;
+    (editButtons.current.get(returnToQuestion.current) ?? searchInput.current)?.focus();
+    returnToQuestion.current = null;
+  }, [selected, busy, page]);
   useEffect(() => { if (error) alert.current?.focus(); }, [error]);
   useEffect(() => {
     if (context.copyState !== "complete") return;
@@ -60,7 +70,7 @@ export function AdminPagedQuestions({ initial, initialList = "coverage" }: { ini
     try {
       const result = await request("edit", { revisionId: context.revisionId, groupId: context.groupId, generation: context.generation,
         activeRevisionId: context.activeRevisionId, token: selected.token, operationId: editAttempt.current.id, ...(remove ? { remove: true } : { question }) });
-      setDirty(false); setSelected(undefined); setCursor(null); setContext({ ...context, generation: result.generation, questionCount: remove ? Math.max(0, (context.questionCount ?? 1) - 1) : context.questionCount }); editAttempt.current = undefined;
+      setDirty(false); setSelected(undefined); setPage(undefined); setCursor(null); setContext({ ...context, generation: result.generation, questionCount: remove ? Math.max(0, (context.questionCount ?? 1) - 1) : context.questionCount }); editAttempt.current = undefined;
     } catch (e) { return [{ path: "$", message: e instanceof Error ? e.message : t.failed }]; }
     finally { setBusy(false); }
   }
@@ -90,7 +100,7 @@ export function AdminPagedQuestions({ initial, initialList = "coverage" }: { ini
       setContext({ ...context, step: result.step, processed: result.processed, generation: result.generation, copyState: result.state });
     })}>{t.resume}</button> : <>
       <form className="space-y-3" onSubmit={e => { e.preventDefault(); if (busy || !leave()) return; setBusy(true); setError(""); setPage(undefined); setSelected(undefined); setDirty(false); setCursor(null); setConfirmedSearch(search); setFilters(verb ? { verb } : {}); }}>
-        <label htmlFor="bank-search" className="block">{t.search}</label><input id="bank-search" className={control} maxLength={120} value={search} onChange={e => setSearch(e.target.value)} />
+        <label htmlFor="bank-search" className="block">{t.search}</label><input ref={searchInput} id="bank-search" className={control} maxLength={120} value={search} onChange={e => setSearch(e.target.value)} />
         <label htmlFor="bank-verb" className="block">Verbo esatto (facoltativo)</label><input id="bank-verb" className={control} value={verb} onChange={e => setVerb(e.target.value)} />
         <button className="action-secondary" disabled={busy}>Cerca</button>
       </form>
@@ -99,13 +109,13 @@ export function AdminPagedQuestions({ initial, initialList = "coverage" }: { ini
       {!selected && <ol className="space-y-4">{page?.items.map(item => <li key={item.question.id} className="min-w-0 rounded-xl border border-stone-300 p-4">
         <p>ID: {item.question.id}</p><AdminPreviewQuestion question={item.question} position={item.position + 1} />
         <p>Risposte accettate: {answers(item.question)}</p>
-        {context.status === "draft" && context.transportEnabled && <button className="action-secondary" disabled={busy} onClick={() => { setSelected(item); editAttempt.current = undefined; }}>{t.edit}</button>}
+        {context.status === "draft" && context.transportEnabled && <button ref={node => { if (node) editButtons.current.set(item.question.id, node); else editButtons.current.delete(item.question.id); }} className="action-secondary" disabled={busy} onClick={() => { returnToQuestion.current = item.question.id; setSelected(item); editAttempt.current = undefined; }}>{t.edit}</button>}
       </li>)}</ol>}
       {page?.items.length === 0 && <p>{t.empty}</p>}
-      {selected && <><AdminEditor key={selected.question.id} id={context.revisionId} version={String(context.generation)}
+      {selected && <div ref={editor} className="space-y-5"><AdminEditor key={selected.question.id} id={context.revisionId} version={String(context.generation)}
         initial={{ schemaVersion: 1, quiz: context.quiz, edition: { number: context.number, title: context.title, settings: context.settings }, filters: [], questions: [selected.question] }} itemSave={save} onDirty={dirtyChange} />
         <button className="action-secondary" disabled={busy} onClick={() => { if (leave()) { setSelected(undefined); setDirty(false); } }}>{t.cancel}</button>
-        <button className="action-secondary" disabled={busy} onClick={() => { if (window.confirm("Rimuovere questa domanda dalla bozza? Le revisioni precedenti restano invariate.")) void perform(async () => { const issues = await save(undefined, true); if (issues) throw new Error(issues[0].message); }); }}>{t.remove}</button></>}
+        <button className="action-secondary" disabled={busy} onClick={() => { if (window.confirm("Rimuovere questa domanda dalla bozza? Le revisioni precedenti restano invariate.")) void perform(async () => { const issues = await save(undefined, true); if (issues) throw new Error(issues[0].message); }); }}>{t.remove}</button></div>}
       <div className="flex flex-wrap gap-3">
         <button className="action-secondary" disabled={busy || !cursor} onClick={() => { if (leave()) { setBusy(true); setError(""); setSelected(undefined); setPage(undefined); setCursor(null); } }}>{t.first}</button>
         <button className="action-secondary" disabled={busy || !page?.cursor} onClick={() => { if (leave()) { setBusy(true); setError(""); setSelected(undefined); setCursor(page!.cursor); setPage(undefined); } }}>{t.next}</button>
@@ -115,7 +125,7 @@ export function AdminPagedQuestions({ initial, initialList = "coverage" }: { ini
           download(result.manifest, `gruppo-${context.groupId}-manifest-${page?.items[0].position ?? 0}.json`);
         })}>{t.export}</button>
       </div>
-      <section className="space-y-3"><h2 className="text-xl font-bold">Informazioni della bozza</h2>
+      <section className="space-y-3"><h2 className="text-xl font-bold">Informazioni della revisione</h2>
         <label htmlFor="bank-list">Elenco</label><select id="bank-list" className={control} disabled={busy} value={kind} onChange={e => { setKind(e.target.value); setFilterKey(undefined); setMetadata(undefined); }}>
           <option value="coverage">{t.coverage}</option><option value="definitions">{t.declarations}</option><option value="history">{t.history}</option>
           {kind === "values" && <option value="values">Valori del filtro</option>}
@@ -177,7 +187,7 @@ function AdminBatchImport({ context, onSaved }: { context: ScalableContext; onSa
         .finally(() => { lock.current = false; setBusy(false); });
     }}>Controlla l’ultimo lotto in questa scheda</button>
     <fieldset disabled={busy} className="min-w-0 space-y-3">
-      <label htmlFor="batch-file" className="block">{t.file}</label><input id="batch-file" type="file" accept=".json,application/json" className={control} onChange={e => {
+      <label htmlFor="batch-file" className="block">{t.file}</label><JsonFileInput id="batch-file" disabled={busy} onChange={e => {
         const file = e.target.files?.[0]; if (!file) return;
         if (file.size > 2097152) { setErrors([{ path: "$", message: t.large }]); return; }
         setBusy(true); lock.current = true;

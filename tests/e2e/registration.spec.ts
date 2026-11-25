@@ -24,9 +24,12 @@ async function signIn(page: Page, identity: { email: string; password: string })
 async function practice(page: Page) {
   await page.goto("/"); await expect(page.getByRole("heading", { name: "Scegli un esercizio" })).toBeVisible();
   await page.goto("/catalogo/ripasso-sintetico/1");
-  await page.getByLabel("Verbo", { exact: true }).click(); await page.getByRole("button", { name: "Deseleziona tutti", exact: true }).first().click(); await page.getByRole("checkbox", { name: "andare", exact: true }).check();
-  await page.getByRole("button", { name: /^Conferma selezione/ }).click();
-  await page.getByLabel("Tempo verbale", { exact: true }).click(); await page.getByRole("button", { name: "Deseleziona tutti", exact: true }).last().click(); await page.getByRole("checkbox", { name: "presente", exact: true }).check();
+  const verbs = page.getByRole("group", { name: "Verbi", exact: true });
+  await verbs.getByRole("checkbox", { name: "Tutti", exact: true }).uncheck();
+  await verbs.getByRole("checkbox", { name: "andare", exact: true }).check();
+  const tenses = page.getByRole("group", { name: "Tempi verbali", exact: true });
+  await tenses.getByRole("checkbox", { name: "Tutti", exact: true }).uncheck();
+  await tenses.getByRole("checkbox", { name: "presente", exact: true }).check();
   const start = page.waitForResponse("**/api/attempts/start");
   await page.getByRole("button", { name: "Inizia il test", exact: true }).click();
   const attempt = await (await start).json(); expect(attempt.questions).toHaveLength(6);

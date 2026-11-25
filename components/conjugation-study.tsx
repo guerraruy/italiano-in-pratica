@@ -115,7 +115,7 @@ export const StudySession = memo(function StudySession({ groups, onDirty }: { gr
             return <div key={`${slot.person ?? "single"}-${slotIndex}`} className="grid min-w-0 grid-cols-[6rem_minmax(0,1fr)] items-baseline gap-x-3 py-1">
               <dt className="whitespace-nowrap text-stone-700">{answers ? person : <label htmlFor={inputId}>{person}</label>}</dt>
               <dd className="min-w-0">{!answers ? <input key={generation} id={inputId} aria-label={`${group.verb} · ${title} · ${person}`} data-study-input type="text" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={10000}
-                className="min-h-11 w-full min-w-0 rounded-md border border-stone-400 bg-white px-2 py-2 text-base"
+                className="min-h-11 w-full min-w-0 rounded-md border border-stone-500 bg-white px-2 py-2 text-base"
                 onKeyDown={event => {
                   if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
                   event.preventDefault();

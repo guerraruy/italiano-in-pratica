@@ -1,0 +1,1363 @@
+{
+  "observedAt": "2026-11-25T16:58:05.938Z",
+  "scope": "Everyday LOCAL, read-only; not hosted or owner approval",
+  "ledger": [
+    {
+      "version": "20261028000000",
+      "name": "minimal_schema",
+      "statements_digest": "2c18c158539b059a9c0e4d5324fb174e"
+    },
+    {
+      "version": "20261028010000",
+      "name": "rls_foundation",
+      "statements_digest": "bbb966a172372d2ea26839bad7768462"
+    },
+    {
+      "version": "20261028020000",
+      "name": "trusted_grading",
+      "statements_digest": "575033007bec86373120f7b99a76e92e"
+    },
+    {
+      "version": "20261029000000",
+      "name": "draft_import",
+      "statements_digest": "0e6ac25eb638069a96ea6cb9cbaa9d0c"
+    },
+    {
+      "version": "20261029010000",
+      "name": "primary_categories",
+      "statements_digest": "28c5393c8e062abfe274c78ac333703e"
+    },
+    {
+      "version": "20261029020000",
+      "name": "draft_editor",
+      "statements_digest": "6d39aed874fc8fa52925bc349a33a903"
+    },
+    {
+      "version": "20261029030000",
+      "name": "publication",
+      "statements_digest": "2ad89026aaa288976fa96576f003758a"
+    },
+    {
+      "version": "20261029040000",
+      "name": "corrections",
+      "statements_digest": "2aa23d97769df2b5dce15f761e726b10"
+    },
+    {
+      "version": "20261029050000",
+      "name": "revision_lineage",
+      "statements_digest": "edcff3002a20c7ccc8a1095760f3bcae"
+    },
+    {
+      "version": "20261029060000",
+      "name": "edition_lifecycle",
+      "statements_digest": "bfcdd979b95171a0ca08212882942131"
+    },
+    {
+      "version": "20261029070000",
+      "name": "protected_edition_metadata",
+      "statements_digest": "b6525c0e6ab346a560714e89c38d2a28"
+    },
+    {
+      "version": "20261030000000",
+      "name": "flexible_groups",
+      "statements_digest": "4ed92239ed757f0845bf0e98968c9a28"
+    },
+    {
+      "version": "20261030010000",
+      "name": "group_display_names",
+      "statements_digest": "9c073b63669c83f9335dfd6344a34842"
+    },
+    {
+      "version": "20261030020000",
+      "name": "group_name_nonblank",
+      "statements_digest": "8d0b5607e6d657f5ba17b0c760604349"
+    },
+    {
+      "version": "20261031000000",
+      "name": "permanent_group_deletion",
+      "statements_digest": "15c3098ac67182cfc40efede3f90e699"
+    },
+    {
+      "version": "20261031010000",
+      "name": "group_deletion_locks",
+      "statements_digest": "42d49aac3979bacdb60aa712355346ff"
+    },
+    {
+      "version": "20261101000000",
+      "name": "incremental_import",
+      "statements_digest": "f2e4d545ff41024e8df4e017ec5c303f"
+    },
+    {
+      "version": "20261103000000",
+      "name": "account_approval",
+      "statements_digest": "98cafe085a0930ca3fab0be1ee4a5bdd"
+    },
+    {
+      "version": "20261103010000",
+      "name": "saved_attempts",
+      "statements_digest": "6326e1afa811ac36c2b94917749e6366"
+    },
+    {
+      "version": "20261104000000",
+      "name": "learner_history",
+      "statements_digest": "3daf1acf2a065b086aff65b8d4697448"
+    },
+    {
+      "version": "20261104010000",
+      "name": "abuse_limits",
+      "statements_digest": "a5a4fa572a6e5bbb51a52de7205a3e7d"
+    },
+    {
+      "version": "20261104020000",
+      "name": "account_erasure",
+      "statements_digest": "27f51b381447f84c6269dfe92a7cf4dd"
+    },
+    {
+      "version": "20261106000000",
+      "name": "impersonal_conjugations",
+      "statements_digest": "54509481c3ffdcb35d65dea8beb8c012"
+    },
+    {
+      "version": "20261109000000",
+      "name": "question_subtopic_metadata",
+      "statements_digest": "fab4757e11143a29c708e9a969b2f242"
+    },
+    {
+      "version": "20261112000000",
+      "name": "incomplete_attempt_persistence",
+      "statements_digest": "73bcdd2b0882d2239e2460d2f8d41a40"
+    },
+    {
+      "version": "20261113000000",
+      "name": "revision_capacity",
+      "statements_digest": "9a38b73aa32c4b125d31466edb18a3cf"
+    },
+    {
+      "version": "20261114000000",
+      "name": "imperative_conjugations",
+      "statements_digest": "f79f5fdfbe1b2026c3102c6c48ee307f"
+    },
+    {
+      "version": "20261115000000",
+      "name": "category_display_settings",
+      "statements_digest": "843446fea530a0458bf3576e90a88b9b"
+    },
+    {
+      "version": "20261115010000",
+      "name": "question_storage_foundation",
+      "statements_digest": "10032ca27cf5bbab0a8762d949b77d52"
+    },
+    {
+      "version": "20261115020000",
+      "name": "historical_question_resolution",
+      "statements_digest": "a42bfec3936aaca8a1af27a18072c813"
+    },
+    {
+      "version": "20261115030000",
+      "name": "selective_question_retrieval",
+      "statements_digest": "e60442ad67aff0eab1775517aeb846f5"
+    },
+    {
+      "version": "20261115040000",
+      "name": "incremental_question_administration",
+      "statements_digest": "70e5658b446068c933da980de298b5cd"
+    },
+    {
+      "version": "20261116000000",
+      "name": "generation_bound_publication",
+      "statements_digest": "642269a3f150019ed11b391f7cdad804"
+    },
+    {
+      "version": "20261116010000",
+      "name": "certification_coverage_performance",
+      "statements_digest": "5dc7ce6175f81d1901f377e414146def"
+    },
+    {
+      "version": "20261116020000",
+      "name": "companion_lifecycle",
+      "statements_digest": "a6152d98b742398bc38d75f4e7cd12c9"
+    },
+    {
+      "version": "20261116030000",
+      "name": "operational_admin_transport",
+      "statements_digest": "813b303f41462c99fd8523abf2162ad2"
+    },
+    {
+      "version": "20261117000000",
+      "name": "bounded_certification_documents",
+      "statements_digest": "b1497e85fad9f913c44e92dc09d5071e"
+    },
+    {
+      "version": "20261117010000",
+      "name": "page_attestation_contributions",
+      "statements_digest": "8a4e2eaf04f7fc853bd99913d15de516"
+    },
+    {
+      "version": "20261117020000",
+      "name": "historical_reference_transition",
+      "statements_digest": "79a9be5603acf5ea0949f69eae4dbce1"
+    },
+    {
+      "version": "20261122000000",
+      "name": "native_admin_compatibility",
+      "statements_digest": "99f331a58cf37a03669c714f844d8500"
+    }
+  ],
+  "integrity": {
+    "gate": true,
+    "invalid_foreign_keys": 0,
+    "orphan_saved_answers": 0,
+    "broken_membership_chain": 0,
+    "missing_lineage": 0,
+    "attempt_count": 11,
+    "answer_count": 138,
+    "membership_fk": true
+  },
+  "groups": [
+    {
+      "id": "78e1698a-5149-4ba9-ae5a-5cc5577a0c16",
+      "number": 1,
+      "visibility": "published",
+      "display_name": null,
+      "active_revision_id": "e12be33d-fb33-483b-aae5-569242220923",
+      "slug": "congiuntivo-che-o-di-infinito",
+      "title": "Congiuntivo — che o di + infinito",
+      "primary_category": "grammar:congiuntivo-che-di-infinito"
+    },
+    {
+      "id": "f19d3143-0194-4243-96b4-336349a45fce",
+      "number": 1,
+      "visibility": "published",
+      "display_name": null,
+      "active_revision_id": "b8a474ee-74ab-4d2e-8c05-ff149ef717cc",
+      "slug": "preposizioni-semplici-e-articolate",
+      "title": "Preposizioni — Uso e costruzioni",
+      "primary_category": "grammar:preposizioni"
+    },
+    {
+      "id": "df7c606d-1e07-43c3-b876-2746835eabe6",
+      "number": 1,
+      "visibility": "published",
+      "display_name": null,
+      "active_revision_id": "723dc78c-f412-4f98-8ba5-76b21834c8f7",
+      "slug": "pronomi-esercizi",
+      "title": "Pronomi personali",
+      "primary_category": "pronouns"
+    },
+    {
+      "id": "f0a66d13-b352-44eb-9ee5-138c6a66484c",
+      "number": 2,
+      "visibility": "published",
+      "display_name": null,
+      "active_revision_id": "6abb0f9a-9c3c-479d-9af0-c182f1c132c9",
+      "slug": "pronomi-esercizi",
+      "title": "Pronomi personali",
+      "primary_category": "pronouns"
+    },
+    {
+      "id": "30000000-0000-4000-8000-000000000001",
+      "number": 1,
+      "visibility": "published",
+      "display_name": "Coniugazioni — Risposta scritta",
+      "active_revision_id": "064dc57e-4126-4e61-99b8-98684f4e716e",
+      "slug": "ripasso-sintetico",
+      "title": "Coniugazione dei verbi",
+      "primary_category": "conjugation"
+    }
+  ],
+  "revisions": [
+    {
+      "id": "40000000-0000-4000-8000-000000000001",
+      "edition_id": "30000000-0000-4000-8000-000000000001",
+      "number": 1,
+      "title": "Versione 1",
+      "status": "published",
+      "active": false,
+      "backend": "legacy",
+      "state": "ready",
+      "generation": 30,
+      "questionCount": 30,
+      "legacyCount": 30,
+      "membershipCount": 30,
+      "contentSha256": "d6ddb6ac28b92b4e6d10752e2888f886b0809402645ee624251ec8f2341b3177",
+      "legacyParity": true,
+      "source_revision_id": null,
+      "summary": null,
+      "validation": null
+    },
+    {
+      "id": "40000000-0000-4000-8000-000000000003",
+      "edition_id": "30000000-0000-4000-8000-000000000001",
+      "number": 2,
+      "title": "Versione 1",
+      "status": "published",
+      "active": false,
+      "backend": "legacy",
+      "state": "ready",
+      "generation": 105,
+      "questionCount": 96,
+      "legacyCount": 96,
+      "membershipCount": 96,
+      "contentSha256": "ee6edc21f601d570d35a5ee82eb3acd7183d57da4900915f5d027f8cfaa9ed02",
+      "legacyParity": true,
+      "source_revision_id": null,
+      "summary": null,
+      "validation": null
+    },
+    {
+      "id": "1769fece-1051-4b06-879d-072ec3a01562",
+      "edition_id": "30000000-0000-4000-8000-000000000001",
+      "number": 3,
+      "title": "Versione 1",
+      "status": "published",
+      "active": false,
+      "backend": "legacy",
+      "state": "ready",
+      "generation": 280,
+      "questionCount": 264,
+      "legacyCount": 264,
+      "membershipCount": 264,
+      "contentSha256": "cbbb893f8e62c5d84188d3c430df241c77b7ca7bfb63932ce2459efe97c2848e",
+      "legacyParity": true,
+      "source_revision_id": "40000000-0000-4000-8000-000000000003",
+      "summary": null,
+      "validation": null
+    },
+    {
+      "id": "d239c585-3a1b-4468-b39c-4825d84a5b2e",
+      "edition_id": "30000000-0000-4000-8000-000000000001",
+      "number": 4,
+      "title": "Versione 1",
+      "status": "published",
+      "active": false,
+      "backend": "legacy",
+      "state": "ready",
+      "generation": 280,
+      "questionCount": 264,
+      "legacyCount": 264,
+      "membershipCount": 264,
+      "contentSha256": "e74c09fc4ec7ddc91585e9fa8c10d5896861c7defc059bb458417f4404ef40c6",
+      "legacyParity": true,
+      "source_revision_id": "1769fece-1051-4b06-879d-072ec3a01562",
+      "summary": null,
+      "validation": null
+    },
+    {
+      "id": "e10350db-1a95-4317-a161-43747dafa059",
+      "edition_id": "30000000-0000-4000-8000-000000000001",
+      "number": 5,
+      "title": "Versione 1",
+      "status": "published",
+      "active": false,
+      "backend": "legacy",
+      "state": "ready",
+      "generation": 424,
+      "questionCount": 404,
+      "legacyCount": 404,
+      "membershipCount": 404,
+      "contentSha256": "be38e26f2f61ec8ed5b404725422692a19f279d3d61164f517e98423a069d2ab",
+      "legacyParity": true,
+      "source_revision_id": "d239c585-3a1b-4468-b39c-4825d84a5b2e",
+      "summary": null,
+      "validation": null
+    },
+    {
+      "id": "c3dc06a2-7f44-4560-a3ec-c54033cdfcc7",
+      "edition_id": "30000000-0000-4000-8000-000000000001",
+      "number": 6,
+      "title": "Versione 1",
+      "status": "published",
+      "active": false,
+      "backend": "legacy",
+      "state": "ready",
+      "generation": 1009,
+      "questionCount": 974,
+      "legacyCount": 974,
+      "membershipCount": 974,
+      "contentSha256": "c11d81acbaf75001effd7dc5b1848bdd5ad059511254cec73333f965cbfbc21e",
+      "legacyParity": true,
+      "source_revision_id": "e10350db-1a95-4317-a161-43747dafa059",
+      "summary": null,
+      "validation": null
+    },
+    {
+      "id": "c8ce7f6c-761d-4727-8dce-e2c954f95cad",
+      "edition_id": "30000000-0000-4000-8000-000000000001",
+      "number": 7,
+      "title": "Versione 1",
+      "status": "published",
+      "active": false,
+      "backend": "legacy",
+      "state": "ready",
+      "generation": 1555,
+      "questionCount": 1506,
+      "legacyCount": 1506,
+      "membershipCount": 1506,
+      "contentSha256": "4ec1af8923e6061a2647fdaa290c966e7e1eff5039c2362d7747085669036524",
+      "legacyParity": true,
+      "source_revision_id": "c3dc06a2-7f44-4560-a3ec-c54033cdfcc7",
+      "summary": null,
+      "validation": null
+    },
+    {
+      "id": "7bfbb307-997c-4321-aada-5ca9e51d8e34",
+      "edition_id": "30000000-0000-4000-8000-000000000001",
+      "number": 8,
+      "title": "Versione 1",
+      "status": "published",
+      "active": false,
+      "backend": "legacy",
+      "state": "ready",
+      "generation": 3193,
+      "questionCount": 3102,
+      "legacyCount": 3102,
+      "membershipCount": 3102,
+      "contentSha256": "a2758e1df8891f4ab76baaee82b14cda554de25eb0206dbd5cf7e0eca266d88a",
+      "legacyParity": true,
+      "source_revision_id": "c8ce7f6c-761d-4727-8dce-e2c954f95cad",
+      "summary": null,
+      "validation": null
+    },
+    {
+      "id": "930f197c-981c-4952-88ba-be07bdbc786f",
+      "edition_id": "30000000-0000-4000-8000-000000000001",
+      "number": 9,
+      "title": "Versione 1",
+      "status": "published",
+      "active": false,
+      "backend": "legacy",
+      "state": "ready",
+      "generation": 4654,
+      "questionCount": 4560,
+      "legacyCount": 4560,
+      "membershipCount": 4560,
+      "contentSha256": "5c9aa8d585bd3fb56918443698d242fa73c98793d914380220c0854020e154c9",
+      "legacyParity": true,
+      "source_revision_id": "7bfbb307-997c-4321-aada-5ca9e51d8e34",
+      "summary": null,
+      "validation": null
+    },
+    {
+      "id": "9c945dad-af34-44dc-a954-42f433184927",
+      "edition_id": "30000000-0000-4000-8000-000000000001",
+      "number": 10,
+      "title": "Versione 1",
+      "status": "published",
+      "active": false,
+      "backend": "legacy",
+      "state": "ready",
+      "generation": 5274,
+      "questionCount": 5176,
+      "legacyCount": 5176,
+      "membershipCount": 5176,
+      "contentSha256": "1fb4bd7e95b78861b740d409e76589256a3e60ead9271a7968b0965a7a0d2630",
+      "legacyParity": true,
+      "source_revision_id": "930f197c-981c-4952-88ba-be07bdbc786f",
+      "summary": null,
+      "validation": null
+    },
+    {
+      "id": "d6097aee-4a4a-46fa-86bf-c3781ce32823",
+      "edition_id": "30000000-0000-4000-8000-000000000001",
+      "number": 11,
+      "title": "Versione 1",
+      "status": "published",
+      "active": false,
+      "backend": "versions",
+      "state": "ready",
+      "generation": 6704,
+      "questionCount": 6584,
+      "legacyCount": 0,
+      "membershipCount": 6584,
+      "contentSha256": "332f8f3bba58581d2f652e1eb5f90e8898af7d450a3e0fba8b8dbe54614f7995",
+      "legacyParity": null,
+      "source_revision_id": "9c945dad-af34-44dc-a954-42f433184927",
+      "summary": {
+        "revision_id": "d6097aee-4a4a-46fa-86bf-c3781ce32823",
+        "generation": 6704,
+        "rule_version": "question-storage-v1",
+        "question_count": 6584,
+        "selected_all_count": 6560,
+        "engine": "conjugation",
+        "content_digest": "\\x285007234e9c7d0e1811570048b72d938060c3aa46130ed6b34be8e3c4614db6",
+        "complete": true
+      },
+      "validation": [
+        {
+          "generation": 6704,
+          "rule_version": "question-storage-v1",
+          "status": "complete",
+          "checked_count": 6584,
+          "error_count": 0
+        }
+      ]
+    },
+    {
+      "id": "757bbb88-47de-411d-bd82-941fe251ccac",
+      "edition_id": "30000000-0000-4000-8000-000000000001",
+      "number": 12,
+      "title": "Versione 1",
+      "status": "published",
+      "active": false,
+      "backend": "versions",
+      "state": "ready",
+      "generation": 8329,
+      "questionCount": 8184,
+      "legacyCount": 0,
+      "membershipCount": 8184,
+      "contentSha256": "585510d1a36105aabd91156c653384768f6e0b6db70df8ab829e0a268513eb1b",
+      "legacyParity": null,
+      "source_revision_id": "d6097aee-4a4a-46fa-86bf-c3781ce32823",
+      "summary": {
+        "revision_id": "757bbb88-47de-411d-bd82-941fe251ccac",
+        "generation": 8329,
+        "rule_version": "question-storage-v1",
+        "question_count": 8184,
+        "selected_all_count": 8160,
+        "engine": "conjugation",
+        "content_digest": "\\xd9ef1d148870faa0279d54a7eea3423c2f34ea8970e9c9de5e1d3429684a3cca",
+        "complete": true
+      },
+      "validation": [
+        {
+          "generation": 6704,
+          "rule_version": "question-storage-v1",
+          "status": "failed",
+          "checked_count": 6584,
+          "error_count": 0
+        },
+        {
+          "generation": 8329,
+          "rule_version": "question-storage-v1",
+          "status": "complete",
+          "checked_count": 8184,
+          "error_count": 0
+        }
+      ]
+    },
+    {
+      "id": "32ccfdd7-3e39-4a08-bf36-c33ed79939e3",
+      "edition_id": "30000000-0000-4000-8000-000000000001",
+      "number": 13,
+      "title": "Versione 1",
+      "status": "published",
+      "active": false,
+      "backend": "versions",
+      "state": "ready",
+      "generation": 9889,
+      "questionCount": 9720,
+      "legacyCount": 0,
+      "membershipCount": 9720,
+      "contentSha256": "c04b47ed49c086105aa1a9108108f975521c3a72c97a3362e6927c7a3f9f3585",
+      "legacyParity": null,
+      "source_revision_id": "757bbb88-47de-411d-bd82-941fe251ccac",
+      "summary": {
+        "revision_id": "32ccfdd7-3e39-4a08-bf36-c33ed79939e3",
+        "generation": 9889,
+        "rule_version": "question-storage-v1",
+        "question_count": 9720,
+        "selected_all_count": 9696,
+        "engine": "conjugation",
+        "content_digest": "\\x93d741ac7b6599e4fc3eee0781691e27e19a36eea6ac5d66dae252a4b3af45df",
+        "complete": true
+      },
+      "validation": [
+        {
+          "generation": 8329,
+          "rule_version": "question-storage-v1",
+          "status": "failed",
+          "checked_count": 8184,
+          "error_count": 0
+        },
+        {
+          "generation": 9889,
+          "rule_version": "question-storage-v1",
+          "status": "complete",
+          "checked_count": 9720,
+          "error_count": 0
+        }
+      ]
+    },
+    {
+      "id": "c1b6fb82-f08b-4347-ad85-771cd690bc5a",
+      "edition_id": "30000000-0000-4000-8000-000000000001",
+      "number": 14,
+      "title": "Versione 1",
+      "status": "published",
+      "active": false,
+      "backend": "versions",
+      "state": "ready",
+      "generation": 12944,
+      "questionCount": 12728,
+      "legacyCount": 0,
+      "membershipCount": 12728,
+      "contentSha256": "fe7ab59c4995b873e3447d77bbf3908ac703f6f231de7d95e48be59febaa2b7c",
+      "legacyParity": null,
+      "source_revision_id": "32ccfdd7-3e39-4a08-bf36-c33ed79939e3",
+      "summary": {
+        "revision_id": "c1b6fb82-f08b-4347-ad85-771cd690bc5a",
+        "generation": 12944,
+        "rule_version": "question-storage-v1",
+        "question_count": 12728,
+        "selected_all_count": 12704,
+        "engine": "conjugation",
+        "content_digest": "\\x21c4da9f76763eafaba5cbf8d4fc6442bf5c3362dbd181be4a0e407e29a5ced2",
+        "complete": true
+      },
+      "validation": [
+        {
+          "generation": 9889,
+          "rule_version": "question-storage-v1",
+          "status": "failed",
+          "checked_count": 9720,
+          "error_count": 0
+        },
+        {
+          "generation": 12944,
+          "rule_version": "question-storage-v1",
+          "status": "complete",
+          "checked_count": 12728,
+          "error_count": 0
+        }
+      ]
+    },
+    {
+      "id": "064dc57e-4126-4e61-99b8-98684f4e716e",
+      "edition_id": "30000000-0000-4000-8000-000000000001",
+      "number": 15,
+      "title": "Versione 1",
+      "status": "published",
+      "active": true,
+      "backend": "versions",
+      "state": "ready",
+      "generation": 15414,
+      "questionCount": 15160,
+      "legacyCount": 0,
+      "membershipCount": 15160,
+      "contentSha256": "116e8ab9cf4e96082900284a749e663cb17ad8694a3998d305d33b1c45a765af",
+      "legacyParity": null,
+      "source_revision_id": "c1b6fb82-f08b-4347-ad85-771cd690bc5a",
+      "summary": {
+        "revision_id": "064dc57e-4126-4e61-99b8-98684f4e716e",
+        "generation": 15414,
+        "rule_version": "question-storage-v1",
+        "question_count": 15160,
+        "selected_all_count": 15136,
+        "engine": "conjugation",
+        "content_digest": "\\xfd8249cd4f556b7e1c1e01ce9719ae7e453f884709c676ac9e4008a45df9bc42",
+        "complete": true
+      },
+      "validation": [
+        {
+          "generation": 12944,
+          "rule_version": "question-storage-v1",
+          "status": "failed",
+          "checked_count": 12728,
+          "error_count": 0
+        },
+        {
+          "generation": 15414,
+          "rule_version": "question-storage-v1",
+          "status": "complete",
+          "checked_count": 15160,
+          "error_count": 0
+        }
+      ],
+      "currentValidation": {
+        "valid": true,
+        "issues": []
+      },
+      "coverage": {
+        "verbs": 237,
+        "tenses": 12,
+        "blocks": 3073,
+        "complete": true,
+        "incomplete": 0,
+        "slots": 15136,
+        "questionCount": 15160
+      }
+    },
+    {
+      "id": "e12be33d-fb33-483b-aae5-569242220923",
+      "edition_id": "78e1698a-5149-4ba9-ae5a-5cc5577a0c16",
+      "number": 1,
+      "title": "Che + congiuntivo oppure di + infinito — 128 esercizi",
+      "status": "published",
+      "active": true,
+      "backend": "legacy",
+      "state": "ready",
+      "generation": 128,
+      "questionCount": 128,
+      "legacyCount": 128,
+      "membershipCount": 128,
+      "contentSha256": "fcd03999db7b91f394d135a6f993adcbdd49fa0f3253273c11e6c8ac3f8dff08",
+      "legacyParity": true,
+      "source_revision_id": null,
+      "summary": null,
+      "validation": null,
+      "currentValidation": {
+        "valid": true,
+        "issues": []
+      }
+    },
+    {
+      "id": "1d4f65d1-ed17-4ba8-b3ed-b81e704c5bb0",
+      "edition_id": "df7c606d-1e07-43c3-b876-2746835eabe6",
+      "number": 1,
+      "title": "Identificare il pronome — 32 domande",
+      "status": "published",
+      "active": false,
+      "backend": "legacy",
+      "state": "ready",
+      "generation": 37,
+      "questionCount": 32,
+      "legacyCount": 32,
+      "membershipCount": 32,
+      "contentSha256": "2e443f28752fe686092146215452cb78613b3ea81cd02ce9886c0e8866f2a454",
+      "legacyParity": true,
+      "source_revision_id": null,
+      "summary": null,
+      "validation": null
+    },
+    {
+      "id": "723dc78c-f412-4f98-8ba5-76b21834c8f7",
+      "edition_id": "df7c606d-1e07-43c3-b876-2746835eabe6",
+      "number": 2,
+      "title": "Identificare il pronome — 32 domande",
+      "status": "published",
+      "active": true,
+      "backend": "legacy",
+      "state": "ready",
+      "generation": 37,
+      "questionCount": 32,
+      "legacyCount": 32,
+      "membershipCount": 32,
+      "contentSha256": "ae31f7c6850ab3d3ba94d1a05d46d2ce374393770ffbf11e243c53c9ee31a0b0",
+      "legacyParity": true,
+      "source_revision_id": "1d4f65d1-ed17-4ba8-b3ed-b81e704c5bb0",
+      "summary": null,
+      "validation": null,
+      "currentValidation": {
+        "valid": true,
+        "issues": []
+      }
+    },
+    {
+      "id": "3c5a4f5c-b732-49a4-b7d7-19c297908cdf",
+      "edition_id": "f0a66d13-b352-44eb-9ee5-138c6a66484c",
+      "number": 1,
+      "title": "Completare la frase — 96 domande",
+      "status": "published",
+      "active": false,
+      "backend": "legacy",
+      "state": "ready",
+      "generation": 101,
+      "questionCount": 96,
+      "legacyCount": 96,
+      "membershipCount": 96,
+      "contentSha256": "d3b6eb0c72cd3afedb8b1b6b6db82b0423b94322a4adac48bdaad0eda9ca7336",
+      "legacyParity": true,
+      "source_revision_id": null,
+      "summary": null,
+      "validation": null
+    },
+    {
+      "id": "fff8da44-1082-4319-b782-6fe86e0b3c5c",
+      "edition_id": "f0a66d13-b352-44eb-9ee5-138c6a66484c",
+      "number": 2,
+      "title": "Completare la frase — 96 domande",
+      "status": "published",
+      "active": false,
+      "backend": "legacy",
+      "state": "ready",
+      "generation": 101,
+      "questionCount": 96,
+      "legacyCount": 96,
+      "membershipCount": 96,
+      "contentSha256": "0bd2e46b06340d6995cc12b8395622cf398c48710bc328f33e9293dfc17cc521",
+      "legacyParity": true,
+      "source_revision_id": "3c5a4f5c-b732-49a4-b7d7-19c297908cdf",
+      "summary": null,
+      "validation": null
+    },
+    {
+      "id": "6abb0f9a-9c3c-479d-9af0-c182f1c132c9",
+      "edition_id": "f0a66d13-b352-44eb-9ee5-138c6a66484c",
+      "number": 3,
+      "title": "Completare la frase — 96 domande",
+      "status": "published",
+      "active": true,
+      "backend": "legacy",
+      "state": "ready",
+      "generation": 101,
+      "questionCount": 96,
+      "legacyCount": 96,
+      "membershipCount": 96,
+      "contentSha256": "6366771d132b74d66bfdc3b05f82e279792e672d0634356a4067253741e9a8a1",
+      "legacyParity": true,
+      "source_revision_id": null,
+      "summary": null,
+      "validation": null,
+      "currentValidation": {
+        "valid": true,
+        "issues": []
+      }
+    },
+    {
+      "id": "c58b90e2-db2d-42c8-93a3-d69cee8d5bbd",
+      "edition_id": "f19d3143-0194-4243-96b4-336349a45fce",
+      "number": 1,
+      "title": "Raccolta 1 — Ripasso completo delle preposizioni",
+      "status": "published",
+      "active": false,
+      "backend": "legacy",
+      "state": "ready",
+      "generation": 1793,
+      "questionCount": 1770,
+      "legacyCount": 1770,
+      "membershipCount": 1770,
+      "contentSha256": "8fca0226940fd5414356302e223937643d61e9f579a724c0afd48768b89cbfa7",
+      "legacyParity": true,
+      "source_revision_id": null,
+      "summary": null,
+      "validation": null
+    },
+    {
+      "id": "21154b6a-a50c-4e0d-ac6d-b3c256e2e955",
+      "edition_id": "f19d3143-0194-4243-96b4-336349a45fce",
+      "number": 2,
+      "title": "Raccolta 1 — Ripasso completo delle preposizioni",
+      "status": "published",
+      "active": false,
+      "backend": "legacy",
+      "state": "ready",
+      "generation": 1793,
+      "questionCount": 1770,
+      "legacyCount": 1770,
+      "membershipCount": 1770,
+      "contentSha256": "e450810b873d45f499e6b2ae00548184b6055d07b5a83799ac40dc8b1e41a0fc",
+      "legacyParity": true,
+      "source_revision_id": null,
+      "summary": null,
+      "validation": null
+    },
+    {
+      "id": "b8a474ee-74ab-4d2e-8c05-ff149ef717cc",
+      "edition_id": "f19d3143-0194-4243-96b4-336349a45fce",
+      "number": 3,
+      "title": "Raccolta 1 — Ripasso completo delle preposizioni",
+      "status": "published",
+      "active": true,
+      "backend": "legacy",
+      "state": "ready",
+      "generation": 1793,
+      "questionCount": 1770,
+      "legacyCount": 1770,
+      "membershipCount": 1770,
+      "contentSha256": "cda89ca5ee615a416330ebb7345a95ec3051987fa98624e5b25aa8b98c7af0cf",
+      "legacyParity": true,
+      "source_revision_id": null,
+      "summary": null,
+      "validation": null,
+      "currentValidation": {
+        "valid": true,
+        "issues": []
+      }
+    },
+    {
+      "id": "77a1f8a7-305f-415e-aeae-c75c864f6f34",
+      "edition_id": "f19d3143-0194-4243-96b4-336349a45fce",
+      "number": 4,
+      "title": "Raccolta 1 — Ripasso completo delle preposizioni",
+      "status": "draft",
+      "active": false,
+      "backend": "legacy",
+      "state": "ready",
+      "generation": 1793,
+      "questionCount": 1770,
+      "legacyCount": 1770,
+      "membershipCount": 1770,
+      "contentSha256": "cda89ca5ee615a416330ebb7345a95ec3051987fa98624e5b25aa8b98c7af0cf",
+      "legacyParity": true,
+      "source_revision_id": null,
+      "summary": null,
+      "validation": null
+    }
+  ],
+  "theory": [
+    {
+      "path": "content/teoria/costruzione-delle-frasi/avverbi-di-frequenza-italiano.md",
+      "slug": "avverbi-di-frequenza-italiano",
+      "sha256": "db8dcabb54406bf1fb03f28226c72981ec8ba379829b0ce517f30093446ed14d",
+      "title": "Gli avverbi di frequenza"
+    },
+    {
+      "path": "content/teoria/costruzione-delle-frasi/avverbi-di-tempo-italiano.md",
+      "slug": "avverbi-di-tempo-italiano",
+      "sha256": "ab4765b5d241aa65784ea470c81490ec120fcab2bbfc19860d360903511867ca",
+      "title": "Gli avverbi di tempo"
+    },
+    {
+      "path": "content/teoria/costruzione-delle-frasi/comparativo-di-maggioranza-e-minoranza.md",
+      "slug": "comparativo-di-maggioranza-e-minoranza",
+      "sha256": "0287af72579608fe7414973d3262b65d4b923110d3b272f07cb584369fc4eddb",
+      "title": "Il comparativo di maggioranza e di minoranza"
+    },
+    {
+      "path": "content/teoria/costruzione-delle-frasi/comparativo-di-uguaglianza-italiano.md",
+      "slug": "comparativo-di-uguaglianza-italiano",
+      "sha256": "8fb9b4a2993d106aa50f2077a11a10b2299a5b5db8c21ebe4cfcd19d4095b97d",
+      "title": "Il comparativo di uguaglianza"
+    },
+    {
+      "path": "content/teoria/costruzione-delle-frasi/congiuntivo-che-di-infinito.md",
+      "slug": "congiuntivo-che-di-infinito",
+      "sha256": "0ddee0aa2ee53ca831179352852bb4b7f75ba6a413b917fb1882cced8d1c6c2f",
+      "title": "Che + congiuntivo o di + infinito?"
+    },
+    {
+      "path": "content/teoria/costruzione-delle-frasi/le-congiunzioni-italiano.md",
+      "slug": "le-congiunzioni-italiano",
+      "sha256": "676cd98b741a55e6859fff958a3c8b23ca103b21908a4df6f57cb04b90146b87",
+      "title": "Le congiunzioni e i connettivi: collegare le idee in italiano"
+    },
+    {
+      "path": "content/teoria/costruzione-delle-frasi/mentre-durante-italiano.md",
+      "slug": "mentre-durante-italiano",
+      "sha256": "de6f81d702c983a1bfed736f536517597e279e4f7a047445af61d651af82a112",
+      "title": "Mentre e durante: uso, differenze ed esempi"
+    },
+    {
+      "path": "content/teoria/costruzione-delle-frasi/ne-ne-italiano.md",
+      "slug": "ne-ne-italiano",
+      "sha256": "9e2db4907fd1c1e65d2f8d1b3dd2438d75f6faf2762cd6763b3047e0cd34bd4e",
+      "title": "Né… né: la coordinazione negativa e la doppia negazione"
+    },
+    {
+      "path": "content/teoria/lessico/i-giorni-della-settimana-italiano.md",
+      "slug": "i-giorni-della-settimana-italiano",
+      "sha256": "8c9eb998414652dba3f600a163dd6f241a866d37c9c17cbe9faef95ecc1d1c78",
+      "title": "I giorni della settimana"
+    },
+    {
+      "path": "content/teoria/lessico/i-mesi-e-le-stagioni-italiano.md",
+      "slug": "i-mesi-e-le-stagioni-italiano",
+      "sha256": "2ded30d4c2c05d11bcfcea9546e850c7e0d7ee99dbcdcfe2251d0e304bd4ab15",
+      "title": "I mesi e le stagioni"
+    },
+    {
+      "path": "content/teoria/lessico/il-tempo-meteorologico.md",
+      "slug": "il-tempo-meteorologico",
+      "sha256": "b8be2961b3b09083c47945d0f7039228b16cc64e2f78885444e458803c345b9d",
+      "title": "Il tempo meteorologico: parole, espressioni e previsioni"
+    },
+    {
+      "path": "content/teoria/preposizioni/preposizioni-per-funzione-e-verbi-corrigido.md",
+      "slug": "preposizioni-per-funzione-e-verbi-corrigido",
+      "sha256": "e5aec11f129baf34fac67dccca968d46bcbec20babeca93102599063610ba629",
+      "title": "Le preposizioni italiane — Usi, esempi e verbi con preposizione"
+    },
+    {
+      "path": "content/teoria/preposizioni/preposizioni-per-funzione-e-verbi.md",
+      "slug": "preposizioni-per-funzione-e-verbi",
+      "sha256": "a2ebaf0680fdeeb8563fa7373086a22d3f7f000a3bf06d3f8480a928402c9ac5",
+      "title": "Le preposizioni italiane — Usi, esempi e verbi con preposizione"
+    },
+    {
+      "path": "content/teoria/preposizioni/preposizioni-semplici-e-articolate.md",
+      "slug": "preposizioni-semplici-e-articolate",
+      "sha256": "191d90e411c196d4208422eae5ba8537d8ca22238ad0081aa03c736e5db1f31d",
+      "title": "Le preposizioni semplici e articolate: usi, differenze e costruzioni"
+    },
+    {
+      "path": "content/teoria/pronomi/ci-italiano.md",
+      "slug": "ci-italiano",
+      "sha256": "51f8782bec2127899a56ac76d1c2c6812e5994c8e653f5e9f19f5637e4f66795",
+      "title": "CI — Usi, significati e costruzioni nella lingua italiana"
+    },
+    {
+      "path": "content/teoria/pronomi/ne-italiano.md",
+      "slug": "ne-italiano",
+      "sha256": "71b911e3d7e5753df014e1a5355b600024392212258925de8cd1929314e389fc",
+      "title": "NE — Il pronome e la particella pronominale"
+    },
+    {
+      "path": "content/teoria/pronomi/pronomi-relativi-che-e-cui.md",
+      "slug": "pronomi-relativi-che-e-cui",
+      "sha256": "6f87fc6b9bef2cd44bd3a5d4a719d74ca86ba79ff173acdf840ebb8d02fef12d",
+      "title": "I pronomi relativi: che e cui"
+    },
+    {
+      "path": "content/teoria/pronomi/teoria-pronomi-diretti-indiretti.md",
+      "slug": "teoria-pronomi-diretti-indiretti",
+      "sha256": "f1b99814182225f17c95c626acf99c4cff50600957f3430077769e8fbbfc0389",
+      "title": "Pronomi diretti e indiretti: come riconoscerli e usarli"
+    },
+    {
+      "path": "content/teoria/tempi-e-modi-verbali/condizionale/condizionale-passato-teoria.md",
+      "slug": "condizionale-passato-teoria",
+      "sha256": "3b4059ccc038fc481a0a5688184ba2451814c35998f6e8556d64e2cc5c4ae1ed",
+      "title": "Il condizionale passato"
+    },
+    {
+      "path": "content/teoria/tempi-e-modi-verbali/condizionale/condizionale-presente-teoria.md",
+      "slug": "condizionale-presente-teoria",
+      "sha256": "d013c76e70e0c54d28ad255a42e385c1c3b01e8cd5d3762d9713509cbd54782f",
+      "title": "Il condizionale presente"
+    },
+    {
+      "path": "content/teoria/tempi-e-modi-verbali/congiuntivo/congiuntivo-presente-e-passato.md",
+      "slug": "congiuntivo-presente-e-passato",
+      "sha256": "b1ecd1ef32a2001c95ad2eda85c72121d40390759e7afe24f177b34d6e3ef44d",
+      "title": "Congiuntivo presente e passato: formazione e tempi"
+    },
+    {
+      "path": "content/teoria/tempi-e-modi-verbali/congiuntivo/congiuntivo-quando-si-usa.md",
+      "slug": "congiuntivo-quando-si-usa",
+      "sha256": "6aca77cea1334a0d16532026baccd74481d908ea5561d40bac6af8a0b0a90d04",
+      "title": "Il congiuntivo: quando si usa"
+    },
+    {
+      "path": "content/teoria/tempi-e-modi-verbali/forme-implicite/gerundio-teoria.md",
+      "slug": "gerundio-teoria",
+      "sha256": "534944c11194a5f69445e25f04ebd5018385abad88ce7c1367adcded2974c6f3",
+      "title": "Il gerundio"
+    },
+    {
+      "path": "content/teoria/tempi-e-modi-verbali/forme-implicite/participio-passato-teoria.md",
+      "slug": "participio-passato-teoria",
+      "sha256": "84530aa7961bc348d8af1488efe38ae7b9c0d21459c6409197c5b102013c4100",
+      "title": "Il participio passato"
+    },
+    {
+      "path": "content/teoria/tempi-e-modi-verbali/imperativo-teoria.md",
+      "slug": "imperativo-teoria",
+      "sha256": "fa7f8cf9953989229e828281f2232f1e0ed23fc51a07ed1aafa97779f581765c",
+      "title": "L'imperativo"
+    },
+    {
+      "path": "content/teoria/tempi-e-modi-verbali/indicativo/futuro-semplice-teoria.md",
+      "slug": "futuro-semplice-teoria",
+      "sha256": "902151b943cff0bc95b2c0d28a1579f0eeadab1dffc91e2e9bbc565c7a9c6bec",
+      "title": "Il futuro semplice (indicativo)"
+    },
+    {
+      "path": "content/teoria/tempi-e-modi-verbali/indicativo/imperfetto-indicativo-teoria.md",
+      "slug": "imperfetto-indicativo-teoria",
+      "sha256": "a31df78d84a2bc5c988f3fe0776a3a4ae88d379a61c4992f01cb0896c576c215",
+      "title": "L’imperfetto indicativo"
+    },
+    {
+      "path": "content/teoria/tempi-e-modi-verbali/indicativo/passato-prossimo-teoria.md",
+      "slug": "passato-prossimo-teoria",
+      "sha256": "4f14f5f17cbe7d7f99264b0e15771e46f65942c006ea29f27751b94e7e66c3a1",
+      "title": "Il passato prossimo (indicativo)"
+    },
+    {
+      "path": "content/teoria/tempi-e-modi-verbali/indicativo/trapassato-prossimo-teoria.md",
+      "slug": "trapassato-prossimo-teoria",
+      "sha256": "d24c95c3d89fb0ed2e510f6bc283b7822b0fe724a678355fa582c6e52bfd5d10",
+      "title": "Il trapassato prossimo (indicativo)"
+    },
+    {
+      "path": "content/teoria/verbi/verbi-riflessivi.md",
+      "slug": "verbi-riflessivi",
+      "sha256": "c21dd0df0d6be9c2083c2540a7649f67a6df2cf06be8b4baefe1d4fd4e8adc20",
+      "title": "I verbi riflessivi e pronominali"
+    }
+  ],
+  "editorialSamples": [
+    {
+      "revision": "064dc57e-4126-4e61-99b8-98684f4e716e",
+      "questions": [
+        {
+          "id": "andare-1",
+          "sha256": "a4a2b8ef2ff2b984140aeb43e9fddd3f2b48af8a7499e67f6bd5480ff7a1ee83"
+        },
+        {
+          "id": "inc-20261123-25-lavare-ger",
+          "sha256": "eb221ca9f9ded753a083cd487ac3ed46f8668865cf8530d19926713319d5fab5"
+        },
+        {
+          "id": "inc-20261124-38-vivere-imp-neg-voi",
+          "sha256": "b520948e20854825a1f72c9202613e536d001bd16825ebc743cb58ba3188096c"
+        }
+      ]
+    },
+    {
+      "revision": "e12be33d-fb33-483b-aae5-569242220923",
+      "questions": [
+        {
+          "id": "cong-che-di-20261106-001",
+          "sha256": "8601ec0e1d0585a76d37fd761c827de8ff88ba494ae51f9114ee31ae26a13eb3"
+        },
+        {
+          "id": "cong-che-di-20261106-065",
+          "sha256": "a762a8db83230029198261d0b1fbf4f6b31551df66443fd16b26f78e01dc894a"
+        },
+        {
+          "id": "cong-che-di-20261106-128",
+          "sha256": "1a5187e832f51742e9bccf43e9ae4c848ba9eb521f895f8dc227a5d88171e8ef"
+        }
+      ]
+    },
+    {
+      "revision": "723dc78c-f412-4f98-8ba5-76b21834c8f7",
+      "questions": [
+        {
+          "id": "direct-unstressed-io-id",
+          "sha256": "f51c221f78c15fdac391f57b8bfb779ca90e561ee6fd002edbac73677647c55c"
+        },
+        {
+          "id": "indirect-unstressed-io-id",
+          "sha256": "06b1f1b9a11e71429a49434b5e480d25098dcb0937df0a068c6b2f45b49e5e24"
+        },
+        {
+          "id": "indirect-stressed-loro-feminine-id",
+          "sha256": "4019acf2e564ae22dd708fff5dabaa3cf07bfd86b8ca9cf48c6252fe020978eb"
+        }
+      ]
+    },
+    {
+      "revision": "6abb0f9a-9c3c-479d-9af0-c182f1c132c9",
+      "questions": [
+        {
+          "id": "direct-unstressed-io-fr-1",
+          "sha256": "cd6a1d264cb88ce29b5e6a69bd1d0fe7384c00ea571a5b363db2bf3b2686a7ea"
+        },
+        {
+          "id": "indirect-unstressed-io-fr-1",
+          "sha256": "94045a6ae823af63b9cd4048f0133676a1d16ce8c1bc08d29a80a68ce6f8dffc"
+        },
+        {
+          "id": "indirect-stressed-loro-feminine-fr-3",
+          "sha256": "dda258b21b83ddaf8da24988774d29c03d4818165f4b139410f6f911f9783649"
+        }
+      ]
+    },
+    {
+      "revision": "b8a474ee-74ab-4d2e-8c05-ff149ef717cc",
+      "questions": [
+        {
+          "id": "prep-20261109-0001",
+          "sha256": "6647c72fffb3488908da2a19dd84f6eb3a05510ec0baad63c7fd2f70cf173cb8"
+        },
+        {
+          "id": "prep-20261109-0886",
+          "sha256": "d26cf7f05cd9ba116948ca1d30bf4ea0441132092a6586a787ac0502494db37f"
+        },
+        {
+          "id": "prep-20261109-1770",
+          "sha256": "e80ee4db21adc9eec09c4d80baa37cf2a93efb19fc1b56cd5ea313cdf9f2dd62"
+        }
+      ]
+    }
+  ],
+  "theoryUniqueSlugs": true,
+  "migrations": [
+    {
+      "path": "supabase/migrations/20261028000000_minimal_schema.sql",
+      "sha256": "f9d8ff5fa4565887edd7e9ced8e14b8ba194546624a5aaa2abdde9bac8910a9d"
+    },
+    {
+      "path": "supabase/migrations/20261028010000_rls_foundation.sql",
+      "sha256": "0d106ee668159626ab2846c8e2394e8347461b7e92b834b11d9c945d54da2156"
+    },
+    {
+      "path": "supabase/migrations/20261028020000_trusted_grading.sql",
+      "sha256": "bbe6cd3b60cd0253fc59f978e0d25d3013196ca8508cdd163ab6327ce12c6623"
+    },
+    {
+      "path": "supabase/migrations/20261029000000_draft_import.sql",
+      "sha256": "5f2231a12f5557869bc8028674188c73a300f804a5dc1b14064a5e71ed9e1f50"
+    },
+    {
+      "path": "supabase/migrations/20261029010000_primary_categories.sql",
+      "sha256": "7156392445d4d41f669ec407c9d48ff8d004447c110bf13b9354289cddd7e200"
+    },
+    {
+      "path": "supabase/migrations/20261029020000_draft_editor.sql",
+      "sha256": "b66ff6f61bf3114e1df21b44fddeace1ab1b754384b5881dd8447a57a706d5c8"
+    },
+    {
+      "path": "supabase/migrations/20261029030000_publication.sql",
+      "sha256": "ee549da28727fba321980f6a2a88678e283fa2ff1cc1b4ebf794a868998c6a78"
+    },
+    {
+      "path": "supabase/migrations/20261029040000_corrections.sql",
+      "sha256": "a915fb1d611d761dddd0adb56996f0d1ff094811b3aa9d917fa87fdeea350b4b"
+    },
+    {
+      "path": "supabase/migrations/20261029050000_revision_lineage.sql",
+      "sha256": "bf24122f7ea671af476943a94a56324aa4a1203a815356201c0733ba0c7957d4"
+    },
+    {
+      "path": "supabase/migrations/20261029060000_edition_lifecycle.sql",
+      "sha256": "f67b03821acfeb6643908b11e7e33a893ebb3a2c7fde7d6b409d49eb167f9446"
+    },
+    {
+      "path": "supabase/migrations/20261029070000_protected_edition_metadata.sql",
+      "sha256": "83c1b035a7901aa856da5c0c344596cdbd55512b84287417b3df5dc459cade2f"
+    },
+    {
+      "path": "supabase/migrations/20261030000000_flexible_groups.sql",
+      "sha256": "7355fd191db7f27aa8b233f0213ffaba32cae205612341bcf37d0a88a022ef35"
+    },
+    {
+      "path": "supabase/migrations/20261030010000_group_display_names.sql",
+      "sha256": "3fbc7426e136233f60f7bba917080640f40c51ed55a135caddd7a4a194ed2d9a"
+    },
+    {
+      "path": "supabase/migrations/20261030020000_group_name_nonblank.sql",
+      "sha256": "e1599cca10eedfada45f61a4d82e840af82bc5a286d4248cf933884322d9678a"
+    },
+    {
+      "path": "supabase/migrations/20261031000000_permanent_group_deletion.sql",
+      "sha256": "15bfba3d76f9211607a52794db3091c6ae1d1b480340c855a1c3598ff10aa6c7"
+    },
+    {
+      "path": "supabase/migrations/20261031010000_group_deletion_locks.sql",
+      "sha256": "971bc259815b034d3a225a77f224e017aa8ed7f733fe10e35a4ac75bc1452d8e"
+    },
+    {
+      "path": "supabase/migrations/20261101000000_incremental_import.sql",
+      "sha256": "7a8fea07bc43004a91fdb3bb5ddd51f948650cb76968cf16890d1c80877fca95"
+    },
+    {
+      "path": "supabase/migrations/20261103000000_account_approval.sql",
+      "sha256": "52efdb4a8861ef89a92cb1b8569ebf413decc5d0ccb240903a0fdd90780768e5"
+    },
+    {
+      "path": "supabase/migrations/20261103010000_saved_attempts.sql",
+      "sha256": "71cd9aa26f9b28c09272599586cc8ec0c655cec4251ac7dd9159a5602792a67b"
+    },
+    {
+      "path": "supabase/migrations/20261104000000_learner_history.sql",
+      "sha256": "8d9ababce3db18696c8efc772903f52dd4e467646846a9095caa84513dd74557"
+    },
+    {
+      "path": "supabase/migrations/20261104010000_abuse_limits.sql",
+      "sha256": "ff09bc8acf2cb507ea210a41623b1ffb584c6ad51f67a9b2915cc4d073d83d8f"
+    },
+    {
+      "path": "supabase/migrations/20261104020000_account_erasure.sql",
+      "sha256": "48ddf4392908663043179b58aa586758a3d6354e3e589b317765ae6493645b33"
+    },
+    {
+      "path": "supabase/migrations/20261106000000_impersonal_conjugations.sql",
+      "sha256": "d7d0a9357cef251aae17ed724fbe4a1cd811398b7436f409a0d741a5f41fd328"
+    },
+    {
+      "path": "supabase/migrations/20261109000000_question_subtopic_metadata.sql",
+      "sha256": "f127ecb135282a120c0e8bb2f389dafcd814a872d2240def55ebfb393c86e0be"
+    },
+    {
+      "path": "supabase/migrations/20261112000000_incomplete_attempt_persistence.sql",
+      "sha256": "8a5e977f4019935c8e5995528ff352e68ae7f69a5c818c56f5ddc967c1b888b1"
+    },
+    {
+      "path": "supabase/migrations/20261113000000_revision_capacity.sql",
+      "sha256": "90a464551540892b6a56aeca21a918a00dc376fed5c70fa2ed5605c32573c6e7"
+    },
+    {
+      "path": "supabase/migrations/20261114000000_imperative_conjugations.sql",
+      "sha256": "464cfe27cea047c3910d0fb2987c34253362457870e55c2f9f33dce8a6e987ca"
+    },
+    {
+      "path": "supabase/migrations/20261115000000_category_display_settings.sql",
+      "sha256": "3d79878c08992ee59c0a3e9cdbd3439b7f4cfa8e2e186d7dc666d3e7b81a262b"
+    },
+    {
+      "path": "supabase/migrations/20261115010000_question_storage_foundation.sql",
+      "sha256": "6b76364d72e2ac4be2a98e9ec4795a2da1d76ec4b5a32974a7d4000dfbbe0fc5"
+    },
+    {
+      "path": "supabase/migrations/20261115020000_historical_question_resolution.sql",
+      "sha256": "5bffee3e1086a62040b9c759d634872031b18797842cf0f2ca909e960379257e"
+    },
+    {
+      "path": "supabase/migrations/20261115030000_selective_question_retrieval.sql",
+      "sha256": "71bc3eb390cfe8a9231523acae6337ebb194fdca05065eaca77d2cdf5a207685"
+    },
+    {
+      "path": "supabase/migrations/20261115040000_incremental_question_administration.sql",
+      "sha256": "fd37285c9a6abc3a08d50ff7a23d506a7831ad322095890052b72e775d8b16cb"
+    },
+    {
+      "path": "supabase/migrations/20261116000000_generation_bound_publication.sql",
+      "sha256": "77d5f70de64ef9c1f3608181f2ae50e7340bbcba02229c7edcc1c5632a404eff"
+    },
+    {
+      "path": "supabase/migrations/20261116010000_certification_coverage_performance.sql",
+      "sha256": "80676fbb64a63d416e79ffe13685a66aaa4d9a2581ddf14e6ddc6c84c1594a3e"
+    },
+    {
+      "path": "supabase/migrations/20261116020000_companion_lifecycle.sql",
+      "sha256": "0594bb23dfb34db23e7b73f09876c9ecd1b64c4e7714aeae85ab0e5c126419bc"
+    },
+    {
+      "path": "supabase/migrations/20261116030000_operational_admin_transport.sql",
+      "sha256": "8ee24481ae2e08614554c3b86798f208e3aff6c7fbdfdeab3291cf4c5f61b19e"
+    },
+    {
+      "path": "supabase/migrations/20261117000000_bounded_certification_documents.sql",
+      "sha256": "e4b4186f7406cf7b656f7c94bdb7e2c7024d1e116fc1391fe3febf15aaa6a447"
+    },
+    {
+      "path": "supabase/migrations/20261117010000_page_attestation_contributions.sql",
+      "sha256": "e0b239714837e26d4184d513cdfc66437ed110458b82bd0ed7dd78c4ceebce2e"
+    },
+    {
+      "path": "supabase/migrations/20261117020000_historical_reference_transition.sql",
+      "sha256": "1dcf7700a3cd05aa55dfcaaf310fed5844461a46cc3e55750a8379aa59738153"
+    },
+    {
+      "path": "supabase/migrations/20261122000000_native_admin_compatibility.sql",
+      "sha256": "3781e97e15d95d3fb476adcf44c361fa958a947e31a2c640b1754289da30bd01"
+    }
+  ],
+  "anonymousHttp": {
+    "catalogStatus": 200,
+    "groups": [
+      {
+        "slug": "congiuntivo-che-o-di-infinito",
+        "number": 1,
+        "questionCount": 128
+      },
+      {
+        "slug": "preposizioni-semplici-e-articolate",
+        "number": 1,
+        "questionCount": 1770
+      },
+      {
+        "slug": "pronomi-esercizi",
+        "number": 1,
+        "questionCount": 32
+      },
+      {
+        "slug": "pronomi-esercizi",
+        "number": 2,
+        "questionCount": 96
+      },
+      {
+        "slug": "ripasso-sintetico",
+        "number": 1,
+        "questionCount": 15160
+      }
+    ],
+    "keyTableStatus": 401,
+    "protectedFieldsAbsent": true
+  },
+  "capture": {
+    "method": "Docker exact named everyday container; psql -X -qAt ON_ERROR_STOP; explicit REPEATABLE READ READ ONLY transaction, 30s statement deadline; protected source payloads held in memory only, never in receipt",
+    "inspectionScriptSha256": "336ff3b0e19dff71dba9b4526d6514cf336ff7bd14273cb209c92a0f78fa78d3",
+    "schemaValidation": "existing validateRevisionJson publish for four legacy actives; createQuizSchemaV1 actual-count offline-only for native, existing getConjugationCoverage and recorded generation-bound certificate",
+    "editorialApproval": "PENDING owner decision; representative samples only",
+    "allRetainedLegacyParity": true
+  },
+  "theoryRuntimeRead": {
+    "listed": 30,
+    "individuallyReadable": 30,
+    "source": "Existing listLessons/readLesson, actual content directory; no HTTP rendering claim"
+  }
+}

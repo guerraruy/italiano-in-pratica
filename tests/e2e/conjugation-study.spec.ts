@@ -86,6 +86,22 @@ test("multi-verb study modal, global correction, safe selection changes and retr
     const bounds = (await input.boundingBox())!; expect(bounds.height).toBeGreaterThanOrEqual(44); expect(bounds.width).toBeGreaterThanOrEqual(100);
     expect(await input.getAttribute("aria-label")).toMatch(/andare|applaudire/);
   }
+  // Measure the unfocused input boundary, including Tailwind's CSS color space,
+  // against the white input surface instead of asserting a utility class.
+  const boundaryContrast = await fields.nth(1).evaluate(element => {
+    const canvas = document.createElement("canvas"); canvas.width = canvas.height = 1;
+    const context = canvas.getContext("2d")!;
+    const luminance = (color: string) => {
+      context.fillStyle = color; context.fillRect(0, 0, 1, 1);
+      const rgb = Array.from(context.getImageData(0, 0, 1, 1).data).slice(0, 3).map(v => {
+        const channel = v / 255; return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+      });
+      return rgb[0] * 0.2126 + rgb[1] * 0.7152 + rgb[2] * 0.0722;
+    };
+    const style = getComputedStyle(element), border = luminance(style.borderTopColor), surface = luminance(style.backgroundColor);
+    return (Math.max(border, surface) + 0.05) / (Math.min(border, surface) + 0.05);
+  });
+  expect(boundaryContrast).toBeGreaterThanOrEqual(3);
   await page.getByLabel("andare · presente · io", { exact: true }).fill(" VADO ");
   await page.getByLabel("andare · presente · tu", { exact: true }).fill("errore");
   await page.getByLabel("andare · passato prossimo · io", { exact: true }).fill(" SONO  ANDATA ");

@@ -1,0 +1,276 @@
+# Production release packet — 5.4-B / 5.5-A–D
+
+Prepared 2026-11-25. **Preparation only; no hosted actions authorized or performed.**
+5.4-A is DONE. Current content and migration identities are in
+[the sanitized manifest](evidence/release-content-2026-11-25.json);
+[Italian owner approval](release-content-approval.md) is still required.
+The source manifest records an uncommitted candidate, not an approved production artifact.
+
+## 1. Minimal topology and configuration contract
+
+One Next.js application on Vercel; one dedicated Supabase backend per hosted
+environment. Keep everyday LOCAL unchanged. Preview uses an isolated Supabase
+project, synthetic learners, separate credentials/signing key and Vercel Authentication.
+No preview points at production. Avoid automatic integration provisioning or Git
+production deploys; use an owner-controlled manual release. A custom domain is optional
+for preview; a stable HTTPS URL is mandatory for mail and origin checks.
+
+| Setting | Where / requirement |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | Build + runtime, respective environment's HTTPS project URL. Public. |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Build + runtime, matching public key. Public; grants/RLS still required. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-only secret, matching backend. No direct application table privileges beyond tracked grants; never expose to components/build output. |
+| `ATTEMPT_SIGNING_SECRET` | Server-only 64 random hex characters (32 bytes), stable across all instances of that environment; distinct across environments. Rotation invalidates signed attempts/erasure receipts and limiter identities; plan separately. |
+| `SCALABLE_ADMIN_TRANSPORT_ENABLED=1` | Server-only, **after** target certification/references/permissions and SQL `private.admin_transport_gate.enabled=true` are verified under explicit activation authorization. Both gates required for native administration. |
+| Never deploy | `TEST_*`, `SQS*`, `IIP_ABUSE_LOCAL_MODE`, `IIP_THEORY_FIXTURES`, `IIP_SECURITY_BUILD_MARKERS`, Docker/LOCAL database overrides. Do not fabricate `VERCEL=1`; actual Vercel ingress supplies it. |
+| Supabase service configuration | SMTP credentials, Auth site URL/redirects, templates, limits and DB operator connection belong in protected provider/operator settings, **not** browser environment variables. No runtime `DATABASE_URL` is needed by this app. |
+
+Next.js preset, repository root, `npm ci --ignore-scripts`, `npm run build`, default
+`.next` output, standard Node runtime (not a static export). Node is constrained to
+22.x, minimum 22.22.2; `.nvmrc`/CI use 22.23.3. This avoids the old broad engines
+range selecting a different major on Vercel. Record actual provider build/runtime
+patches; Vercel manages patch updates. Do not add a second backend or migrate/seed
+from build hooks. Existing file tracing includes `content/teoria/**/*.md` in proxy,
+theory and linked catalog routes; check the deployed lesson URLs in preview.
+
+Proposed compute region: Frankfurt (`fra1`) with Supabase in a matching EU region,
+subject to owner availability/tier/budget approval. Verify selected project defaults:
+function duration **at least 120s** for administrative paths (80s application RPC
+abort, 60s SQL bounds plus overhead); record effective PostgREST role/SQL and pool
+timeouts, actual 2 MiB requests / bounded 512 KiB pages and historical 2 MiB item
+exception. Default platform request/response limits are not a substitute for the
+app's stricter limits. Full exports/large approved responses must fit actual hosted
+limits; use existing bounded parts, never a truncation or global timeout increase.
+No volume benchmark is required. Verify duration/memory/body compatibility before
+accepting the hosted flow; provider failures remain release blockers.
+
+## 2. Supabase/Auth/admin setup checklist (future authorized execution)
+
+1. Record owner/team, project ID/reference, region, plan/cost cap, HTTPS API hostname,
+   direct/session-pool operator endpoint, database version, exposed schemas and
+   service operator. No credentials in this packet, argv, traces or CI.
+2. Inspect actual ledger SQL/catalog/data and select §5's route **before** migration.
+   Public API exposes only `public`; keep `private` unexposed/default-deny and
+   auto-exposure off. Preserve tracked RLS, restricted columns, security-definer
+   search paths, ACLs, reference constraints and effective request deadlines.
+3. Auth: email/password, minimum 12 characters, confirmation required, no anonymous
+   Auth signups. Keep native Auth/email abuse limits, plus existing shared PostgreSQL
+   application quotas. Configure actual HTTPS Site URL per environment, and only
+   exact approved redirect origins/paths (including `/auth/conferma` where needed).
+   No broad production wildcard or localhost fallback. The existing Italian
+   confirmation template uses **`.SiteURL`**, not arbitrary deployment URLs:
+   a stable preview URL is therefore needed. Protected-preview recipients need
+   Vercel access when following that callback. Do not rewrite the Auth flow.
+4. Upload `supabase/templates/confirmation.html` and Italian subject
+   “Verifica la tua email — Italiano in Pratica”; keep its advertised one-hour
+   validity consistent with actual token expiry (3600s). Select custom SMTP with
+   verified sender/domain, SPF/DKIM/DMARC and TLS. Disable link tracking that rewrites
+   verification links. Record sender identity, EU/transfer/retention facts and
+   delivery/failed-send monitoring. Default Supabase mail is only suitable for
+   restricted team-recipient experiments, not learner launch. Test actual Italian
+   email and callback, not just template source. Do not enable unimplemented
+   password-reset or marketing flows.
+5. Create/verify the intended real admin identity via supported Auth flow. Using a
+   separately authorized owner SQL connection, follow the out-of-band UUID-bound
+   [admin procedure](../README.md#out-of-band-admin-provisioning-procedure), exactly
+   one verified profile, role `admin`, status `approved`; confirm actor/time in the
+   private operator log. Do not execute the historical reset/test examples beneath
+   it. Never seed fixture admins, infer roles from signup metadata, or grant browsers
+   provisioning/service credentials. Recheck real admin login and nonadmin denial.
+6. Enable SQL/native application gates only after §5 acceptance. Record both values
+   and exact source release. Refresh/check PostgREST RPC cache under the provider's
+   supported procedure. No server flag alone proves activation.
+
+## 3. Owner decisions (recommendations, not approvals)
+
+Existing controller/contact and retention targets are **already approved** in
+[PRIVACY_REVIEW.md](../PRIVACY_REVIEW.md); do not ask the owner to redesign them.
+
+| Decision still needed | Practical recommendation / consequence | Gate |
+|---|---|---|
+| Content/reviewer | Accept the five exact active revisions and 30 lesson hashes in the Italian summary, with disclosed linguistic limitations. No manual review of every conjugation required. | Approved-content preview / production |
+| Accounts/history transfer | New production registrations; retain **all** existing LOCAL accounts/history/revisions intact. Preview has synthetic learners only. This avoids unnecessary personal-data transfer; it does **not** authorize deleting the source or silently dropping history if transfer is chosen. | Data-copy scope before preview; production |
+| Supabase/Vercel ownership, tier/budget | Owner-controlled separate preview/production projects, MFA, least privilege, EU Frankfurt if available. Confirm actual spending ceiling and backup entitlement; no invented price/plan capability. | Provisioning / preview |
+| URL/domain/DNS | Stable protected preview URL; use Vercel URL initially if a custom domain is not ready. Owner selects production hostname and controls DNS. | Mail preview / production |
+| SMTP/provider/sender | Existing trusted transactional SMTP provider with verified sender and suitable data-processing terms; no new vendor account is assumed. | End-to-end registration preview / public launch |
+| Privacy facts/legal review | Confirm actual provider/subprocessor locations/transfers, purposes/legal bases, Auth audit/flow expiry, logs and backups. Update Italian `/privacy` provider/verification text only from verified facts; obtain owner/legal acceptance. No compliance certification inferred. | Public production; before any real personal-data preview |
+| Retention enforcement | Existing targets: unverified 30d; verified pending/rejected 90d; suspended up to 12 months with review; approved history while account exists. Owner reviews candidates monthly and stalled erasures each working day; no automatic purge or actual erasure authorized. | Operational production sign-off |
+| Backup/recovery | Daily encrypted protected backup, proposed RPO 24h/RTO one working day, 7-day rolling retention plus pre-release backup held through the agreed recovery window. Select named custodian, independent copy, recovery-key custody and supported restore method; actual entitlement/retention must be confirmed. Final migration snapshot aims at zero migration-induced loss. | Before high-risk migration / production |
+| Erasure and restores | Follow existing supported Auth hard-delete/recovery protocol. Keep minimum protected outstanding-erasure/recovery evidence outside the backup being restored, bounded by owner policy; after restore suppress/re-complete erased identities **before** reopening Auth/writers. No resurrected accounts or unsupported Auth-table purge. | Production restore readiness |
+| Monitoring/operator | Owner as primary operator plus nominated backup if available; provider dashboards/status/alerts, no new tracker. Page for repeated failed saves/publishes/erasures, sustained 5xx >1% for 5min, unavailable DB/mail or failed backup; review p95 >2s, quota spikes, disk >70% and cost cap. Initial 24h post-launch observation; daily first-week review. Thresholds are proposed, not installed alerts. | Production handover |
+| CI/source promotion | Approve manual GitHub workflow or equivalent local evidence, exact source snapshot and subsequent separate commit/push permission. No automatic production promotion or hosted secrets in CI. | Frozen candidate / preview |
+
+Before production, replace the public notice's pre-launch caveats with accurate
+accepted facts; no user-facing claim of verified providers while they remain unknown.
+Redact `/auth/conferma` query strings/token hashes at Vercel and provider logging
+layers; existing Next development-log exclusions do not configure hosting. Omit
+request bodies/credentials/cookies, answers and raw personal errors; keep application
+fixed-category diagnostics. Verify retention/access of provider logs and traces.
+
+## 4. Reproducible source and checks
+
+Prerequisites: supported Node/npm, clean reviewed checkout (`.nvmrc`), lockfile,
+Docker with the existing IPv4-loopback bridge and free 3100/55420/55421/55422/55424
+for disposable tests, pinned CLI supplied by npm's platform package and Playwright
+Chromium/system libraries. Never load production/everyday dotenv into tests.
+
+```sh
+npm ci --ignore-scripts
+npm run lint
+npm run typecheck
+npm run test:unit
+npm run build
+npm run test:security:assets
+npm audit --audit-level=moderate
+git diff --check
+```
+
+These are the fresh-checkout gate, **not** a claim that every command/full suite was
+rerun this session. The session record in the plan lists exact scoped execution.
+The manual-only [workflow](../.github/workflows/release-checks.yml) contains these
+steps and optional guarded isolated authorization/integrity + critical browser
+checks. It has read-only repository permission, pinned actions, no production
+secrets, no trace/artifact uploads, no deployment/seed/migration hook and no push/PR
+trigger. It has not run on GitHub. Owner review/dispatch is needed after a separately
+authorized commit/push. Native historical transition remains its separate reviewed
+phased gate, not an ordinary final-schema replay. Reuse completed 08C/D/E/09
+security/history/restore evidence and 5.4-A's 131+2 browser cases; do not run a new
+full viewport matrix merely to prepare documentation. Any changed security/data
+path or concrete platform failure requires its affected isolated checks.
+
+Dependency disposition: eight moderate entries in the previous audit represented
+one [minimatch glob-amplification advisory](https://github.com/advisories/GHSA-g3hv-75wg-m249),
+reachable through development TypeScript-ESLint glob processing; no production
+dependency finding was reported. Treat untrusted source/globs on CI as potentially
+resource-exhausting; do not give untrusted builds credentials. The compatible
+`typescript-eslint` **8.72.1 → 8.74.0** lock update stays within existing
+`eslint-config-next@16.4.6`'s `^8.56.0` range and uses minimatch **11.0.9** (fixed
+range starts at 11.0.1). No Next/React/application dependency upgrade or audit waiver.
+Historical 39-file LOCAL package remains immutable/NO-GO on today's 40-file tree;
+its unit checker and the historical phased-runner unit checker now use explicit
+synthetic 39-file fixtures and also assert refusal of the real current tree. The
+unchanged `scripts/question-storage/phased.ts` ends at migration 39: its
+`SQS08C_HISTORY=1` invocations require that reviewed historical source snapshot,
+not today’s 40-file root. A current target rehearsal must explicitly package that
+boundary plus the reviewed 40th migration, as part of 5.5-D; do not bypass its guard. It is never a production migration packager.
+
+## 5. Migration/data/recovery worksheet — bind before execution
+
+**Target unselected/uninspected. No target-specific rehearsal has passed.**
+Use the current manifest's ordered **40** migrations (latest
+`20261122000000_native_admin_compatibility.sql`), plus reviewed helper/RPC/runtime
+hashes. The old 39-file lock is archived LOCAL evidence and intentionally refuses
+today's source; do not edit it to manufacture deployment approval. Never replay
+the LOCAL ledger's differing historical SQL as a hosted repair.
+
+The next authorized setup session must fill one private target sheet per environment:
+project ref/owner, API + DB endpoint identities, PG/extension versions, complete
+ordered ledger including stored SQL, catalog/ACL/RLS/RPC hashes, content/revision
+generations/counts/digests, history/actor reference scope, current gates, selected
+route, writer-fence/drain method, backup/restore receipt + custodian, execution
+manifest, budgets, operator, authorized operations and recovery stop points.
+Blank identity/route/restore fields mean **NO-GO for writes**, not another feature task.
+
+| Observed target | Safe route and required proof |
+|---|---|
+| New empty project | Confirm no application/Auth content to preserve. Replay exact ordered migrations in a private seed-disabled workdir, with target routing independently verified. No `db reset`, `seed.sql`, fixture admin or automatic build migration. Migrations install schema with native gate closed; they **do not install source content, bootstrap real admin, validate/retire the legacy history FK, or enable native transport**. Rehearse content/reference activation below on a disposable representative clone before the target write. |
+| Populated pre-native target | Fence all app/admin/Auth/external writers and drain accepted requests. Preserve authentic ledger and take verified backup. Stage only through the first 32 migrations (through `20261115040000`), bounded source-equal companions for **every retained revision**, independent complete parity + fresh generation checks, then the reviewed suffix through 40. Do not expose the whole suffix before companions are certified. Match original LOCAL discrepancy preconditions only if actually present; never repair ledger opportunistically. |
+| Existing final/native schema | Verify ledger/schema/effective grants/references and ready companions exactly. Use matching certified content/state; **missing published companions after the guarded boundary is a stop**, not permission to run old backfill tools or disable lifecycle triggers. A target-specific supported data-copy/forward adapter must be reviewed/rehearsed if needed. |
+
+Content transfer is separate from migration. Existing JSON/ZIP export preserves
+educational payloads; it is **not** an Auth/history/complete-lineage backup. Current
+native collection cannot be transferred as one legacy 2 MiB/6,000-item document.
+Use existing bounded exports/import/certification for a newly approved content-only
+publication, or a reviewed exact-ID snapshot transfer for preserved revisions and
+history. Decide the route with the owner first. Preserve fixed study group UUID
+`30000000-0000-4000-8000-000000000001`; do not silently create a random replacement.
+Map provenance/admin actor FKs explicitly if accounts are not transferred; do not
+invent actors, strip audit, renumber revisions or rewrite accepted answers. Retain
+all source revisions/history regardless of what the owner selects for a fresh target.
+Ordinary JSON reimport is not proof of preserved revision IDs/grades/lineage.
+
+For a preservation transfer include public/private content, all selected current
+and historical revisions/memberships/versions/keys/declarations/certificates,
+lineage/provenance/active pointers, profiles/Auth identities and saved result
+references **only under the agreed policy**. Use provider-supported Auth migration;
+do not assume JWTs/passwords/providers survive copying application tables alone.
+Do not restore LOCAL synthetic users or roles over managed provider roles.
+
+On a disposable target following the selected path, independently verify restored
+archive/config availability, exact source-equal content/counts/IDs, no missing keys,
+no invalid FKs/orphans, own-history/other-user/admin denials and original grades.
+Verify `private.qs_transition_history_references()` prerequisites and exact dormant
+routine before the separately authorized owner invocation: add/validate membership
+FK **before** retiring only the discovered legacy question FK. Empty history is
+not a waiver. Confirm saved answers→membership→same-group version/key chain, RLS,
+current published certificates and actual PostgREST schema cache/deadlines.
+Only then open the SQL gate and enable the server flag coherently. Use a native
+synthetic save/correction/history test only on that isolated target to prove it.
+
+Backup/restore: use the provider-supported exact-version export/restore procedure,
+not an indiscriminate whole-LOCAL role/cluster overwrite into managed hosting.
+Cover `public`, `private`, Auth where authorized, authentic migration history,
+functions/grants/RLS/sequences and external config/SMTP/templates/signing keys;
+Storage bytes if enabled are separate from database backups. Custody: encrypted,
+private, outside Git/app/static/cloud-sync, independent accessible recovery copy,
+checksums, retained compatible app artifact and separate recovery-key access.
+Verify decryption plus **independent restore and authorization/content/history
+checks**, not just archive listing. Existing LOCAL recovery receipts are reused;
+they do not establish hosted target entitlement, portability or restore timing.
+No new rehearsal against genuine data is possible until target/data scope is selected.
+
+Stop on identity/ledger drift, missing protected backup, fence loss, partial/stale
+certificate, unresolved actor/history references, timeout, secret exposure or failed
+permission check. Interrupted copy/certification resumes through committed checkpoints
+and operation receipts; lost HTTP acknowledgment is reconciled before retry. Keep
+writers fenced until consistency is proven. Do not reset, disable triggers/RLS,
+fabricate mirrors or delete history to obtain a green result.
+
+## 6. Protected preview, promotion and rollback
+
+Next owner-authorized action: bind targets and fill the decision sheet, authorize
+Supabase/Vercel setup, exact disposable rehearsal/content operations and one protected
+preview deployment. Protect **all preview/alternate URLs** with Vercel Authentication;
+give named reviewers access and verify callback behavior. No public bypass token or
+production key in automated probes. Preview and production public Supabase build
+variables differ: build for each intended backend; do **not** promote preview JS
+compiled against the synthetic backend unchanged into production.
+
+Preview receipts: exact source/build/config identities; all five approved catalog
+counts; selected six-person/impersonal/imperative quiz and study; corrections/retry;
+theory routes/assets; Italian signup/email/callback→pending→approval→new save→second
+session history; denied statuses/other-user/admin/RLS/key access; native bounded
+import/edit/certify/publish without rebuild and original history unchanged. Check
+HTTPS/no-store/HTML+RSC+assets, actual trusted-ingress overwrite and shared quotas,
+safe 429/503, logs/redaction, provider deadlines and backup/restore receipts. Use
+small agreed probes, no saturation, benchmarks or full responsive repeat.
+
+Production needs separate explicit approval of exact source/artifacts, backend,
+content/transfer/migrations, operator/window, privacy facts and backup/recovery
+packet. Recheck drift and protected backups; deploy the production-bound build,
+then non-destructive smoke + exact pointer/content/history comparison. No synthetic
+production writes without separately named scope. Record URL/version, operator,
+observation window, backup schedule/last successful restore and incident escalation.
+
+Recovery order: stop promotion; reconcile uncertain commits; roll back **app only**
+to a verified native-compatible artifact/config if schema/data remain compatible;
+otherwise fence writers and apply reviewed forward recovery. Never reinstall a
+legacy-only writer/FK after native saves, roll back database blindly, or restore
+over new learner work. Database restore is separately authorized last resort with
+accepted RPO/new-write/erasure reconciliation and an independently proven backup.
+First launch has no older hosted app to assume safe: retain the exact preview-tested
+native-compatible candidate and recovery instructions before opening public traffic.
+
+## Official provider references checked 2026-11-25
+
+- [Vercel Node versions and engine selection](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions)
+- [Vercel scoped environment variables](https://vercel.com/docs/environment-variables)
+- [Vercel deployment protection](https://vercel.com/docs/deployment-protection)
+- [Vercel function duration/body/response limits](https://vercel.com/docs/functions/limitations)
+- [Supabase redirects](https://supabase.com/docs/guides/auth/redirect-urls)
+- [Supabase custom SMTP restrictions/setup](https://supabase.com/docs/guides/auth/auth-smtp)
+- [Supabase backup coverage](https://supabase.com/docs/guides/platform/backups)
+- [Supabase managed backup/restore procedure](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore)
+
+Provider capabilities/entitlements must be confirmed on the actual selected accounts;
+these references are guidance, not target observations or invented policy facts.

@@ -1,8 +1,24 @@
 # Studia le coniugazioni — S-CONJ-STUDY-01
 
+**Stato corrente (25 novembre 2026):** la selezione comprende più verbi e tempi;
+la verifica e «Riprova» agiscono sull’intera sessione, con conteggi complessivi e
+indicatori per risposta. Il modal «Scegli verbi e tempi» conserva la selezione e
+protegge le risposte in corso con conferma esplicita. Questa è la successiva
+decisione approvata, registrata in IMPLEMENTATION_PLAN.md (9963c78 e 5.4-A).
+Le frasi più vecchie di SPEC §5.4 sui comandi indipendenti per blocco sono una
+discrepanza documentale segnalata; SPEC non viene modificato senza autorizzazione.
+L’inventario storico del 13 novembre qui sotto non è il contenuto di rilascio:
+il manifest corrente è [release-content-2026-11-25.json](evidence/release-content-2026-11-25.json).
+
 La sezione pubblica `/studia/coniugazioni` usa la revisione pubblicata corrente del gruppo **Coniugazioni — Risposta scritta**, identificato sul server da `30000000-0000-4000-8000-000000000001`. Non usa l’inventario dell’audit come database e non genera forme mancanti. Il riferimento dell’audit del 13 novembre 2026 conta 81 verbi, 5.152 slot completi e 5.176 domande: i sei slot di andare/presente hanno ciascuno cinque candidati. Le risposte di tutti i candidati di uno slot vengono unite senza eliminare alternative distinte.
 
 ## Contratto pubblico e sicurezza
+
+Con l’archivio nativo corrente, il selettore usa anche `/api/studio/coniugazioni/verbi`
+con `prefix` e `cursor`, paginazione limitata e risposta senza chiavi. La UI compone
+più verbi tramite richieste separate: il contratto di ciascuna richiesta di blocchi
+resta limitato a un verbo. Le query legacy descritte sotto sono il percorso di
+compatibilità; la lettura nativa usa le proiezioni selettive certificate.
 
 `GET /api/studio/coniugazioni` restituisce solo l’inventario dei verbi dichiarati dalla pubblicazione. Con `verb=andare` restituisce i tempi completi osservati per quel verbo, senza risposte. Con `verb=andare&tense=presente&tense=gerundio` restituisce soltanto i blocchi selezionati, con `tense`, eventuale `polarity` e `slots` composti da `person` e `acceptedAnswers`. Le risposte includono anche l’inventario pubblico di selezione (`verbs`, `verb`, `tenses`); mai prompt, spiegazioni, ID di domande/revisioni, opzioni, dati amministrativi o personali. Un solo verbo per richiesta, al massimo 24 tempi distinti e 8.192 caratteri URL; valori non dichiarati o blocchi incompleti vengono rifiutati. Nessun selettore arbitrario di gruppo, revisione o domanda è accettato.
 
@@ -12,7 +28,7 @@ Il lettore server verifica il gruppo, la visibilità pubblicata, la categoria co
 
 ## Presentazione e limiti linguistici
 
-- Le tabelle rispettano l’ordine dei paradigmi condivisi: sei persone, forma unica, oppure tu/Lei/noi/voi in due blocchi di imperativo. Ogni blocco ha rivelazione/correzione e ripetizione indipendenti. In modifica, persona e campo condividono una riga; Invio passa al successivo campo editabile in ordine visivo, anche nel blocco seguente. Alla fine passa al pulsante di verifica senza attivarlo. Dopo la verifica i campi scompaiono: la forma è nera per i vuoti, verde per risposte corrette, nera con errore digitato in rosso tra parentesi per risposte errate. Le etichette di correttezza rimangono solo per lettori di schermo; Riprova ripristina campi vuoti e focus. Il participio passato viene indicato come forma di dizionario maschile singolare, senza inventare altre flessioni.
+- Le tabelle rispettano l’ordine dei paradigmi condivisi: sei persone, forma unica, oppure tu/Lei/noi/voi in due blocchi di imperativo. Verifica e ripetizione sono globali per la sessione selezionata. In modifica, persona e campo condividono una riga; Invio passa al successivo campo editabile in ordine visivo, anche nel blocco seguente. Alla fine passa al pulsante di verifica senza attivarlo. Dopo la verifica i campi scompaiono: la forma è nera per i vuoti, verde per risposte corrette, nera con errore digitato in rosso tra parentesi per risposte errate. Indicatori ed etichette comunicano la correttezza; Riprova ripristina campi vuoti e focus. Il participio passato viene indicato come forma di dizionario maschile singolare, senza inventare altre flessioni.
 - La notazione compatta di genere (`sono andato/a`, `siamo andati/e`) viene usata soltanto nei quattro tempi composti riconosciuti, quando coincidono ausiliare essere/persona, eventuale clitico riflessivo e due forme pubblicate con la stessa base e le desinenze di genere attese. La notazione è solo visiva e non è accettata come nuova risposta. Una forma senza controparte rimane tra le alternative non classificate. Le risposte con avere e tutte le forme non riconosciute rimangono visibili come forme accettate, senza attribuzioni di senso/transitività.
 - Per appartenere sono presenti entrambi gli ausiliari nei quattro tempi composti. Per cambiare, cominciare, continuare, correre e diminuire il materiale pubblicato comprende entrambi solo in congiuntivo passato e condizionale passato; passato prossimo e trapassato prossimo riflettono esercizi contestuali con avere. Le tabelle non sono una descrizione esaustiva di tutti gli usi possibili. Occorre revisione linguistica prima di aggiungere rami mancanti o etichette semantiche.
 - Potere, dovere e volere hanno avere nei composti pubblicati: non si deduce da questo una regola universale sui verbi servili. Il valore esortativo raro di vogli viene segnalato; le varianti non credete/non crediate e le collocazioni alternative dei pronomi restano accettate senza altre classificazioni. L’ortografia degli apostrofi resta quella pubblicata e non viene equiparata automaticamente ad altre grafie.

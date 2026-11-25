@@ -18,7 +18,7 @@ export const approvalIt = {
   registered: "Registrazione", history: "Attività amministrativa recente", noHistory: "Nessuna modifica registrata.",
   actor: "Amministratore", target: "Studente", date: "Data", back: "Torna all’amministrazione",
   confirmDescription: {
-    approved: "L’account avrà accesso alle funzionalità riservate agli studenti approvati. I risultati non vengono ancora salvati.",
+    approved: "L’account avrà accesso alle funzionalità riservate agli studenti approvati, inclusi il salvataggio dei nuovi risultati e la cronologia personale.",
     rejected: "La registrazione sarà rifiutata. L’account e gli eventuali risultati saranno conservati. Gli esercizi pubblici resteranno disponibili.",
     suspended: "La sospensione rimuove l’accesso alle funzionalità riservate dalla prossima richiesta, anche con una sessione già aperta. L’account e gli eventuali risultati saranno conservati. Gli esercizi pubblici resteranno disponibili.",
   },

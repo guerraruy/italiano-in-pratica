@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 import { AdminImport } from "@/components/admin-import";
@@ -33,4 +33,20 @@ it("translates unknown network failures without technical detail", async () => {
   await user.click(screen.getByRole("button", { name: "Valida e salva bozza" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("Impossibile confermare il salvataggio.");
   expect(screen.getByRole("alert")).not.toHaveTextContent("PRIVATE_FAILURE");
+});
+
+it("shows required file feedback in Italian and preserves the selected filename on cancel", async () => {
+  const fetcher = vi.fn(); vi.stubGlobal("fetch", fetcher);
+  const user = userEvent.setup(); render(<AdminImport />);
+  await user.selectOptions(screen.getByLabelText("Operazione"), "new-edition");
+  await user.selectOptions(screen.getByLabelText("Origine del JSON"), "file");
+  await user.click(screen.getByRole("button", { name: "Valida e salva bozza" }));
+  expect(screen.getByRole("alert")).toHaveTextContent("Seleziona un file JSON.");
+  expect(fetcher).not.toHaveBeenCalled();
+  const input = screen.getByLabelText<HTMLInputElement>("File JSON");
+  const file = new File(['{"schemaVersion":1}'], "bozza.json", { type: "application/json" });
+  await user.upload(input, file);
+  expect(screen.getByText("bozza.json")).toBeVisible(); expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  fireEvent(input, new Event("cancel", { bubbles: true }));
+  expect(input.files?.[0]).toBe(file); expect(screen.getByText("bozza.json")).toBeVisible();
 });

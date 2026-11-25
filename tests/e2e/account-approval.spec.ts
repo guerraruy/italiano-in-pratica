@@ -76,6 +76,8 @@ test("account-approval: verified queue, confirmations, active session suspension
     await approve.focus(); await page.keyboard.press("Tab"); await page.keyboard.press("Shift+Tab");
     expect(await approve.evaluate(e => getComputedStyle(e).outlineStyle)).toBe("solid");
     await approve.click(); const dialog = page.getByRole("dialog", { name: "Approva lo studente?" });
+    await expect(dialog).toContainText("il salvataggio dei nuovi risultati e la cronologia personale");
+    await expect(dialog).not.toContainText("non vengono ancora salvati");
     await expect(dialog.getByRole("button", { name: "Annulla" })).toBeFocused();
     await page.keyboard.press("Shift+Tab"); await expect(dialog.getByRole("button", { name: "Conferma" })).toBeFocused();
     await page.keyboard.press("Tab"); await expect(dialog.getByRole("button", { name: "Annulla" })).toBeFocused();

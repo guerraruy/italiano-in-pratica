@@ -51,6 +51,8 @@ it("shows pending requests and safe conflict feedback without success or losing 
   vi.stubGlobal("fetch", fetcher);
   const user = userEvent.setup(); render(<AdminStudents initial={initial} />);
   await user.click(screen.getByRole("button", { name: "Approva" }));
+  expect(screen.getByRole("dialog")).toHaveTextContent("il salvataggio dei nuovi risultati e la cronologia personale");
+  expect(screen.getByRole("dialog")).not.toHaveTextContent("non vengono ancora salvati");
   await user.click(screen.getByRole("button", { name: "Conferma" }));
   expect(screen.getByRole("button", { name: "Caricamento…" })).toBeDisabled();
   expect(screen.getByRole("status")).not.toHaveTextContent("Stato dello studente aggiornato.");
