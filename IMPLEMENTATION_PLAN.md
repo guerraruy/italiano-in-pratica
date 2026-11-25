@@ -1,5 +1,51 @@
 # Italiano in Pratica — Implementation plan
 
+## Authenticated staging connection — 5.5-E / 5.5-D preparation (2026-11-25)
+
+**Current authorized scope:** existing local CLI authentication, read-only provider
+inventory, staging environment/protection preparation, and exact migration/content
+activation preparation. Owner approves Supabase Ireland `eu-west-1`. No hosted
+database mutation until target and operations receive explicit approval; no
+production, LOCAL mutation, paid resources, deployment or commit in this task.
+Dependencies: prior release-content acceptance 5.4-B is complete; 5.5-D transfer/
+recovery acceptance remains incomplete, so activation/deployment is not claimed.
+
+**5.5-E connection/configuration subtask: COMPLETE; full 5.5-E remains PARTIAL pending database/content activation, Auth URLs/SMTP/admin.**
+Both CLI logins now verified. Sole Supabase candidate `yphlaxjfmxznplaagmxf` is
+healthy in Ireland; read-only transaction found zero public tables/Auth users and
+no application/ledger. Owner explicitly confirmed staging identity and approved
+the free separate Vercel project; no further identity/creation approval is needed.
+Vercel `guerraruy` is OWNER of active Hobby team `guerraruys-projects`; three existing
+projects listed. Existing `italiano` points to another repository and was untouched.
+Created `italiano-in-pratica-preview` / `prj_ZF9uJOwEUD1i8Cv7pfigiPrC89i5` with
+all-deployment Vercel Authentication from creation; independent GET confirms no
+bypass/exception config, no Git link, automatic Git deployments disabled, zero
+deployments, Node 22.x, fra1, 120s timeout and unchanged Hobby plan. Four required
+variables installed as Sensitive / Preview only directly from staging CLI values
+and independent signing-secret generation, without secret output/disk persistence.
+Modern publishable/secret key read-only gateway requests both return 200; no
+variable rename/code/auth-flow change. Auth still needs stable HTTPS URL/Italian
+template/password policy/SMTP; no Supabase setting changed in this follow-up.
+
+**5.5-D remains BLOCKED:** exact-ID content-only adapter/actor mapping and independent
+target rehearsal/recovery remain unestablished. Prepared ignored seed-disabled
+40-migration workdir with exact manifest hashes and target identity; no link/push.
+No gates activated. **5.5-F remains BLOCKED:** no deployment or HTTP protection
+receipt; project-level protection configuration is verified. The detailed [connection packet](docs/staging-connection.md) records account
+IDs, environment names only, exact next migration commands and content stop points.
+
+Validation: authenticated provider lists/filtered GETs and config dry-runs pass;
+40/40 migration hashes/order pass. CLI read-only query reports initializing a login
+role before `BEGIN READ ONLY`; no explicit application mutation SQL executed. No
+application audit/build/test suites repeated (configuration/preparation only).
+Follow-up independent project/env/team/deployment GET assertions pass, including
+four Sensitive Preview-only variables and zero deployments. Existing `italiano`
+GET hash and `.env.local` hash match before/after. No LOCAL DB connection or hosted
+SQL, content transfer, Auth account/settings mutation, build, deployment, paid
+service, commit or push. `git diff --check` passes. No application tests were run
+because no application code/schema changed. Migration/content operations still
+need separate explicit approval as the owner instructed.
+
 ## Protected preview execution — 5.5-D–F (owner-authorized 2026-11-25)
 
 **Current authority:** the owner's hosting/preview request supersedes the earlier preparation-only restrictions solely for read-only provider discovery, safe repository hosting configuration, target-bound preparation and a verified protected Preview deployment after required external-action approvals. Production deployment/promotion/database writes, LOCAL mutation/reset/deletion, account/history transfer, paid provisioning and commit/push remain unauthorized. One consolidated release scope; no new audit or product work. Initial clean HEAD `fbf7d9a1b7e65f080dcfc750856b7d6c7eab07a2`.

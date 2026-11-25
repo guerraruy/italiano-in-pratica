@@ -1,6 +1,12 @@
 # Production release packet — 5.4-B / 5.5-A–D
 
-Updated 2026-11-25. **Protected Preview work authorized; blocked on provider access and target-bound migration/recovery. No deployment performed. Production remains unauthorized.**
+Updated 2026-11-25. **Protected Preview configuration complete; deployment blocked on target-bound migration/content/recovery and Auth/SMTP activation. No deployment performed. Production remains unauthorized.**
+Authenticated follow-up: owner confirmed Supabase staging `yphlaxjfmxznplaagmxf`
+in Ireland. Separate Hobby project `italiano-in-pratica-preview` created with
+all-deployment Authentication and four Sensitive Preview-only variables verified.
+No paid service, Git link, migration, content transfer or deployment. See the
+[current connection packet](staging-connection.md); earlier access blockers below
+are historical. Database/content writes remain unauthorized.
 Owner accepted the initial five-group / 17,186-question / 237-verb / 30-lesson scope and fresh production registrations, without transferring test accounts/attempts or deleting LOCAL data. See [accepted content scope](release-content-approval.md) and [actual environment status, checks and next action](hosting-environments.md).
 The [sanitized content manifest](evidence/release-content-2026-11-25.json) remains the source inventory; its historical capture says approval was pending at capture time. That capture is not rewritten as a new observation. Source HEAD is now `fbf7d9a1b7e65f080dcfc750856b7d6c7eab07a2`, before this session's configuration/documentation edits; an immutable hosted artifact remains pending.
 

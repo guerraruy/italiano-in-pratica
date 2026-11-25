@@ -1,5 +1,26 @@
 # Hosting environment execution record — 5.5-D–F
 
+## Current authenticated follow-up — 2026-11-25
+
+Both CLIs now authenticate. Owner-confirmed Supabase staging `yphlaxjfmxznplaagmxf` is healthy,
+empty of public tables/Auth users, PostgreSQL 17.12 in owner-approved Ireland.
+Vercel account `guerraruy` owns the active
+Hobby team `guerraruys-projects`; existing `italiano` is another Git repository and
+remains untouched (before/after metadata hash matches). Created owner-authorized
+free `italiano-in-pratica-preview`, ID `prj_ZF9uJOwEUD1i8Cv7pfigiPrC89i5`, with
+all-deployment Authentication from creation, no bypass configuration, Node 22.x,
+fra1, 120s function timeout, no Git link and Git deployments disabled. Four required
+variables are stored as Sensitive, Preview only, using the confirmed staging ref
+and an independent signing secret. Modern-key read-only gateway probes pass (200).
+Independent GETs confirm settings, unchanged Hobby plan and zero deployments.
+No database migration/content transfer or deployment applied. Seed-disabled,
+hash-verified 40-migration workdir remains prepared in ignored `.vercel`; target
+identity is confirmed but write authorization remains false. Auth/SMTP/admin and
+exact-ID content/recovery acceptance remain pending. `.env.local` hash unchanged;
+no LOCAL DB connection, paid service, production resource, commit or push.
+See [current connection and exact next operations](staging-connection.md).
+The inventory below is historical evidence from the earlier unauthenticated session.
+
 Observed 2026-11-25, starting from clean source HEAD
 `fbf7d9a1b7e65f080dcfc750856b7d6c7eab07a2`. This records the protected-preview
 session, not a deployment receipt. **NO-GO for hosted writes/deployment until
