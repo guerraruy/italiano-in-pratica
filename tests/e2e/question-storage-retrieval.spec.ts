@@ -17,7 +17,7 @@ test('selective catalog and paged preparation keep keys absent through trusted s
     page.on('response', r => { if (/html|x-component|json|javascript/.test(r.headers()['content-type'] ?? ''))
         payloads.push(r.text().catch(() => '')); });
     await page.goto('/');
-    await expect(page.getByRole('heading', { level: 1, name: 'Scegli una categoria' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Scegli un esercizio' })).toBeVisible();
     await layout(page);
     const category=page.locator('main a[href="/catalogo/categorie/conjugation"]');
     await expect(category).toHaveAccessibleName('Coniugazioni verbali');

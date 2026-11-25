@@ -3,10 +3,11 @@ export const it = {
   tagline: "Esercitati, impara, migliora.",
   description: "Esercitati, impara, migliora. Pratica la grammatica italiana.",
   navigation: "Navigazione principale",
+  exercises: "Esercizi",
   skipToContent: "Vai al contenuto",
   backHome: "Torna alla pagina iniziale",
   catalog: {
-    title: "Scegli una categoria", description: "Seleziona un argomento e inizia a esercitarti. Non serve un account.",
+    title: "Scegli un esercizio", description: "Seleziona un argomento e inizia a esercitarti.",
     categoryDescriptions: {
       "grammar:articoli": "Esercizi sugli articoli italiani.",
       conjugation: "Allenati con i tempi e le forme verbali.",

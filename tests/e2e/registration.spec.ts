@@ -22,7 +22,7 @@ async function signIn(page: Page, identity: { email: string; password: string })
   await expect(page).toHaveURL("/account");
 }
 async function practice(page: Page) {
-  await page.goto("/"); await expect(page.getByRole("heading", { name: "Scegli una categoria" })).toBeVisible();
+  await page.goto("/"); await expect(page.getByRole("heading", { name: "Scegli un esercizio" })).toBeVisible();
   await page.goto("/catalogo/ripasso-sintetico/1");
   await page.getByLabel("Verbo", { exact: true }).click(); await page.getByRole("button", { name: "Deseleziona tutti", exact: true }).first().click(); await page.getByRole("checkbox", { name: "andare", exact: true }).check();
   await page.getByRole("button", { name: /^Conferma selezione/ }).click();

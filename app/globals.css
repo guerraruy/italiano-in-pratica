@@ -59,6 +59,8 @@
     @apply text-primary-ink underline underline-offset-4;
   }
   .nav-link:hover, .nav-link:focus-visible { @apply bg-primary-soft; }
+  .nav-link[aria-current="page"] { @apply bg-primary-soft text-primary-ink underline underline-offset-4; }
+  .category-row:hover, .category-row:focus-visible { @apply bg-primary-soft text-primary-ink; }
   .catalog-card {
     @apply border border-stone-300;
     transition: border-color 180ms, box-shadow 180ms, transform 180ms, color 180ms;

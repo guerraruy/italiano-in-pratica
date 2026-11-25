@@ -60,7 +60,7 @@ test("privacy: every student status erases only its own account and returns to p
     await bounds(page);
     await page.goto("/account/attivita"); await expect(page).toHaveURL("/account/accedi");
     await page.goto("/account/eliminato"); await page.getByRole("link", { name: "Continua a esercitarti", exact: true }).click();
-    await expect(page.getByRole("heading", { name: "Scegli una categoria" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Scegli un esercizio" })).toBeVisible();
   }
 });
 test("privacy: interrupted confirmation recovers after reload without repeating password", async ({ page }) => {

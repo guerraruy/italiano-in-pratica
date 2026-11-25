@@ -4,7 +4,7 @@ let fixture: Awaited<ReturnType<typeof openAdminAuthFixture>>;
 let admin: Awaited<ReturnType<typeof fixture.identity>>;
 test.beforeAll(async () => { fixture = await openAdminAuthFixture(); admin = await fixture.identity(); });
 test.afterAll(async () => { await fixture?.close(); });
-test("category-display: secure editing, live public copy, stable routing and compact responsive cards", async ({ page, context }, info) => {
+test("category-display: secure editing, live public copy, stable routing and compact responsive rows", async ({ page, context }, info) => {
   const original = (await fixture.db.query("select * from public.category_display_settings where category_id='conjugation'")).rows[0];
   try {
     expect((await page.request.post("/api/admin/categories", { data: { id: "conjugation", title: "Forged", description: "", version: null } })).status()).toBe(401);
@@ -37,16 +37,17 @@ test("category-display: secure editing, live public copy, stable routing and com
     await page.goto("/");
     const link = page.getByRole("link", { name: "Coniugazioni da praticare", exact: true });
     await expect(link).toHaveAttribute("href", "/catalogo/categorie/conjugation");
-    await expect(link).toHaveAccessibleDescription(/Una descrizione italiana/);
+    await expect(link).not.toHaveAttribute("aria-describedby");
+    await expect(page.getByText(/Una descrizione italiana/)).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Articoli", exact: true })).toHaveAttribute("href", "/catalogo/categorie/grammar%3Aarticoli");
-    for (const card of await page.locator(".catalog-grid .catalog-card").all()) {
+    for (const card of await page.locator(".category-list .category-row").all()) {
       const sizes = await card.evaluate(element => {
         const style = getComputedStyle(element); const box = element.getBoundingClientRect();
-        const children = [...element.children].map(child => child.getBoundingClientRect());
-        return { height: box.height, content: children.at(-1)!.bottom-children[0].top, padding: parseFloat(style.paddingTop)+parseFloat(style.paddingBottom), min: style.minHeight, width: box.width };
+        const parentWidth = element.parentElement!.getBoundingClientRect().width;
+        return { height: box.height, min: style.minHeight, width: box.width, parentWidth };
       });
-      expect(sizes.min).toBe("0px");
-      expect(sizes.height-sizes.content-sizes.padding).toBeLessThanOrEqual(3);
+      expect(parseFloat(sizes.min)).toBeGreaterThanOrEqual(44);
+      expect(sizes.width).toBeCloseTo(sizes.parentWidth, 0);
       expect(sizes.height).toBeGreaterThanOrEqual(44); expect(sizes.width).toBeGreaterThanOrEqual(44);
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

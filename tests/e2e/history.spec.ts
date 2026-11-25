@@ -68,6 +68,6 @@ test("history: empty progress, safe invalid pages and IDs, live suspension, expi
   await f.db.query("update public.profiles set approval_status='suspended' where id=$1",[user.id]);
   for(const route of ["/account/attivita","/account/progressi",`/account/attivita/${id}`]) {await page.goto(route);await expect(page.getByRole("main").getByRole("alert")).toContainText("attualmente approvato");await expect(page.getByText("Spiegazione originale.",{exact:true})).toHaveCount(0);}
   await page.goto("/account");await expect(page.getByRole("link",{name:"Le mie attività",exact:true})).toHaveCount(0);
-  await page.goto("/");await expect(page.getByRole("heading",{name:"Scegli una categoria",exact:true})).toBeVisible();
+  await page.goto("/");await expect(page.getByRole("heading",{name:"Scegli un esercizio",exact:true})).toBeVisible();
   await page.context().clearCookies();await page.goto("/account/attivita");await expect(page).toHaveURL(/\/account\/accedi$/);
 });

@@ -35,24 +35,21 @@ export function CategoryVersions({ quizzes }: { quizzes: CatalogQuiz[] }) {
 }
 
 export function Catalog({ quizzes, settings = [], categoryIds }: { quizzes: CatalogQuiz[]; settings?: CategorySetting[]; categoryIds?: string[] }) {
-  const categories = categoryIds ? categoryIds.map(id => ({id})).sort((a,b)=>primaryCategoryLabel(a.id).localeCompare(primaryCategoryLabel(b.id),"it")) : catalogCategories(quizzes);
+  const categories = (categoryIds ? categoryIds.map(id => ({ id })) : catalogCategories(quizzes))
+    .map(({ id }) => categoryDisplay(id, settings))
+    .sort((a, b) => a.title.localeCompare(b.title, "it-IT"));
   return <section className="catalog">
     <h1 className="text-4xl font-semibold tracking-tight text-primary-ink">{it.catalog.title}</h1>
     <p className="mt-3 text-lg text-stone-600">{it.catalog.description}</p>
     {!categories.length ? <div role="status" className="mt-8 rounded-2xl border border-stone-200 bg-white p-6">
       <h2 className="text-xl font-semibold">{it.catalog.empty}</h2><p className="mt-3 text-stone-600">{it.catalog.emptyDescription}</p>
-    </div> : <ul className="catalog-grid mt-6 grid items-start gap-3 md:grid-cols-2 lg:grid-cols-3">
-      {categories.map((category) => {
-        const titleId = `category-${encodeURIComponent(category.id)}`;
-        const { title, description } = categoryDisplay(category.id, settings);
-        return <li key={category.id} className="min-w-0">
-          <Link className="catalog-card flex flex-col items-start gap-2 rounded-2xl bg-white p-4 text-left"
-            href={categoryHref(category.id)} aria-labelledby={titleId} aria-describedby={description ? `${titleId}-description` : undefined}>
-            <h2 id={titleId} className="text-xl font-semibold">{title}</h2>
-            {description && <p id={`${titleId}-description`} className="text-base font-normal leading-relaxed text-stone-600">{description}</p>}
-          </Link>
-        </li>;
-      })}
+    </div> : <ul className="category-list mt-6 divide-y divide-stone-200">
+      {categories.map(({ id, title }) => <li key={id} className="min-w-0">
+        <Link className="category-row flex min-h-12 w-full items-center px-3 py-3 text-left font-medium wrap-anywhere"
+          href={categoryHref(id)}>
+          {title}
+        </Link>
+      </li>)}
     </ul>}
   </section>;
 }

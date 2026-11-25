@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+vi.mock("next/navigation", () => ({ usePathname: () => "/account" }));
 const { getCurrentAccount } = vi.hoisted(() => ({ getCurrentAccount: vi.fn() }));
 vi.mock("@/lib/auth/authorization", () => ({ getCurrentAccount }));
 import { AccountNavigation } from "@/components/account-navigation";

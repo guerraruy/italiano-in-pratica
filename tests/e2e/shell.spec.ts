@@ -22,11 +22,11 @@ test("shell: Italian branding, semantics and responsive catalog entry", async ({
   await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", "Esercitati, impara, migliora. Pratica la grammatica italiana.");
   await expect(page.getByRole("banner").getByRole("link", { name: "Italiano in Pratica" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Navigazione principale" })).toBeVisible();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Scegli una categoria");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Scegli un esercizio");
   const header = page.getByRole("banner");
-  await expect(header.getByRole("link")).toHaveCount(5);
+  await expect(header.getByRole("link")).toHaveCount(7);
   await expect(header.getByRole("link", { name: "Italiano in Pratica" })).toHaveAttribute("href", "/");
-  await expect(page.getByRole("navigation").getByRole("link")).toHaveCount(4);
+  await expect(page.getByRole("navigation").getByRole("link")).toHaveCount(6);
   await expect(header.getByRole("link", { name: "Pagina iniziale" })).toHaveCount(0);
   await expect(header.getByRole("link", { name: "Catalogo", exact: true })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Articoli", exact: true })).toBeInViewport();
@@ -51,15 +51,13 @@ test("shell: keyboard skip link reaches main content with visible focus", async 
   expect(await skip.evaluate((element) => getComputedStyle(element).outlineStyle)).toBe("solid");
   await page.keyboard.press("Tab");
   await expect(page.getByRole("banner").getByRole("link", { name: "Italiano in Pratica" })).toBeFocused();
-  await page.keyboard.press("Tab");
-  await expect(page.getByRole("navigation").getByRole("link", { name: "Teoria", exact: true })).toBeFocused();
-  await page.keyboard.press("Tab");
-  const admin = page.getByRole("navigation").getByRole("link", { name: "Amministrazione" });
-  await expect(admin).toBeFocused();
-  expect(await admin.evaluate((element) => getComputedStyle(element).outlineStyle)).toBe("solid");
-  await page.keyboard.press("Shift+Tab");
-  await page.keyboard.press("Shift+Tab");
-  await page.keyboard.press("Shift+Tab");
+  for (const label of ["Esercizi", "Studia le coniugazioni", "Teoria", "Amministrazione"]) {
+    await page.keyboard.press("Tab");
+    const link = page.getByRole("navigation").getByRole("link", { name: label, exact: true });
+    await expect(link).toBeFocused();
+    expect(await link.evaluate(element => getComputedStyle(element).outlineStyle)).toBe("solid");
+  }
+  for (let index = 0; index < 5; index++) await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("main")).toBeFocused();
 });
@@ -77,7 +75,7 @@ test("shell: Italian not-found state returns home", async ({ page }, testInfo) =
   await testInfo.attach("not-found", { path: screenshotPath, contentType: "image/png" });
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Scegli una categoria");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Scegli un esercizio");
 });
 
 test("shell: brand returns from a category to the catalog with the keyboard", async ({ page }) => {
@@ -89,5 +87,31 @@ test("shell: brand returns from a category to the catalog with the keyboard", as
   expect(await brand.evaluate((element) => getComputedStyle(element).outlineStyle)).toBe("solid");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Scegli una categoria");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Scegli un esercizio");
+});
+
+test("shell: exercises returns home by keyboard and active navigation follows routes", async ({ page }) => {
+  await page.goto("/teoria");
+  const nav = page.getByRole("navigation", { name: "Navigazione principale" });
+  await expect(nav.getByRole("link", { name: "Teoria", exact: true })).toHaveAttribute("aria-current", "page");
+  const exercises = nav.getByRole("link", { name: "Esercizi", exact: true });
+  await expect(exercises).toHaveAttribute("href", "/");
+  await expect(exercises).not.toHaveAttribute("aria-current");
+  await exercises.focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL("/");
+  await expect(exercises).toHaveAttribute("aria-current", "page");
+  await expect(nav.locator('[aria-current="page"]')).toHaveCount(1);
+  const rows = page.locator(".category-list a");
+  const names = await rows.allTextContents();
+  expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, "it-IT")));
+  await expect(page.locator(".category-list p")).toHaveCount(0);
+  await expect(page.getByText("Seleziona un argomento e inizia a esercitarti.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Non serve un account.", { exact: true })).toHaveCount(0);
+  const first = rows.first();
+  const href = await first.getAttribute("href");
+  await first.focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(href!);
+  await expect(exercises).toHaveAttribute("aria-current", "page");
 });

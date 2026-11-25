@@ -35,8 +35,9 @@ describe("category-display", () => {
     const { container } = render(<Catalog quizzes={[quiz]} settings={[{ ...setting, title: "<script>nuovo</script>" }]} />);
     expect(screen.getByRole("link", { name: "<script>nuovo</script>" })).toHaveAttribute("href", "/catalogo/categorie/conjugation");
     expect(container.querySelector("script")).toBeNull();
-    expect(container.querySelector(".catalog-grid")).not.toHaveClass("auto-rows-fr");
-    expect(container.querySelector(".catalog-card")).not.toHaveClass("min-h-36", "h-full");
+    expect(container.querySelector(".category-list")).toHaveClass("divide-y");
+    expect(container.querySelector(".category-row")).toHaveClass("w-full", "min-h-12");
+    expect(screen.queryByText(setting.description)).not.toBeInTheDocument();
     expect(JSON.stringify(quiz)).toBe(before);
   });
   it("falls back when the settings table is unavailable or contains malformed metadata", async () => {

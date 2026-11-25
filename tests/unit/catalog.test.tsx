@@ -19,8 +19,8 @@ describe("category-first catalog", () => {
     vi.mocked(getCatalog).mockResolvedValue([quiz]);
     render(await HomePage());
     expect(getCatalog).toHaveBeenCalledExactlyOnceWith();
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Scegli una categoria");
-    expect(screen.getByText("Seleziona un argomento e inizia a esercitarti. Non serve un account.")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Scegli un esercizio");
+    expect(screen.getByText("Seleziona un argomento e inizia a esercitarti.")).toBeInTheDocument();
     expect(screen.getAllByRole("link")).toHaveLength(1);
     expect(screen.getByRole("link", { name: "Coniugazione dei verbi" })).toHaveAttribute("href", "/catalogo/categorie/conjugation");
     expect(screen.queryByRole("link", { name: "Catalogo" })).not.toBeInTheDocument();
@@ -50,24 +50,25 @@ describe("category-first catalog", () => {
   });
   it("shows published category destinations without level/category dropdowns or all-category choices", () => {
     render(<Catalog quizzes={[quiz, { ...quiz, slug: "pronomi", primaryCategory: "pronouns" }]} />);
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Scegli una categoria");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Scegli un esercizio");
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Coniugazione dei verbi" })).toHaveAttribute("href", "/catalogo/categorie/conjugation");
     expect(screen.getByRole("link", { name: "Pronomi personali — forme semplici" })).toHaveAttribute("href", "/catalogo/categorie/pronouns");
     expect(screen.queryByText("Tutti", { exact: true })).not.toBeInTheDocument();
   });
-  it("renders conservative descriptions by stable ID and omits unknown-category copy", () => {
-    render(<Catalog quizzes={[quiz, { ...quiz, primaryCategory: "pronouns" }, { ...quiz, primaryCategory: "grammar:articoli" }, { ...quiz, primaryCategory: "grammar:" + "Categoria futura ".repeat(15) }, { ...quiz, primaryCategory: "constructor" }]} />);
-    expect(screen.getByText("Allenati con i tempi e le forme verbali.")).toBeInTheDocument();
-    expect(screen.getByText("Esercizi sull’uso dei pronomi italiani.")).toBeInTheDocument();
-    expect(screen.getByText("Esercizi sugli articoli italiani.")).toBeInTheDocument();
-    expect(screen.queryByText(/riflessivi/)).not.toBeInTheDocument();
-    const unknown = screen.getByRole("link", { name: /Categoria futura/ });
-    expect(unknown).not.toHaveAttribute("aria-describedby");
-    expect(unknown.querySelector("p")).toBeNull();
-    expect(screen.getByRole("link", { name: "constructor" }).querySelector("p")).toBeNull();
-    expect(screen.getAllByRole("link")).toHaveLength(5);
-    expect(screen.getByRole("link", { name: "Pronomi personali — forme semplici" })).toHaveAccessibleDescription("Esercizi sull’uso dei pronomi italiani.");
+  it.each([false, true])("sorts displayed Italian names and omits descriptions (paged=%s)", paged => {
+    const ids = ["conjugation", "pronouns", "grammar:articoli", "grammar:èssere", "grammar:zeta"];
+    const settings = [{ category_id: "conjugation", title: "Àltri verbi", description: "Descrizione configurata", updated_at: "2026-11-25T12:00:00Z" }];
+    render(<Catalog quizzes={ids.map(primaryCategory => ({ ...quiz, primaryCategory }))} categoryIds={paged ? ids : undefined} settings={settings} />);
+    const links = screen.getAllByRole("link");
+    expect(links.map(link => link.textContent)).toEqual(["Àltri verbi", "Articoli", "èssere", "Pronomi personali — forme semplici", "zeta"]);
+    expect(links.map(link => link.getAttribute("href"))).toEqual([ids[0], ids[2], ids[3], ids[1], ids[4]].map(categoryHref));
+    for (const link of links) {
+      expect(link).not.toHaveAttribute("aria-describedby");
+      expect(link.querySelector("p")).toBeNull();
+    }
+    expect(screen.queryByText("Descrizione configurata")).not.toBeInTheDocument();
+    expect(screen.queryByText("Esercizi sugli articoli italiani.")).not.toBeInTheDocument();
   });
   it("groups only nonempty categories, keeping independently numbered editions scoped", () => {
     const groups = catalogCategories([quiz, { ...quiz, slug: "altro" }, { ...quiz, primaryCategory: "pronouns", editions: [] }]);
