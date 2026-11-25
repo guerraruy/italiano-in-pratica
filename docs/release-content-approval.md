@@ -1,6 +1,8 @@
 # Approvazione dei contenuti per il rilascio
 
-**Stato: verifica strutturale superata; approvazione editoriale del proprietario in attesa.**
+**Stato: ambito iniziale approvato dal proprietario il 25 novembre 2026.**
+
+Approvazione esplicita nella richiesta «Configure hosting environments and deploy a protected preview»: cinque gruppi pubblici, 17.186 domande, 237 verbi e 30 documenti di teoria, con metadati, revisioni attive e dipendenze. Il proprietario accetta la verifica strutturale e il campionamento editoriale già documentati; non si dichiara una verifica linguistica manuale di ogni domanda.
 
 Inventario osservato in sola lettura su LOCAL il 25 novembre 2026. Non descrive un ambiente ospitato e non autorizza trasferimenti o pubblicazione. I conteggi precedenti di 81 verbi/5.176 domande e 6.584 domande sono storici, superati da questo inventario.
 
@@ -57,10 +59,12 @@ Campione letto: prima, centrale e ultima domanda di ciascun gruppo (**15 domande
 
 Limiti già noti da accettare esplicitamente: lo studio riflette le forme pubblicate e non tutti i sensi/ausiliari possibili; i verbi servili non stabiliscono una regola universale; le otto posizioni note di «applaudire» comprendono varianti rare e la coerenza di registro con l’imperativo resta una valutazione editoriale. Si riutilizza la revisione documentata in [conjugation-study.md](conjugation-study.md) e [imperativo-audit.md](imperativo-audit.md), senza estenderne la validità a tutte le forme aggiunte successivamente. Non è stata eseguita un’ispezione manuale di tutte le coniugazioni.
 
-## Decisione richiesta
+## Decisione del proprietario — 25 novembre 2026
 
-- Confermare questi cinque gruppi e le 30 lezioni come catalogo iniziale, identificati dalle impronte complete del manifest, e accettare i limiti linguistici indicati; in alternativa indicare soltanto le esclusioni o gli errori concreti.
-- Indicare il revisore/proprietario e la data dell’approvazione. **Approvazione: IN ATTESA**, non attribuita dall’agente.
-- Confermare se il nuovo ambiente deve avere nuove registrazioni senza trasferimento di utenti/storia (proposta), oppure conservare anche quelle identità e riferimenti nel trasferimento. Tutti i dati originali restano conservati in ogni caso.
+- Approvati i cinque gruppi e le 30 lezioni del manifest, senza esclusioni o riscritture; restano dichiarati i limiti linguistici sopra riportati.
+- La produzione partirà con nuove registrazioni. Non trasferire account di prova o tentativi storici di test, né in produzione né nell'anteprima.
+- Conservare integralmente LOCAL: account, tentativi, domande, gruppi e revisioni. Nessuna eliminazione o pulizia autorizzata in alcun ambiente.
+- Anteprima e futura produzione hanno database e Auth distinti. La produzione non è autorizzata alla pubblicazione o a scritture/migrazioni.
+- L'approvazione dell'ambito non prova l'avvenuto trasferimento: identità di destinazione, riferimenti agli autori, percorso di trasferimento e ripristino vanno verificati prima delle scritture. Stato operativo in [hosting-environments.md](hosting-environments.md).
 
 Le impronte coprono JSON canonico con chiavi ordinate, domande ordinate per posizione, titolo, impostazioni e filtri. Le impronte delle migrazioni coprono i byte dei file; la sintesi della colonna SQL del registro è distinta e non pretende uguaglianza con il testo dei file. Il manifest non contiene risposte, email, identificativi personali, credenziali o payload didattici integrali. La verifica non riscrive contenuti o risultati.

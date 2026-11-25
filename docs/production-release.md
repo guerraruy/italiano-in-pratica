@@ -1,10 +1,8 @@
 # Production release packet — 5.4-B / 5.5-A–D
 
-Prepared 2026-11-25. **Preparation only; no hosted actions authorized or performed.**
-5.4-A is DONE. Current content and migration identities are in
-[the sanitized manifest](evidence/release-content-2026-11-25.json);
-[Italian owner approval](release-content-approval.md) is still required.
-The source manifest records an uncommitted candidate, not an approved production artifact.
+Updated 2026-11-25. **Protected Preview work authorized; blocked on provider access and target-bound migration/recovery. No deployment performed. Production remains unauthorized.**
+Owner accepted the initial five-group / 17,186-question / 237-verb / 30-lesson scope and fresh production registrations, without transferring test accounts/attempts or deleting LOCAL data. See [accepted content scope](release-content-approval.md) and [actual environment status, checks and next action](hosting-environments.md).
+The [sanitized content manifest](evidence/release-content-2026-11-25.json) remains the source inventory; its historical capture says approval was pending at capture time. That capture is not rewritten as a new observation. Source HEAD is now `fbf7d9a1b7e65f080dcfc750856b7d6c7eab07a2`, before this session's configuration/documentation edits; an immutable hosted artifact remains pending.
 
 ## 1. Minimal topology and configuration contract
 
@@ -33,8 +31,7 @@ patches; Vercel manages patch updates. Do not add a second backend or migrate/se
 from build hooks. Existing file tracing includes `content/teoria/**/*.md` in proxy,
 theory and linked catalog routes; check the deployed lesson URLs in preview.
 
-Proposed compute region: Frankfurt (`fra1`) with Supabase in a matching EU region,
-subject to owner availability/tier/budget approval. Verify selected project defaults:
+Owner-preferred compute region: Frankfurt (`fra1`), prepared in `vercel.json`, with Supabase exact `eu-central-1` preferred. Actual availability/tier/cost remains to be inspected; do not silently substitute another location. Git automatic deployments are disabled in repository configuration; apply/verify the corresponding provider settings before linking/importing source. This file does not itself enable access protection. Verify selected project defaults:
 function duration **at least 120s** for administrative paths (80s application RPC
 abort, 60s SQL bounds plus overhead); record effective PostgREST role/SQL and pool
 timeouts, actual 2 MiB requests / bounded 512 KiB pages and historical 2 MiB item
@@ -81,17 +78,17 @@ accepting the hosted flow; provider failures remain release blockers.
    and exact source release. Refresh/check PostgREST RPC cache under the provider's
    supported procedure. No server flag alone proves activation.
 
-## 3. Owner decisions (recommendations, not approvals)
+## 3. Owner decisions (accepted scope and remaining operational inputs)
 
 Existing controller/contact and retention targets are **already approved** in
 [PRIVACY_REVIEW.md](../PRIVACY_REVIEW.md); do not ask the owner to redesign them.
 
-| Decision still needed | Practical recommendation / consequence | Gate |
+| Decision / remaining input | Accepted choice or recommendation / consequence | Gate |
 |---|---|---|
-| Content/reviewer | Accept the five exact active revisions and 30 lesson hashes in the Italian summary, with disclosed linguistic limitations. No manual review of every conjugation required. | Approved-content preview / production |
-| Accounts/history transfer | New production registrations; retain **all** existing LOCAL accounts/history/revisions intact. Preview has synthetic learners only. This avoids unnecessary personal-data transfer; it does **not** authorize deleting the source or silently dropping history if transfer is chosen. | Data-copy scope before preview; production |
+| Content/reviewer | **Approved 2026-11-25:** five active groups, 17,186 questions, 237 verbs and 30 lessons; structural and representative editorial review, disclosed limitations, no exhaustive manual certification. | Approved-content preview / production |
+| Accounts/history transfer | **Approved 2026-11-25:** fresh production registrations; no test accounts or test attempts transferred. Retain **all** LOCAL data. Preview accounts are newly created controlled testers. No deletion in any environment authorized. | Data-copy scope before preview; production |
 | Supabase/Vercel ownership, tier/budget | Owner-controlled separate preview/production projects, MFA, least privilege, EU Frankfurt if available. Confirm actual spending ceiling and backup entitlement; no invented price/plan capability. | Provisioning / preview |
-| URL/domain/DNS | Stable protected preview URL; use Vercel URL initially if a custom domain is not ready. Owner selects production hostname and controls DNS. | Mail preview / production |
+| URL/domain/DNS | **Approved:** initial `vercel.app` domain; no custom domain required. Stable protected preview callback URL still needs actual project assignment. | Mail preview / production |
 | SMTP/provider/sender | Existing trusted transactional SMTP provider with verified sender and suitable data-processing terms; no new vendor account is assumed. | End-to-end registration preview / public launch |
 | Privacy facts/legal review | Confirm actual provider/subprocessor locations/transfers, purposes/legal bases, Auth audit/flow expiry, logs and backups. Update Italian `/privacy` provider/verification text only from verified facts; obtain owner/legal acceptance. No compliance certification inferred. | Public production; before any real personal-data preview |
 | Retention enforcement | Existing targets: unverified 30d; verified pending/rejected 90d; suspended up to 12 months with review; approved history while account exists. Owner reviews candidates monthly and stalled erasures each working day; no automatic purge or actual erasure authorized. | Operational production sign-off |
@@ -228,9 +225,7 @@ fabricate mirrors or delete history to obtain a green result.
 
 ## 6. Protected preview, promotion and rollback
 
-Next owner-authorized action: bind targets and fill the decision sheet, authorize
-Supabase/Vercel setup, exact disposable rehearsal/content operations and one protected
-preview deployment. Protect **all preview/alternate URLs** with Vercel Authentication;
+Current authorized work: inspect authenticated targets, bind the worksheet, prepare exact disposable rehearsal/content operations and a protected Preview deployment. Provider access is unavailable as recorded in the environment document; concrete named provisioning/paid changes still require approval. Production is excluded. Use Vercel Authentication **All Deployments** before first deployment, with no protection exceptions or public bypass links. Current official documentation confirms this is available at no additional protection cost on every plan. Protect **all preview/alternate URLs**;
 give named reviewers access and verify callback behavior. No public bypass token or
 production key in automated probes. Preview and production public Supabase build
 variables differ: build for each intended backend; do **not** promote preview JS
@@ -274,3 +269,7 @@ native-compatible candidate and recovery instructions before opening public traf
 
 Provider capabilities/entitlements must be confirmed on the actual selected accounts;
 these references are guidance, not target observations or invented policy facts.
+
+- [Vercel all-deployment protection on every plan (2026-09-09 update)](https://vercel.com/changelog/protect-production-deployments-for-free-on-every-plan)
+- [Disable all Git automatic deployments](https://vercel.com/docs/project-configuration/git-configuration)
+- [Supabase exact regions](https://supabase.com/docs/guides/platform/regions)
