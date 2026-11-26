@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
@@ -53,5 +54,6 @@ export function LearnerSession({ register = false }: { register?: boolean }) {
     </div>)}
     <p ref={feedback} tabIndex={-1} role="alert" hidden={!error} className="text-red-800">{error}</p>
     <button type="submit" disabled={busy} className="action-primary">{busy ? register ? accountIt.registering : accountIt.signingIn : register ? accountIt.register : accountIt.login}</button>
+    {!register && <Link className="action-secondary" href="/password-dimenticata">Password dimenticata?</Link>}
   </form>;
 }

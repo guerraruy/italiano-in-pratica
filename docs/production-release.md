@@ -1,12 +1,30 @@
 # Production release packet — 5.4-B / 5.5-A–D
 
-Updated 2026-11-25. **Protected Preview configuration complete; deployment blocked on target-bound migration/content/recovery and Auth/SMTP activation. No deployment performed. Production remains unauthorized.**
-Authenticated follow-up: owner confirmed Supabase staging `yphlaxjfmxznplaagmxf`
-in Ireland. Separate Hobby project `italiano-in-pratica-preview` created with
-all-deployment Authentication and four Sensitive Preview-only variables verified.
-No paid service, Git link, migration, content transfer or deployment. See the
-[current connection packet](staging-connection.md); earlier access blockers below
-are historical. Database/content writes remain unauthorized.
+Updated 2026-11-26. **Protected staging Preview deployed; no public production
+launch authorized.** Real application Preview ID
+`dpl_5feB5oAg1eFSuFCDSARNpVERS5ES` is READY at
+**https://staging.ruyguerra.dev**, after classification verification and manual
+alias assignment. Separate owner-authorized first-deployment bootstrap
+`dpl_CV3hx1qQeUAbABRwDkuazFYMGsrz` contains only a static placeholder, is
+Production-classified with `--skip-domain`, zero aliases and no Production variables.
+Both retain All Deployments Authentication and no bypass.
+
+Staging database `yphlaxjfmxznplaagmxf` has all40 migrations and approved content;
+hosted catalog shows five groups/17,186 questions. Remote build/TypeScript,
+HTTPS/protection, theory index/two lessons, complete **12/12** guest grading,
+corrections/explanation and fresh retry checks pass. Real administrator login and
+read-only protected content access now pass: approved account, five published groups,
+32-question native immutable revision with accepted answers. No content mutation.
+Owner subsequently configured custom Resend SMTP; sender/domain are verified by
+configuration/UI reads. Italian confirmation, recovery and email-change templates
+are now saved on staging. Password recovery is implemented and passes focused
+unit/disposable integration/four-width browser checks; it is **not yet deployed**.
+Real SMTP delivery/recovery acceptance awaits protected Preview redeployment and
+explicit permission for two emails to one dedicated pending-student test inbox
+(§2.1). Existing production-specific setup/recovery, operational sign-off and
+explicit launch authorization remain pending. No educational content, LOCAL or
+production data was modified by this authentication task.
+See [actual hosted results and remaining check](hosting-environments.md).
 Owner accepted the initial five-group / 17,186-question / 237-verb / 30-lesson scope and fresh production registrations, without transferring test accounts/attempts or deleting LOCAL data. See [accepted content scope](release-content-approval.md) and [actual environment status, checks and next action](hosting-environments.md).
 The [sanitized content manifest](evidence/release-content-2026-11-25.json) remains the source inventory; its historical capture says approval was pending at capture time. That capture is not rewritten as a new observation. Source HEAD is now `fbf7d9a1b7e65f080dcfc750856b7d6c7eab07a2`, before this session's configuration/documentation edits; an immutable hosted artifact remains pending.
 
@@ -84,6 +102,70 @@ accepting the hosted flow; provider failures remain release blockers.
    and exact source release. Refresh/check PostgREST RPC cache under the provider's
    supported procedure. No server flag alone proves activation.
 
+## 2.1 Italian mail and recovery — scoped staging acceptance
+
+2026-11-26 follow-up: existing custom SMTP was configured by the owner, not
+replaced. Auth Dashboard read confirms `smtp.resend.com:465`, sender
+`no-reply@auth.ruyguerra.dev`, name **Italiano in Pratica**, stored masked
+credential; Resend shows **Verified** sender domain and **no sent emails yet**.
+No existing delivery errors are visible, but delivery is not established until
+an authorized real send. Agent made no SMTP credential/port/host change.
+
+Staging confirmation, recovery and secure email-change **subjects and HTML bodies
+are saved in Italian**, using reviewed source under `supabase/templates/`.
+Confirmation preserves `/auth/conferma`, `TokenHash`, `type=email` and manual
+approval wording. Recovery uses fixed `/auth/recupera`, `TokenHash`,
+`type=recovery`; email change preserves provider `ConfirmationURL` and its
+secure old/new-address confirmation semantics. Password/email-change security
+notification bodies are prepared in source; their existing **off** switches are
+unchanged. Invite/magic-link/reauthentication application flows are not used or
+newly enabled. Site URL remains `https://staging.ruyguerra.dev`; only exact
+`/auth/recupera` was added alongside existing `/auth/conferma`, no wildcard.
+
+Recovery implementation: both login interfaces link to `/password-dimenticata`.
+Same-origin bounded request → provider `resetPasswordForEmail` with a neutral
+existence-independent response. Server-only `verifyOtp(type=recovery)` consumes
+the email token and sets the normal provider session plus a signed, HttpOnly,
+15-minute proof bound to actual user/session. Redirect immediately to the clean
+`/nuova-password` URL. Request logs suppress token-bearing callbacks; responses
+are no-store/no-referrer. Password update validates the same 12-character/72-byte
+policy and confirmation, independently checks actual Auth user/session, then
+atomically consumes the proof using the existing shared quota RPC before
+`updateUser`. No new Auth system/schema/service credentials or account-status
+change. Clear proof and sign out after success; normal Supabase JWT expiry still
+applies to already issued access tokens. Recovery, ordinary login and signup
+confirmation cannot substitute for one another. No content/history regrading.
+
+**Hosted test package — requires explicit approval and a dedicated inbox first:**
+
+1. Authorize a protected **Preview-only** redeployment of this reviewed recovery
+   build, retain All Deployments Authentication/no bypass and existing staging
+   binding. Current deployed Preview predates the new recovery routes; **do not
+   send recovery test emails until the new code is deployed**.
+2. Name/approve one dedicated student test email (a plus-address in the owner's
+   inbox is acceptable if explicitly approved). Through normal signup send exactly
+   one confirmation email; no Admin API auto-confirm. Verify From/name/Italian
+   subject/body and actual Resend delivered/bounced/failed status without copying
+   links/tokens into chat/logs. Owner opens it privately while allowed through
+   Vercel protection. Confirm verified identity remains **pending**, unable to
+   access private history or administrator actions; public practice remains open.
+3. Send exactly one recovery email to **that test account only**. Owner follows
+   the link and chooses/submits a new password privately; agent never reads it.
+   Verify clean redirect, success, login with the new password, old password
+   rejection and unchanged pending/student state. Previously consumed link must
+   fail safely. Invalid/expired/mismatched-session/replay negatives and all account
+   states/history preservation already have focused disposable coverage.
+4. Retain this controlled test account unless cleanup is separately authorized.
+   Do not reset the real administrator, approve/delete learners, alter history,
+   enable notifications or send extra messages by implication. No production
+   target/configuration/deployment is authorized by this test package.
+
+Receipt: ignored `.vercel/auth-release/staging-settings.json`. Local results and
+remaining hosted approval are recorded under **5.5-AUTH-01**. Existing controller/
+retention decisions remain accepted; only provider-specific release facts remain.
+Official flow references: [Supabase password Auth](https://supabase.com/docs/guides/auth/passwords),
+[email templates](https://supabase.com/docs/guides/auth/auth-email-templates).
+
 ## 3. Owner decisions (accepted scope and remaining operational inputs)
 
 Existing controller/contact and retention targets are **already approved** in
@@ -159,7 +241,14 @@ boundary plus the reviewed 40th migration, as part of 5.5-D; do not bypass its g
 
 ## 5. Migration/data/recovery worksheet — bind before execution
 
-**Target unselected/uninspected. No target-specific rehearsal has passed.**
+**Staging preparation updated 2026-11-25:** exact empty target
+`yphlaxjfmxznplaagmxf` / Ireland is confirmed. The reviewed 28→32→40 content-preserving
+route, exact transfer/repeat and focused recovery evidence, protected source
+package and remaining owner/admin/operator checkpoint are in
+[staging-connection.md](staging-connection.md). Hosted writes remain unauthorized;
+production remains unselected/uninspected. The earlier general worksheet below
+does not override this target-bound phased route or authorize a schema-only
+all-40 push followed by the obsolete backfill installer.
 Use the current manifest's ordered **40** migrations (latest
 `20261122000000_native_admin_compatibility.sql`), plus reviewed helper/RPC/runtime
 hashes. The old 39-file lock is archived LOCAL evidence and intentionally refuses

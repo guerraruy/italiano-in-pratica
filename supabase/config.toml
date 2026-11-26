@@ -52,6 +52,14 @@ otp_expiry = 3600
 subject = "Verifica la tua email — Italiano in Pratica"
 content_path = "./supabase/templates/confirmation.html"
 
+[auth.email.template.recovery]
+subject = "Recupera la password — Italiano in Pratica"
+content_path = "./supabase/templates/recovery.html"
+
+[auth.email.template.email_change]
+subject = "Conferma il cambio di email — Italiano in Pratica"
+content_path = "./supabase/templates/email_change.html"
+
 [edge_runtime]
 enabled = false
 

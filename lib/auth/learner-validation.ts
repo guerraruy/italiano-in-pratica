@@ -12,3 +12,9 @@ export const registrationInput = learnerCredentials.extend({
 }).strict().refine(value => value.password === value.confirmation, {
   path: ["confirmation"], message: accountIt.mismatch,
 });
+
+export const resetPasswordInput = z.object({
+  password: z.string().min(12, accountIt.invalidPassword).max(72, accountIt.invalidPassword)
+    .refine(value => new TextEncoder().encode(value).length <= 72, accountIt.invalidPassword),
+  confirmation: z.string().max(1024, accountIt.mismatch),
+}).strict().refine(value => value.password === value.confirmation, { path: ["confirmation"], message: accountIt.mismatch });

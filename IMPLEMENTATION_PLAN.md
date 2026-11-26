@@ -1,5 +1,684 @@
 # Italiano in Pratica — Implementation plan
 
+## 5.5-AUTH-01 — Italian Auth mail and recovery (authorized 2026-11-26)
+
+**Implementation/configuration Complete; hosted delivery acceptance Blocked on explicit test-email and Preview redeployment authorization.** Owner authorizes scoped implementation plus staging SMTP read and
+Italian Auth template configuration on `yphlaxjfmxznplaagmxf` only. No real email
+or dedicated hosted account/reset without a separate concrete owner approval; no
+redeployment is inferred. Existing SMTP credentials/configuration, LOCAL, production,
+published content and real administrator password must remain unchanged.
+Dependencies: existing verified/approved Auth, staging native/Preview acceptance,
+shared quotas/server Auth/cookies and disposable test infrastructure are complete.
+FR-09/10/11/12/13; AC-11/12/13/14/15/16 and preservation of AC-09/10.
+
+Implement official resetPasswordForEmail → recovery verifyOtp → updateUser flow,
+Italian accessible request/reset UI and both login links. Fixed callback and
+clean redirects; recovery-bound signed HttpOnly proof tied to provider session,
+15-minute expiry and atomic single-use replay guard using existing shared quota
+storage. Ordinary login/confirmation cannot authorize password reset. Enforce
+same-origin/bounded JSON, existing password policy, neutral existence-independent
+request result; keep approval/roles/history untouched. Never log mail secrets,
+tokens or recovery URLs. Read SMTP/sender and available sanitized delivery errors;
+patch only approved Italian template subjects/bodies and exact recovery callback
+when ready, preserving existing SMTP/security settings. Existing signup callback
+stays email-only. Email-change template keeps provider-supported secure variables;
+no unsolicited email-change/invite/magic-login application feature.
+
+Acceptance: focused unit route/proof/UI/negative checks; disposable real Auth/mail
+integration for confirmation, reset, replay, session binding and unchanged roles/
+approval/history; scoped lint, typecheck, build/security assets; affected recovery
+and login UI at 360/390/768/desktop through focused disposable browser test. Prepare
+explicit hosted confirmation/reset/approval test checklist and named test inbox,
+request approval before any real messages/account mutation. Record SMTP/template
+readback and actual commands/results/blocked hosted prerequisites; no broad matrix.
+
+### Actual completion evidence
+
+- SMTP native Dashboard read: enabled existing `smtp.resend.com:465`, sender
+  `no-reply@auth.ruyguerra.dev` / **Italiano in Pratica**, credential masked/stored;
+  no SMTP write/replacement. Resend domain **Verified**; sending inventory **no
+  sent emails yet** (all keys/statuses, last15days): no visible delivery failure,
+  but actual delivery not proven. CLI protected read timed out without credential
+  output; switched to existing authenticated Dashboard rather than broad keychain
+  access or credential replacement.
+- Saved Italian confirmation, recovery and secure email-change subjects/bodies;
+  inspected source/preview and successful-save notifications, email-change
+  re-read after full reload. An unsaved duplicated editor paste was corrected
+  before saving; final confirmation preview has one branded body. Callback/variable
+  semantics follow official Supabase docs. Fixed recovery callback added alongside
+  existing confirmation callback; Site URL untouched. Optional password/email-change
+  notification bodies prepared locally; their provider switches remain **off**.
+  No invite/magic-login/new email-change UI enabled. No real message or hosted
+  test account created, and no live password/account/approval mutation.
+- New request/reset routes and pages, shared Italian UI, both login links, short
+  recovery proof and existing shared atomic quota guard. Strict same-origin,
+  bounded JSON, neutral request responses, password/confirmation/UTF8 limits,
+  provider-validated user/session binding, expiry/single use, clean redirect,
+  HttpOnly/Secure production cookie and no-referrer/no-store. Success updates
+  **password only**, clears proof and signs out. Existing signup/email confirmation,
+  admin/learner authorization and saved-history logic are unchanged; no migration.
+- `npm run test:unit -- password-recovery learner-auth admin-auth` **exit 0,
+  42/42 across3files** on final code. Covers expiry/tampering/type confusion,
+  account enumeration responses, origin/body/size rejection, ordinary-login reset
+  denial, session binding/replay, password confirmation/UTF8, UI duplicate lock/
+  focus/neutral feedback and actual Next callback-log suppression. Earlier40/40
+  passing run is separate, not added to this count.
+- `node scripts/test-local.mjs integration tests/integration/password-recovery.test.ts`
+  **exit 0 / 5/5**, disposable `iip-tests-927e1ce53d53`. Real captured Italian
+  confirmation/recovery, OTP, password change/new login/old-password rejection,
+  single-use OTP; pending/admin/approved/rejected/suspended authorization and
+  byte-equal profiles/saved attempt/answer rows preserved. Initial sandbox cache
+  EPERM failed before test setup; cleanup explicitly scoped to failed
+  `iip-tests-12d1a6365f43`, then approved outside-sandbox CLI cache access used.
+- First focused browser matrix `node scripts/test-local.mjs e2e password-recovery
+  --workers=1 --project=phone-360 --project=phone-390 --project=tablet-768
+  --project=desktop-1280` built/scanned successfully; **4 failures** at one new
+  ambiguous test locator (app alert + Next announcer), after reset/login succeeded.
+  Scoped locator to main; no application behavior/assertion weakening. First
+  phone-only retry stopped at a new test-only TypeScript logging-config guard;
+  fixed its false/object narrowing. Both failed disposable stacks were removed.
+- Final phone-only command: `node scripts/test-local.mjs e2e password-recovery
+  --workers=1 --project=phone-360 --max-failures=1` **exit 0 /1of1**, project
+  `iip-tests-a71ffe5e2454`. Remaining command: `node scripts/test-local.mjs e2e
+  password-recovery --workers=1 --project=phone-390 --project=tablet-768
+  --project=desktop-1280 --max-failures=1` **exit 0 /3of3**, project
+  `iip-tests-34391d0ee133`. Final app bytes unchanged between these passes. Across
+  four widths: actual mail/reset/new-login, unchanged pending denial, invalid-link
+  handling, no overflow, ≥44px controls, ≥16px inputs, associated labels and error
+  focus pass. Traces disabled for this credential-bearing flow. 360px reset and
+  desktop request screenshots visually inspected; clean URL and empty fields.
+- Both final isolated browser invocations include `npm run build` and browser
+  scanner **38/38 artifacts** passing; their owned containers/volumes removed.
+  `npm run typecheck` **exit 0** on final source. Scoped `npx eslint ...
+  --max-warnings=0` over all19 affected TS/TSX files **exit 0**. No full application
+  suite/matrix. Ordinary `npm run build` **exit 0** restores the original LOCAL public binding
+  without starting/mutating its services/data.
+  `node --env-file=.env.local scripts/security-assets.mjs` **exit 0 /38 artifacts**.
+  Final `git diff --check` passes and `.env.local` baseline SHA-256 matches.
+
+Prepared frozen **261-file** application/build-only Preview source package in
+ignored `.vercel/auth-release/source`; `.DS_Store` excluded. Manifest SHA-256
+`da63bafc69b8d8b874af42e97d973a1097ba784a86883400cc26a835b876c925`;
+`application-manifest.json` records exact staging targets and **deployment/test-
+email authorization=false**. Operator/backups/env/templates/learner rows are not
+uploaded with this package. It is prepared for the final owner checkpoint only.
+
+No deployment, commit/push, paid resource, production/LOCAL data or published
+content change. Supabase config/template source edits are repository artifacts;
+everyday LOCAL services were not reset/reseeded/reconfigured. No real administrator
+credential used. Sanitized settings receipt `.vercel/auth-release/staging-settings.json`.
+Hosted next action is the concrete **two-email, one dedicated pending-student
+account** package in `docs/production-release.md` §2.1, after separately approved
+protected Preview redeployment of the reviewed code. Existing deployed Preview
+predates recovery; do not send its recovery links before updating it. Owner test
+inbox has been requested, no response assumed. Do not claim live recovery/SMTP
+acceptance or full production readiness. Remaining release needs are actual hosted
+mail/reset/approval acceptance and original production-specific setup/operations/
+privacy sign-off and launch authorization, not another general audit.
+
+## Protected bootstrap and real Preview deployed — 5.5-E/F
+
+2026-11-26 owner explicitly authorizes **one Production-classified static bootstrap**
+only to initialize existing `italiano-in-pratica-preview`, using `--prod
+--skip-domain`. This narrow exception supersedes the prior first-deployment
+blocker; **no real application/production launch** is authorized. One Italian
+static HTML file, no scripts/data/credentials, no Production-scoped variables,
+All Deployments Authentication, no bypass, no custom/default domain promotion.
+Check actual bootstrap project/target/aliases and unauthenticated denial; stop on
+public access/unexpected assignment. Only then deploy the previously frozen real
+application with **explicit Preview** target, check classification before manual
+staging alias, and run the previously authorized focused guest/catalog/theory/
+admin-login smoke. Preserve LOCAL/production DB/italiano; SMTP verification/recovery
+remain deferred. No security guard changes, Preview-to-Production secret copying,
+paid resources, commit/push. **Complete: the owner-authorized first protected
+Preview deployment and focused read-only smoke subset**, including real admin
+login. Broader production release gates remain pending.
+
+### Actual bootstrap, Preview and focused hosted acceptance
+
+- Bootstrap: `vercel deploy <isolated-static-file>/index.html --project
+  prj_ZF9uJOwEUD1i8Cv7pfigiPrC89i5 --scope guerraruys-projects --prod
+  --skip-domain --yes --json`, **exit 0 / READY**.
+  ID **`dpl_CV3hx1qQeUAbABRwDkuazFYMGsrz`**, Production-classified only as
+  explicitly authorized. Exactly **one 203-byte Italian HTML placeholder**, no
+  script/content/credentials. Initial dry run under ignored `.vercel` rejected the
+  ignored path without a write; moved only the placeholder to an isolated owned
+  `/private/tmp/iip-protected-bootstrap-*` directory. Single-file static dry run
+  passes. Zero Production-scoped environment variables. API verifies **zero
+  aliases**; `productionUrl=null`. Unauthenticated GET is **302** to Vercel
+  `/sso-api`, with project Authentication **All Deployments**, no bypass. Initial
+  validation incorrectly expected only 401; readback identified the legitimate
+  Vercel sign-in redirect and strict origin/path validation passes. No public
+  domain or staging alias assigned; Next.js project build settings unchanged.
+- Real application: frozen **253-file** manifest unchanged from prior checkpoint;
+  `vercel deploy .vercel/preview-release/source --environment preview --project
+  prj_ZF9uJOwEUD1i8Cv7pfigiPrC89i5 --scope guerraruys-projects --yes --json`,
+  **exit 0 / READY**, ID **`dpl_5feB5oAg1eFSuFCDSARNpVERS5ES`**.
+  URL **`https://italiano-in-pratica-preview-2nsjo772f-guerraruys-projects.vercel.app`**.
+  CLI explicitly reports `environment=preview`; API `target=null` is its ordinary
+  Preview representation, checked before alias assignment. Remote Next build
+  compilation and TypeScript passed. No `--prod` used for the application.
+- `vercel alias set italiano-in-pratica-preview-2nsjo772f-guerraruys-projects.vercel.app
+  staging.ruyguerra.dev --scope guerraruys-projects` **exit 0**. API confirms exact
+  alias→Preview mapping and bootstrap still has zero aliases. Strict TLS hostname/
+  chain validation passes, Let's Encrypt YR1 expires **2027-02-23 22:16:52 UTC**.
+  Unauthenticated `/`, `/teoria`, `/admin`, `/api/attempts/start` all return **302**
+  to Vercel sign-in. No bypass token/share link or protection exception created.
+- Signed-in owner Chrome (Vercel access; **guest inside application**) renders
+  startup, all **5** public groups: **128 + 1,770 + 32 + 96 + 15,160 = 17,186**
+  questions. Theory index shows six categories; full lessons
+  `/teoria/avverbi-di-frequenza-italiano` and
+  `/teoria/congiuntivo-che-di-infinito` render authored Italian content, tables and
+  internal links, including the related exercise link. Source retains all30
+  approved theory assets; only two lessons were opened in this focused smoke.
+- Complete hosted guest test on `/catalogo/pronomi-esercizi/1`: select **12**, fill
+  all12, explicit submit → **12/12 correct / 100% / 0 unanswered**, 12 corrections,
+  explanation expands after submission. Retry starts with a different first
+  question, zero responses, no previous corrections; abandon unused retry through
+  the existing confirmation. No account or saved learner attempt created by the
+  guest flow. Hosted catalog/preparation/start/grading demonstrates working staged
+  data and server-only grading/abuse dependencies, with original five Preview-only
+  configuration values; exact data pointers/IDs remain covered by staging acceptance.
+- `/admin` correctly redirects an application guest to `/accedi`. Owner entered
+  the real password privately and reported successful login. Native Chrome
+  independently confirms the approved account, authorized dashboard with all five
+  published groups/exact original group UUIDs, and protected native published
+  content read for pronoun group 1: immutable-publication label, **32/32** questions
+  loaded with accepted answers visible only in the authorized admin view. The
+  category administration route also loads. Source route checks confirm
+  `requireAdmin` enforces provider-validated Auth user, verified email, admin role
+  and approved status; original guest denial/isolated negative authorization
+  evidence reused. Returned browser to `/admin`. No save, publish, export, draft
+  preparation, deletion, account-status change or password/token handling.
+  Native administrative **read** path passes; mutation workflows were deliberately
+  not exercised against the published content.
+
+Final independent API guards: exactly **two** deployments (placeholder + Preview),
+All Deployments Authentication/no bypass, **zero Production variables**, no Git
+link, automatic Git deployments/domain assignment disabled; `.env.local` baseline
+hash matches. No real app Production build, Supabase production/LOCAL DB mutation,
+`italiano` change, paid service, commit/push. Staging guest traffic uses ordinary
+operational rate counters; no educational content mutation. No unrelated full
+suite repeated. SMTP/email verification/password recovery remain pending for
+production release by explicit owner direction, not blocking initial Preview.
+
+Private receipts in `.vercel/preview-release/`: `bootstrap-preflight.json`,
+`bootstrap-dry-run.json`, `bootstrap-deploy.json`, `bootstrap-verification.json`,
+`deploy-result.json`, `preview-verification.json`, `alias-protection.json`,
+`final-invariants.json`, `hosted-smoke.json`, source manifest and CLI logs.
+`admin-verification.json` and the updated `hosted-smoke.json` record the completed
+real login/read-only acceptance. `git diff --check` passes; no tests/full suites
+rerun and no application code changed. LOCAL env hash/protection/alias rechecked;
+no LOCAL or production database connection. Earlier first-deployment blocker below
+is historical and resolved by the authorized static bootstrap.
+
+**Remaining production release gates (not blockers for this protected Preview):**
+custom SMTP with verified sender/domain and Italian configurable confirmation mail;
+real hosted delivery/callback and learner approval/history checks still deferred.
+Password recovery is **not implemented in the current application**: focused source
+search finds no recovery-request/session/password-update UI or handler; the current
+`/auth/conferma` accepts only `type=email`, not recovery. SMTP alone cannot add this
+flow. Select and approve the recovery behavior/implementation task and test real
+expiry/replay/success safely on staging without resetting the owner's account.
+Production target/configuration/content/recovery evidence and remaining owner
+privacy/retention/operational sign-off plus explicit launch authorization remain
+under existing 5.5-B/E/G/H; staging bootstrap/Preview does not approve those actions.
+No new production audit, service configuration or code work started.
+
+## Blocked: first protected Preview — 5.5-E/F (2026-11-26)
+
+Owner explicitly authorizes the current approved application on existing
+`italiano-in-pratica-preview`, staging `yphlaxjfmxznplaagmxf` and
+`staging.ruyguerra.dev`, **Preview only**. Complete current E/F subset: verify
+Preview variables and both native gates; retain All Deployments Authentication
+with no bypass; deploy frozen current source using explicit Preview target; bind
+manual alias after checking actual deployment target/project; check HTTPS,
+unauthenticated protection, startup, all five groups, theory and one complete guest
+exercise, staging connection and real administrator login without content writes.
+Reuse completed migration/content/recovery/security evidence. No test accounts,
+content lifecycle mutations, production/LOCAL/italiano changes, paid infrastructure
+or commit/push. Owner explicitly allows SMTP/email verification/password recovery
+to remain pending for production; broader historical E/F smoke requirements are
+not implied by this narrower first Preview authorization. Stop on material setup
+change. Administrator password stays owner-entered privately if required.
+
+Source frozen to 253 tracked application/build files, exact file hashes in private
+manifest, excludes LOCAL env/node_modules/operator scripts/backups/test content.
+Preview flag set to expected `"1"`; other Sensitive variable presence/scopes
+verified, original staging-binding receipts reused (provider masks values).
+Actual runtime binding checks are **not executed** because no deployment exists.
+Status: **Blocked by first-deployment target restriction**, not SMTP.
+
+### Actual attempt and stop evidence
+
+Cached official Vercel CLI **66.6.0** dry run **exit 0**: Next.js, exactly **253**
+files / **1,688,651 bytes**, `.vercel` ignored; frozen source SHA-256
+`dbcd79677ea76e0a7b8d084f367b354578387ba2c1ef3785e044b74242df31d7`.
+Current tracked application bytes are frozen; no app/package/migration changes.
+Owner-scoped source upload excludes secrets, LOCAL settings and operator artifacts.
+
+Actual command:
+`node <cached-vercel>/dist/vc.js deploy .vercel/preview-release/source --environment preview --project prj_ZF9uJOwEUD1i8Cv7pfigiPrC89i5 --scope guerraruys-projects --yes --json`
+**exit 1**, before creating a deployment:
+
+> Can't create a Preview deployment. This project has no deployments yet, and a
+> project's first deployment is assigned to Production.
+
+CLI suggested `--prod`. **Did not run it**, create any placeholder Production
+build, promote, connect Git, change protection, add bypass or try an API workaround.
+Owner explicitly requires stopping on a material departure from Preview-only setup.
+Independent authenticated API read after the failure confirms **zero deployments**,
+All Deployments Authentication, no configured bypass, automatic custom-domain
+assignment and Git deployments disabled, no Git link, domain still owned only by
+this staging project. Native flag remains **Sensitive / Preview only / requested
+value `1`**; four original Sensitive variables remain scoped to Preview. Provider
+masks stored values, so value/binding validation via a hosted runtime is **pending**.
+LOCAL `.env.local` baseline hash matches; no LOCAL/production DB connection or
+`italiano` mutation. No commit/push or paid resource.
+
+Deployment URL/ID: **none**. No alias assignment, startup/catalog/theory/guest
+exercise/admin-login smoke or new hosted staging connection check ran. Prior
+staging database acceptance is reused, not relabeled hosted-runtime success.
+SMTP/email verification/password recovery remain explicitly deferred by the owner
+and are not this blocker. Next action is to establish a supported first-Preview
+route with Vercel within the existing no-Production restriction, or have the owner
+review a concrete changed deployment plan; no new scope is inferred.
+
+Private receipts: `.vercel/preview-release/{preflight,source-manifest,dry-run,
+blocked-receipt}.json`. CLI failure printed to stderr; redirected deployment result
+is empty, not a successful deployment receipt. `git diff --check` passes. No full
+test suite run; no application code changed and hosted tests lack a deployment.
+
+## Complete: staging DNS, TLS and Auth URLs — 5.5-E subset (2026-11-26)
+
+Owner confirmed Cloudflare record creation and authorized verification followed
+by staging Auth URL configuration; deployment remains unauthorized. This completes
+the domain/Auth-origin subset of 5.5-E, not broader SMTP/Preview smoke acceptance.
+The older DNS-pending checkpoint below is superseded by this result.
+
+- Exact CNAME confirmed through **both authoritative Cloudflare nameservers**,
+  **1.1.1.1** and **8.8.8.8**:
+  `staging.ruyguerra.dev` → `a5b3c8a136a12dfe.vercel-dns-017.com`.
+  Native Cloudflare UI also shows **DNS only**, TTL **Auto**. Vercel domain config
+  reports `configuredBy=CNAME`, no conflicts, `misconfigured=false`; project
+  ownership verified. Root/nameservers/Cloudflare records were not changed.
+- Initial HTTPS handshake failed both inside and outside sandbox; certificate
+  inventory was empty. Requested Vercel's ordinary managed certificate for only
+  `staging.ruyguerra.dev` using the supported CLI implementation's
+  `POST /v3/certs` / `domains` operation (HTTP **200**). No custom certificate,
+  paid feature, DNS challenge modification or deployment. Subsequent strict Node
+  TLS handshake passes chain and hostname verification: Let's Encrypt **YR1**,
+  exact SAN `staging.ruyguerra.dev`, validity **2026-11-25 22:16:53 UTC →
+  2027-02-23 22:16:52 UTC**. HTTPS returns Vercel **404**, expected before any
+  deployment/alias; this is certificate readiness, not working application proof.
+- Real management API read confirms exact staging ref / `eu-west-1`; old Auth
+  Site URL `http://localhost:3000`, empty redirect list. Protected CLI Keychain
+  access was intermittent/time-limited on subsequent reads; **no API PATCH was
+  issued**. Used the existing authenticated Supabase Dashboard instead, changing
+  only Site URL to **`https://staging.ruyguerra.dev`** and adding the single exact
+  redirect **`https://staging.ruyguerra.dev/auth/conferma`**. Both save-success
+  notices appeared and persisted values were independently re-read after full
+  page reload. No wildcard, localhost redirect, Auth user/data, SMTP/template or
+  production/LOCAL configuration change. Callback matches existing application
+  route; end-to-end verification remains untested until authorized deployment and
+  SMTP/Italian template setup. Dashboard's `main PRODUCTION` branch label belongs
+  to this confirmed staging project; no separate production environment accessed.
+- Final Vercel API guards pass: exact project/domain, Authentication **All
+  Deployments**, automatic domain assignment disabled, no Git link, automatic Git
+  deployments disabled, **zero deployments**. `.env.local` baseline hash matches.
+  No database/content connection/write, `italiano` mutation, Vercel environment
+  change, commit/push or deployment. Native flag/SMTP/Preview deployment remain
+  separate pending scope.
+
+Validation: DNS four-source checks, Vercel authenticated readback, managed cert
+issuance, strict TLS/HTTPS probe and Dashboard save/reload passed. Private sanitized
+receipts: `.vercel/staging-domain/{dns-propagation,certificate-issuance,
+tls-verification,auth-url-before,auth-url-update,final-project-guards}.json`.
+Updated plan/hosting/connection records; `git diff --check` passes. No application
+code change or application test suite needed for this configuration-only task.
+
+## Historical: stable staging domain — 5.5-E follow-up (2026-11-26)
+
+**Partially complete; blocked on owner Cloudflare DNS record.** Owner authorized
+only `staging.ruyguerra.dev` on the existing staging project, manual Preview alias
+workflow and subsequent verified-origin Supabase Auth setup; deployment remains
+unauthorized. This is the domain/Auth-origin subset of 5.5-E, following completed
+staging database acceptance; no new database/content action is required.
+
+Used supported Vercel REST `POST /v10/projects/{id}/domains` with only
+`{"name":"staging.ruyguerra.dev"}` on
+`prj_ZF9uJOwEUD1i8Cv7pfigiPrC89i5` (`italiano-in-pratica-preview`). Domain
+registration returns `verified=true` (ownership), no Git branch/environment or
+redirect. **DNS/TLS readiness is still pending** (`misconfigured=true`), distinct
+from ownership verification. Post-registration domain configuration recommends
+rank-1 CNAME **`a5b3c8a136a12dfe.vercel-dns-017.com.`**. Earlier pre-registration
+generic target is superseded by this project/domain-specific recommendation.
+
+Owner's exact Cloudflare action: `ruyguerra.dev` → DNS → Records → Add record:
+**CNAME**, name **`staging`**, target
+**`a5b3c8a136a12dfe.vercel-dns-017.com`**, **DNS only** (gray cloud), TTL **Auto**.
+No apex record, wildcard, nameserver or other project change is needed. No TXT
+ownership challenge is currently required. DNS/Cloudflare settings were not
+changed by the agent.
+
+Independent final Vercel reads confirm Authentication **All Deployments**,
+`autoAssignCustomDomains=false`, no Git link, automatic Git deployments disabled,
+zero deployments and exact staging-only domain ownership. No production build,
+`italiano` project mutation, LOCAL/production DB connection, environment change,
+paid service, commit/push or deployment. Domain registration without a branch can
+appear as a default/production domain in Vercel UI; it does not create a Production
+build. Automatic custom-domain assignment stays disabled. Once separately
+authorized, create a **Preview** deployment, inspect its project/target/protection,
+then explicitly `vercel alias set <verified-preview-deployment-url>
+staging.ruyguerra.dev --scope guerraruys-projects`; no Git integration, production
+promotion or paid preview-suffix feature is needed. Before aliasing, reject any
+unexpected existing assignment; verify protected HTTPS on the resulting alias.
+
+After the owner adds DNS, recheck the Vercel recommendation/DNS configuration and
+TLS. Use only the verified HTTPS hostname for staging Supabase Site URL
+`https://staging.ruyguerra.dev` and exact redirect
+`https://staging.ruyguerra.dev/auth/conferma` (existing application route), without
+wildcards or changes to LOCAL/production. Auth configuration has **not yet changed**;
+no application callback is claimed operational before the authorized deployment.
+SMTP/Italian mail remains separate pending setup. No additional deployment
+authorization is implied by DNS or Auth setup.
+
+Validation: authenticated project/domain/configuration/deployment API reads and
+one domain-registration write all succeeded; final guards passed. Private receipts
+are in ignored `.vercel/staging-domain/`. No application code changed and no
+application test suite was run; `git diff --check` passes.
+References: [Vercel alias](https://vercel.com/docs/cli/alias),
+[domain registration API](https://vercel.com/docs/rest-api/projects/add-a-domain-to-a-project),
+[domain DNS recommendation API](https://vercel.com/docs/rest-api/domains/get-a-domain-s-configuration).
+
+## Approved staging execution — 5.5-D / database portion of 5.5-E
+
+### Complete: staging migrations, content and SQL activation
+
+**5.5-D staging execution and the database portion of 5.5-E: Complete.**
+Final independent acceptance at `2026-11-25T22:34:48.058Z` confirms only the
+owner-authorized `yphlaxjfmxznplaagmxf` / `eu-west-1` (Ireland) was changed.
+All **40/40** pinned, seed-disabled migrations were applied in the approved
+**28→32→40** phases. Original migrations, helpers, adapter and source hashes
+remain unchanged. No development seed was installed.
+
+The real administrator completed supported Supabase Auth email verification.
+The returned API UUID exactly matches independently queried Auth and the profile
+provisioned through the README UUID-bound transaction: one verified `admin` /
+`approved` account. No invented identity or verification bypass. Both original
+source audit actors map explicitly to that verified administrator; original
+actors/publication transactions remain in protected source provenance. Final audit
+checks find **zero mismapped or invalid actors**. The temporary verification
+server is stopped. Actual identity/operator/time receipts remain private.
+
+Execution/acceptance commands (each **exit 0**):
+
+- `node .vercel/staging-execution/provision-real-admin.mjs`: verified real UUID,
+  exactly one approved administrator.
+- `node .vercel/staging-execution/run-with-keychain.mjs content`: remaining
+  migrations and exact-ID transfer; **21** exact table comparisons, **5** valid
+  native certificates, **3** denied direct-key roles; history-reference transition
+  passes. Final **5 public groups / 17,186 current questions / 237 verbs**, **25
+  retained revisions (24 published, one draft)**, **76,312 memberships**, preserved
+  version/key IDs, answer keys, explanations, revision pointers and relationships.
+  The **30** approved theory documents remain hash-verified application assets,
+  not SQL seed rows. No LOCAL learner accounts or attempts were transferred.
+- `node .vercel/staging-execution/run-with-keychain.mjs activate-sql`: SQL native
+  gate opened only after content/integrity acceptance and validated membership
+  history FK; legacy history FK retired through the existing procedure; PostgREST
+  reload requested. **Vercel Preview server flag remains unchanged.**
+- `node .vercel/staging-execution/final-integrity.mjs`: independently checks all
+  **40** ledger names/versions, exact group pointers/counts, **zero** broken
+  membership/key/lineage chains or invalid FKs, validated history FK, **zero**
+  attempts/answers, one real verified administrator, SQL gate enabled, **zero**
+  RLS-disabled tables or exposed owner-only helpers. Actual anonymous catalog
+  HTTP **200** returns all five groups/17,186 questions without protected answer
+  fields; legacy answer-key HTTP **401**, private-schema HTTP **406**.
+
+LOCAL preservation receipt confirms the source container, full educational content
+fingerprint and history counts **12 Auth / 12 profiles / 11 attempts / 138 answers**
+unchanged; `.env.local` SHA-256 also matches its prior baseline. LOCAL was read-only;
+production was untouched. No Vercel write, deployment, paid service, commit or push.
+
+Recovery: original immutable **56-file** content-only package remains intact at
+`/Users/ruyguerra/Backups/Italiano-in-Pratica/staging-preview-20261125T193923Z`.
+A separate `live-staging-20261125T223611Z` subdirectory preserves **13/13**
+checksum-verified approval/execution/identity/provenance/LOCAL-preservation receipts
+and operator validators (0700 directory, 0600 files), without credentials/tokens.
+Use existing ordered-ledger inspection and conflict-checking/resumable content
+procedures; never reset/repair/stamp or overwrite Auth/accounts/history. Repeated
+content transfer and isolated recovery evidence below are reused. Hosted managed-
+Auth restore entitlement is not claimed; existing real Auth identity is preserved.
+The approved adapter's raw actor-map receipt retains a historical rehearsal scope
+label; the separate live staging provenance receipt records the correct target,
+real identity and mapping without changing the approved adapter.
+
+Validation reused: **13/13** focused staging safety tests, scoped lint/syntax,
+disposable phased transfer/repetition and focused schema-recovery pass. The
+previous full recovery comparison limitation is retained below, not relabeled a
+pass. No unrelated full application suite rerun for this operational execution.
+`git diff --check` passes after the final execution-record updates.
+
+**No database blocker remains.** Full 5.5-E / 5.5-F remains pending Preview setup:
+configure the Preview-only `SCALABLE_ADMIN_TRANSPORT_ENABLED=1`, actual stable Auth
+Site URL/callback and custom SMTP with Italian configurable email before learner
+registration acceptance; obtain separate protected Preview deployment/test
+authorization. No deployment is part of this completed database task. Earlier
+blocked/in-progress entries below are historical checkpoints, superseded by this
+completion record; production remains separately unauthorized.
+
+### Historical continuation: protected access ready, real email confirmation pending
+
+**Verification helper correction:** owner reported “Richiesta non consentita”.
+The helper's `Referrer-Policy: no-referrer` causes browser form POSTs to carry
+`Origin: null`, conflicting with its intentionally strict same-origin guard.
+Changed only the ignored helper to `Referrer-Policy: same-origin`; retained exact
+Host/Origin and CSRF checks. The rejection occurred before any Supabase call and
+did not consume the link. Direct backend check: user unverified, previous
+confirmation email **81 minutes** old, requiring a new email because of expiry.
+Restarted the same local port with automatic resend disabled. Four HTTP cases
+pass: cross-origin 403, opaque-origin 403, bad nonce 400, valid origin+nonce reaches
+link validation (400 for an intentionally invalid test URL, no Auth call). Real
+Chrome form submission with that dummy URL also reaches the expected link
+validation rather than the former 403. Returned Chrome to a clean form at the
+same canonical address. One fresh normal confirmation email is requested only
+after these checks; owner must use the newest email link in the local form.
+No origin guard was relaxed, no real token was used in testing, no packaged
+migration/adapter/application file or LOCAL/production database changed.
+
+Owner completed real unconfirmed account creation and saved the exact staging DB
+credential in Keychain. Auth/backend reads confirm **one real user and one pending
+student profile**, with no groups/attempts; migrations remain **28**. No fabricated
+identity or manual confirmation flag is used. The owner credential is retrieved
+only from the named Keychain item into process memory, never chat/argv/files.
+
+The initial operator connection correctly failed `SELF_SIGNED_CERT_IN_CHAIN`.
+Read the confirmed Dashboard's Database → SSL configuration and downloaded its
+official certificate URL:
+`https://supabase-downloads.s3-ap-southeast-1.amazonaws.com/prod/ssl/prod-ca-2021.crt`.
+Protected `.vercel/staging-execution/supabase-ca.crt` SHA-256
+`700723581420dd1ac98fd7e9ac529f0ef210eadcaf87fc868a3ad7d114c2f3b7`.
+With the CA, actual TLS certificate/hostname verification **passes**; session and
+effective user are both `postgres`, correct staging pooler route, 28 ledger rows,
+one Auth user. Future child executor uses only process-scoped `NODE_EXTRA_CA_CERTS`
+and `IIP_STAGING_OPERATOR_URL`; no global trust or validation weakening.
+
+Supabase's current default SMTP locks confirmation template subject/body until
+custom SMTP is configured (observed in the target Dashboard). The CLI template
+diff and configuration pull were read-only; **no Auth/SMTP/template/Site URL
+setting was pushed** and no paid service enabled. The proposed numeric-code
+template was therefore not installed. Owner-only bootstrap uses the provider's
+normal restricted default confirmation email; custom SMTP/Italian configurable
+mail remains required for learner-facing preview/launch setup.
+
+One real `auth.resend({type:'signup',email})` request succeeded. The normal emailed
+link can be entered by its owner into a temporary Italian localhost-only form at
+`http://127.0.0.1:54453`. It verifies the exact project `/auth/v1/verify` token hash
+using supported `auth.verifyOtp`, checks the returned real email/confirmation,
+retains only a private UUID/timestamp receipt and signs out the temporary session.
+Tokens/keys/passwords are not printed or stored. This avoids following the still-
+configured localhost application redirect into everyday LOCAL. The local helper
+is an ignored operator tool, not an application change/deployment. Host/Origin/
+CSRF nonce checks run before Auth; negative HTTP checks return 403/400 as expected.
+
+Actual latest owner-role provisioner check returns **exit 2**:
+`emailVerificationPending=true`, `confirmationEmailRequested=true`,
+`adminProvisioned=false`; transaction rolled back without profile mutation.
+Generic "continue" is not evidence of email verification. **Current status remains
+Blocked only on actual owner email verification**, not renewed write approval or
+DB credentials. Supported role provisioning, the remaining 12 migrations, content
+and activation must wait for verified Auth state. All pinned package/source hashes
+still match. Previous checkpoint narrative below is historical.
+
+**Current status: Blocked after successful 28-migration prefix, awaiting owner
+credential entry and subsequent real Auth verification.** Owner explicitly
+authorized the reviewed 28→32→40 package, preserved content/audit mapping and
+native SQL activation for `yphlaxjfmxznplaagmxf` / `eu-west-1`, and named the real
+administrator in this session. Authorization is stored in the protected packet;
+no repeat migration approval is required. The owner's latest database-only scope
+does not authorize Vercel changes/deployment, production, paid services or commit/
+push. Preparation/evidence below is historical and reused.
+
+- `node scripts/staging/execute.mjs prefix` **exit 0**, using the pinned CLI and
+  separate linked seed-disabled execution workdir. Executor rechecked empty
+  target and all approved migration/adapter/source/pooler hashes before pushing.
+- Independent `supabase db query --workdir .vercel/staging-execution --linked`
+  read-only verification **exit 0**: **28** entries, latest **20261115000000**,
+  **zero Auth users, zero exercise groups and zero attempts**. This is the approved
+  prefix boundary, not completion of all 40 migrations. No seed/content installed.
+- Real administrator form is open in the confirmed project's Supabase Dashboard:
+  owner email prefilled, **Auto confirm user unchecked**, password not entered,
+  form not submitted. The owner must choose/enter their password and submit. The
+  form explicitly does not send confirmation mail; a real supported Auth email
+  verification request and verified provider UUID are still required before role
+  provisioning, content transfer or audit mapping. Never mark the account verified
+  through owner SQL/Admin API as a substitute for email verification.
+- No `IIP_STAGING_OPERATOR_URL` / `SUPABASE_DB_PASSWORD` is available, and a
+  narrowly targeted lookup found no existing Keychain item for the exact staging
+  DB service/account. Do not search unrelated credentials or reset the password.
+  Protected handoff: owner saves the existing staging database password in macOS
+  Keychain Access, item `db.yphlaxjfmxznplaagmxf.supabase.co`, account `postgres`.
+  Later retrieve only that item into process memory and pass a target-bound TLS
+  operator URL through the child environment, never chat/argv/tracked files.
+- Browser extension host was unavailable; supported native Chrome inspection
+  reached the correct Dashboard and prepared the unconfirmed account form.
+  Password entry/submission remains an owner-only interaction. No identity was
+  fabricated and no Auth account or email has yet been created/sent by the agent.
+- `git diff --check` and approved packet hash verification **exit 0**. No application
+  code changed, so prior focused rehearsal/13 safety tests are reused; no unrelated
+  suite repeated. LOCAL database/services/data and `.env.local` were not modified.
+
+Next: owner creates the unconfirmed real account and makes the protected DB item
+available; complete supported email verification, read/check the actual UUID,
+execute README UUID-bound provisioning, then resume `content` through 32/40 and
+the approved final integrity/SQL activation checks. Stop on any package/target
+drift, unexpected accounts/history or material procedural deviation. The original
+private recovery package remains intact. Content transfer, remaining 12 migrations
+and native activation are **not executed** at this checkpoint.
+
+## Staging migration and content preparation — 5.5-D (2026-11-25)
+
+**Authorization/status: Preparation ready for the owner checkpoint; hosted execution
+Blocked pending explicit write approval, a real verified staging administrator and
+protected operator connection.** The owner's current task approves preparation,
+LOCAL read-only capture and disposable rehearsal for staging `yphlaxjfmxznplaagmxf`
+(`eu-west-1`), with an explicit checkpoint before hosted writes. It does not approve
+production, LOCAL mutation, deployment, commit/push or hosted admin creation.
+Dependencies reused: approved 5.4-B release manifest, 5.5-A runbook, authenticated
+5.5-E connection/protected Vercel project. This is the current approved subtask of
+5.5-D; broader production/privacy/SMTP decisions remain outside its completion.
+
+Acceptance/verification: verify exact target/empty ledger and 40 seed-disabled
+hashes with provider read-only inventory, migration list and dry run; rehearse
+28→32→40 with the existing bounded backfill/parity primitives and final native
+guards; independently compare preserved content/IDs/keys/declarations and lineage;
+require a real verified target administrator with explicit source-to-target actor
+mapping; preserve LOCAL/test history and exclude its accounts/attempts from transfer;
+test logical recovery and unchanged repeated migration ledger; keep native gate
+closed until reference/integrity acceptance. Request approval for the concrete
+package only after reporting remaining blockers. Focused script lint/syntax,
+disposable DB checks and `git diff --check`; no unrelated full test suites.
+
+Observed so far: read-only provider check confirms the exact project, Ireland,
+PostgreSQL 17.12, zero Auth users/public tables and no ledger; SQL operator is
+`postgres`/`postgres`. Separate staging workdir is linked to that ref only. All
+40 migration/package hashes and 30 theory hashes match the accepted manifest.
+`migration list --linked` has 40 pending/zero remote entries; `db push --linked
+--dry-run` reports exactly 40 migrations, `seeds: []`, `roles: []`. No actual push.
+Seed-disabled disposable 40-file replay, second migration-up/no ledger change,
+independent logical restore and closed gate/key ACL checks pass. The selected
+28→32→40 adapter preserves the fixed study UUID, all 25 revisions, 24 publications,
+76,312 memberships, five current groups/17,186 questions/237 verbs, original
+version/key IDs, declarations, metadata, failed/current certificates and import
+receipts. Independent comparisons of **21 complete tables** pass after explicit
+two-source-actor→one-target-admin mapping. All five native certificates/audit
+references pass; anon/authenticated/service-role direct key reads each fail with
+42501; invalid FKs and imported attempts are zero. Owner-only history transition
+passes. Repeating the complete transfer preserves every compared content/profile
+row. Native gate remains closed. No target administrator has been invented.
+
+Validation commands/results:
+- `node --test scripts/staging/safety.test.mjs`: **13/13**, zero failures/skips.
+  Rejects LOCAL/other-project/TLS-override routes, hosted Auth in a local rehearsal,
+  absent real staging identity and absent owner approval before any CLI/DB action.
+- `node scripts/staging/rehearse-migrations.mjs --content`: content/integrity and
+  full repeat subchecks above **pass**. Parent exit 1 at strict SQL-dump comparison
+  after independent restore inventory/ledger/privileges already matched. Focused
+  reproduction found exactly one difference: PostgreSQL flattens associative AND
+  parentheses in the historical display-name CHECK when restoring. No ACL,
+  function, trigger, RLS, index or other constraint difference was found.
+- `node scripts/staging/rehearse-migrations.mjs --schema-recovery`: final **exit 0**
+  after correcting only that known dump representation comparison. Reproduces all
+  40 migrations plus the same owner-only helpers and reference transition, checks
+  unchanged ledger on repeat, independently restores, compares all other schema/
+  ACL bytes exactly, verifies ten boundary values in both original/restored CHECKs
+  and compares protected content/registry/certificate digests. This is the focused
+  rerun of the isolated recovery failure, not a new full content run; the full
+  populated post-restore digest check after the old failing line was not executed.
+  Recovery readiness also rests on the demonstrated exact safe transfer repeat.
+- `node --check scripts/staging/rehearse-migrations.mjs` and `node --check
+  scripts/staging/execute.mjs`, scoped `./node_modules/.bin/eslint
+  scripts/staging/*.mjs --max-warnings=0`, `git diff --check`: **exit 0**.
+  No unrelated full unit/integration/browser/build/audit campaign.
+
+Earlier rehearsal failures were isolated to sandbox CLI cache/cleanup permission,
+wrong disposable restore operator for managed-schema ownership and parameterized
+multi-command transaction setup; each was corrected. The historical per-question
+certifier run was explicitly cancelled on its owned disposable DB and replaced by
+an independent all-row relational comparison plus the complete source/target
+comparisons above. Existing backfill/attestation functions and all security guards
+remain unchanged. Every disposable run removed its own containers/volumes; no
+everyday LOCAL service was stopped/reset/reseeded/migrated.
+
+Recovery: checksum-verified **56-file** content-only package in the existing private
+backup facility, `/Users/ruyguerra/Backups/Italiano-in-Pratica/staging-preview-20261125T193923Z`,
+mode 0700/0600, outside Git/deployed assets. Contains approved source payload,
+original actor/transaction provenance, exact migrations/adapter/helper hashes,
+schema/recovery evidence; no LOCAL Auth/profile/attempt rows or credentials.
+Source fingerprint and history counts match before/after; same source container,
+**12 Auth users/12 profiles/11 attempts/138 answers**, and unchanged `.env.local`
+hash. These are content fingerprints/history counts plus read-only source actions,
+not a new full-row credential/history audit.
+
+Fresh final hosted read still returns **zero application tables/Auth users and no
+ledger**. Pinned execution packet remains `databaseWritesAuthorized=false`; its
+pooler/project binding, phases, hashes and protected source snapshot are concrete.
+After one owner package approval, `execute.mjs prefix` applies 28; supported Auth
+verification plus README UUID-bound provisioning establishes the named real admin;
+`execute.mjs content` applies 29–32/backfill and 33–40/native restore plus integrity/
+reference checks; `execute.mjs activate-sql` opens the checked SQL gate. Set only
+the existing Vercel Preview native flag under the same explicit activation scope.
+No deployment. Initialization is forward-repeatable, not an automatic downgrade;
+unexpected accounts/history/content stop execution without deletion. Hosted backup
+entitlement/full managed-Auth restore and actual operator TLS remain unclaimed;
+the disposable bootstrap-superuser restore is not a hosted permission claim.
+
+Changed files: `IMPLEMENTATION_PLAN.md`; `docs/staging-connection.md`,
+`docs/production-release.md`, `docs/hosting-environments.md`;
+`scripts/staging/content-transfer.mjs`, `execute.mjs`, `rehearse-migrations.mjs`,
+`safety.test.mjs`. Private linked/approval/recovery artifacts remain untracked.
+No dependency, migration, application/UI, SPEC, seed, commit or deployment change.
+
 ## Authenticated staging connection — 5.5-E / 5.5-D preparation (2026-11-25)
 
 **Current authorized scope:** existing local CLI authentication, read-only provider
@@ -338,7 +1017,7 @@ Evidence below combines inspected implementation/meaningful assertions with the 
 | S-QS-09F | DONE (procedure only) | Protected recovery/maintenance procedure (`fad13ad`); subsequent accepted backup/independent restore/rehearsal evidence supplies execution proof for LOCAL. |
 | S-QS-09G recovery evidence | DONE (recorded LOCAL scope) | `s-qs-09g` protected backup/verification receipts explicitly reused in 09 rehearsal; raw private backups were not read or restored in this audit. Production backup custody/retention/RPO/RTO remain undecided. |
 | S-QS-09 rehearsal/install/compatibility/activation | DONE (LOCAL only) | `17cc2cc`, `650598e`, `a3dd389`, `b6c96fe`; final record: 40 ledger entries, 20 revisions, 23,936 legacy questions/keys/memberships, ten attempts/126 answers, zero invalid FKs/orphans, original rows preserved and both gates enabled. Not a new live inventory. Later export records 6,584 current-group questions; totals above are installation-time inventory, not current native totals. |
-| S-QS hosted migration/activation | BLOCKED | No inspected hosted target/ledger, compatible target-specific route, hosted restore/deadline/resource/cost evidence or owner action authorization. Owned by 5.5-D/E, not an unfinished LOCAL activation. |
+| S-QS hosted migration/activation | STAGING DB COMPLETE | Approved target has 40/40 migrations, exact-ID release content, valid audit/integrity/ACL acceptance and SQL native gate enabled; see current completion record. Preview server flag/deployment and production remain pending separate scope. |
 | 10k/50k/64k/100k and bulk twenty-revision benchmarks | TODO — explicitly deferred/nonessential | Owner removed these from mandatory acceptance; 64k/300s bulk reference is informational. Reopen only for a demonstrated capacity/reliability risk and separate approval; do not require a new volume campaign for launch. |
 
 ### Concrete findings and safety constraints for the remaining work
@@ -364,8 +1043,8 @@ Each task retains original 5.4/5.5 ownership; suffixes split verification from e
 | 4 / B | **5.5-B — BLOCKED: privacy/retention and operational decisions** | Depends on actual intended providers/regions, owner/legal review, operator and content/account-transfer decision; existing erasure implementation remains DONE. | Final Italian notice reflecting actual controller/contact, purposes/legal bases, provider/email/log/backup regions/transfers/retention; approved manual retention review and stalled-erasure recovery ownership. Define log/token redaction, backup custody/retention/RPO/RTO, restore handling of erased identities, monitoring thresholds/escalation and spending cap. Verify disclosures and procedure against `PRIVACY_REVIEW.md`; do not claim automatic purging or legal certification. No actual erasure/retention job/service action. |
 | 5 / B | **5.5-C — PARTIAL: checks/CI prepared; frozen gate pending** | Depends on selected CI/provider policy and 5.5-A; final candidate acceptance depends on 5.4-A/B. Implement only after task approval. | Locked `npm ci`, supported runtime, lint/types/unit/build/asset scan plus guarded disposable migration/integration/browser checks are reproducible; review full/dev dependency findings with fix or recorded exposure/rationale/residual-risk approval. CI contains no production secrets, no production seed/reset/migration or automatic production promotion; external enablement needs separate approval. Define branch/manual approval policy and artifact retention. Source-only CI workflow may be prepared for review without contacting services. |
 | 6 / B | **5.4-C — TODO: frozen release-candidate acceptance gate** | Depends on 5.4-A/B, 5.5-A/C and any specifically approved corrections. Reuse 5.3/08 negatives but verify changed/release-sensitive boundaries. | Review the frozen candidate evidence packet, reuse completed isolated security/history/native acceptance and the 131-case audit plus focused closure checks; repeat broader suites only for a demonstrated new risk, changed security/persistence/platform behavior or failure, under the current owner decision. No blind reset against everyday LOCAL. Ensure separate native gated/phased suites actually exercise activation/history, since a normal closed-gate replay alone cannot pass native save/cutover. Use recorded runner modes, e.g. `SQS08C_HISTORY=1 node scripts/test-local.mjs integration tests/integration/question-storage-history-transition.test.ts`, `SCALABLE_ADMIN_TRANSPORT_ENABLED=1 node scripts/test-local.mjs e2e native-admin-compatibility --workers=1`, only where required missing current evidence. Record exact pass/fail/skip counts and expected-negative failures; inspect HTML/Flight/API/client assets for keys/credentials, role/status/cross-user/RLS, pinned history, stale generation/certification, atomic publication/replay/rollback and erasure. Failures block release; fix/rerun failing selector first. Restore normal build binding after isolated builds. No large-volume benchmarks required. |
-| 7 / C | **5.5-D — BLOCKED: target-specific migration/data/recovery rehearsal** | Depends on 5.5-A/B, owner target access/identity and chosen data policy; no hosted mutation until separately approved. For target read-only inventory obtain authorized access first; use protected credential channels. | Inspect target migration ledger/schema/roles/RLS/RPCs/references/companions and data, classify empty/populated/final-schema path. Pin all 40 source migrations and runtime/helper versions; preserve ledger SQL, source rows and stable IDs. Rehearse exact permitted path on isolated restore/representative target: backup plus independent restore, bounded source-equal backfill/complete certification where needed, suffix, validate membership FK before legacy retirement, schema cache/permissions/deadlines and compatible forward recovery. Verify no invalid FKs/orphans, no answer/key/content/grade drift and both gates controlled. Document interruption checkpoints and active-writer fencing. Unknown target/schema, absent companions at forbidden boundary, unproven restore or drift => stop, never reset/repair/bypass. Repackage LOCAL ad hoc artifacts into reviewed target-specific instructions/artifacts; raw temporary scripts are not a production dependency. |
-| 8 / C | **5.5-E — BLOCKED: authorized Supabase/Vercel environment setup** | Depends on 5.4-C, 5.5-B/D, named accounts/region/tier/domain/SMTP/budget and explicit scoped infrastructure/migration/data authorization. | Prepare isolated preview backend and production backend, owner-approved migration/content action per target, secure out-of-band verified approved admin and no synthetic accounts; exact approved content preservation. Configure Auth confirmation/SMTP/redirect allowlist and Site URL per environment, callback/Origin/HTTPS cookies, native gate/server flag coherently, provider SQL/pool deadlines and Vercel runtime/duration/response/region/memory. Separate preview credentials/data from production; no automatic production Git deploy/migration hooks. Verify final grants/RLS/FKs/ready registry/RPC cache, independent content certificate and protected backup receipts. Record sanitized environment inventory and remaining configuration gates. |
+| 7 / C | **5.5-D — STAGING COMPLETE: target-specific migration/data/recovery** | Depends on 5.5-A/B, owner target access/identity and chosen data policy; no hosted mutation until separately approved. For target read-only inventory obtain authorized access first; use protected credential channels. | Inspect target migration ledger/schema/roles/RLS/RPCs/references/companions and data, classify empty/populated/final-schema path. Pin all 40 source migrations and runtime/helper versions; preserve ledger SQL, source rows and stable IDs. Rehearse exact permitted path on isolated restore/representative target: backup plus independent restore, bounded source-equal backfill/complete certification where needed, suffix, validate membership FK before legacy retirement, schema cache/permissions/deadlines and compatible forward recovery. Verify no invalid FKs/orphans, no answer/key/content/grade drift and both gates controlled. Document interruption checkpoints and active-writer fencing. Unknown target/schema, absent companions at forbidden boundary, unproven restore or drift => stop, never reset/repair/bypass. Repackage LOCAL ad hoc artifacts into reviewed target-specific instructions/artifacts; raw temporary scripts are not a production dependency. |
+| 8 / C | **5.5-E — PARTIAL: staging database complete; Preview Auth/server configuration pending** | Depends on 5.4-C, 5.5-B/D, named accounts/region/tier/domain/SMTP/budget and explicit scoped infrastructure/migration/data authorization. | Prepare isolated preview backend and production backend, owner-approved migration/content action per target, secure out-of-band verified approved admin and no synthetic accounts; exact approved content preservation. Configure Auth confirmation/SMTP/redirect allowlist and Site URL per environment, callback/Origin/HTTPS cookies, native gate/server flag coherently, provider SQL/pool deadlines and Vercel runtime/duration/response/region/memory. Separate preview credentials/data from production; no automatic production Git deploy/migration hooks. Verify final grants/RLS/FKs/ready registry/RPC cache, independent content certificate and protected backup receipts. Record sanitized environment inventory and remaining configuration gates. |
 | 9 / D | **5.5-F — BLOCKED: controlled protected preview and smoke acceptance** | Depends on 5.5-E and explicit preview deployment/test authorization, including named synthetic test accounts/content and cleanup scope. Preview publication/erasure must target only approved test data. | Deploy immutable candidate to protected preview with isolated backend; real guest quiz/corrections/retry/study and theory links/assets; approved test registration→Italian email→verification→pending→admin approval→save→second-session history, status/cross-user/RLS denials and recoverable erasure. Admin bounded import/edit/certification/publish/fork/copy/export/history smoke without rebuild; exact old grade/revision preserved. Verify actual Vercel TLS/cache/secret-free HTML/RSC/assets, trusted ingress quotas/forged headers and safe 429/503, provider deadlines/receipt resume and bounded largest approved response shapes. Use agreed low-impact probes, not load/saturation. Check mobile/modal/Italian errors on deployed runtime; record actual browser/device limitations, monitoring and backup/restore readiness. No production-connected synthetic mutation. |
 | 10 / E | **5.5-G — BLOCKED: explicit owner production release** | Depends on all prior mandatory gates, preview PASS and a concrete owner-approved release packet: exact commit/build/migrations/content manifest/targets/domains/window/operators, protected backups, monitoring and rollback/forward recovery. Approval must name production actions and any data transfer; preview approval is insufficient. | Under approved maintenance/fence, recheck target drift/backups, apply only reviewed pending operations/content transfers and reference/gate steps if not already applied under E; verify integrity before opening writes. Deploy/promote approved compatible app, verify production binding, then open controlled traffic. Record actual CLI/provider receipts/timestamps and preservation diffs. No seed/reset/deletion, automatic downgrade or new feature. Stop/maintain fence on failed checks. |
 | 11 / F | **5.5-H — BLOCKED: post-deploy verification and operational handover** | Depends on authorized production release. Final gate to declaring live production acceptance. | Non-destructive guest/catalog/study/theory/Italian/phone smoke, security/cache/ingress checks and existing-owner account/history access; any synthetic save/import/email/erasure requires explicit target scope. Verify exact content/pointers/references and original-history grades against baseline, service metrics/429/5xx/latency, backups and alerts. Record deployment URL/artifact/version, operator/incident contacts, monitoring observation window and agreed RPO/RTO/restore test. Sign off rollback decision tree and release evidence; leave unresolved failure as NO-GO/incident, never a silent pass. |

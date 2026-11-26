@@ -5,7 +5,7 @@ const nextConfig: NextConfig = {
   agentRules: false,
   outputFileTracingIncludes: { "/proxy": ["./content/teoria/**/*.md"], "/teoria": ["./content/teoria/**/*.md"], "/teoria/*": ["./content/teoria/**/*.md"], "/catalogo/*/*": ["./content/teoria/**/*.md"] },
   // Verification URLs contain a one-time credential; omit them from dev access logs.
-  logging: { incomingRequests: { ignore: [/^\/auth\/conferma(?:[/?]|$)/, /[?&]token_hash=/i] } },
+  logging: { incomingRequests: { ignore: [/^\/auth\/(?:conferma|recupera)(?:[/?]|$)/, /[?&]token_hash=/i] } },
   // Resolve the legacy alias before the account shell can stream a response.
   async redirects() {
     return [{ source: "/catalogo", destination: "/", permanent: true }];

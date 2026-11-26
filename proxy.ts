@@ -33,6 +33,7 @@ export async function proxy(request: NextRequest) {
     });
     await client.auth.getUser();
   } catch { /* Protected reads fail closed with safe Italian feedback. */ }
+  if (request.nextUrl.pathname === "/auth/recupera" || request.nextUrl.pathname === "/nuova-password") response.headers.set("Referrer-Policy", "no-referrer");
   response.headers.set("Cache-Control", "private, no-store");
   response.headers.append("Vary", "Cookie");
   return response;

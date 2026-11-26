@@ -1,5 +1,162 @@
 # Hosting environment execution record — 5.5-D–F
 
+## Italian Auth mail/recovery follow-up (2026-11-26)
+
+Owner-configured Resend SMTP confirmed on staging: `smtp.resend.com:465`,
+`no-reply@auth.ruyguerra.dev`, **Italiano in Pratica**; no SMTP/credential change.
+Provider shows verified domain and no sent email history, so delivery is pending.
+Italian confirmation/recovery/secure-email-change templates are saved; fixed
+`/auth/recupera` appended beside `/auth/conferma`, Site URL unchanged. Optional
+security notification bodies are prepared in source; existing off switches stay off.
+
+Recovery application code is implemented and locally verified: **42 unit /5 real
+Auth integration /4 focused browser viewport cases**, scoped lint/typecheck/build
+and **38-artifact** secret scan pass. No schema/content/approval/history change,
+LOCAL data mutation, new deployment, real test email or hosted account/reset.
+Current Preview still predates these new routes. Next is the separately approved
+protected Preview update and exactly two emails for one dedicated student test
+account, never the administrator. Full actual commands, initial test-only failures,
+cleanup and hosted approval package: **5.5-AUTH-01** in the plan and
+[release packet §2.1](production-release.md#21-italian-mail-and-recovery--scoped-staging-acceptance).
+Earlier missing-SMTP/recovery observations below are historical and superseded.
+
+## Protected staging Preview deployed (2026-11-26)
+
+**Staging URL: https://staging.ruyguerra.dev** — Vercel Authentication remains
+**All Deployments**, no bypass, no public launch.
+
+- One explicitly authorized static bootstrap, Production-classified only for
+  initialization: **`dpl_CV3hx1qQeUAbABRwDkuazFYMGsrz`**. Single 203-byte HTML
+  placeholder, zero Production variables/credentials, `--prod --skip-domain`,
+  **zero aliases**, unauthenticated request redirects to Vercel sign-in.
+- Real application **Preview**: **`dpl_5feB5oAg1eFSuFCDSARNpVERS5ES`**, READY.
+  Deployment URL:
+  `https://italiano-in-pratica-preview-2nsjo772f-guerraruys-projects.vercel.app`.
+  Explicit `environment=preview`, API `target=null`, classification checked before
+  supported manual alias assignment. Remote compilation/TypeScript passed.
+- HTTPS chain/hostname valid. Four unauthenticated page/API probes redirect to
+  Vercel Authentication. Owner browser loads all five public groups (**17,186**
+  questions), theory index/two complete lessons. Complete guest test **12/12 /100%**,
+  corrections/explanation and cleared fresh retry passed. No content edits or
+  learner account/history transfer. Preview-only native flag is **`1`**.
+- Real administrator login/read-only verification **passed** after private owner
+  password entry: approved account, all five published groups with preserved IDs,
+  immutable published native view loads **32/32** pronoun questions and accepted
+  answers. Source guards enforce verified/approved admin role. No save, publish,
+  export, draft creation, deletion or account change. Prior guest denial is reused.
+  Protected Preview scoped acceptance is **Complete**; no full test rerun.
+- Remaining production gates: custom SMTP/verified sender/Italian confirmation mail
+  and real hosted learner email/callback/approval/history acceptance; password
+  recovery needs its own approved implementation and staging test (currently no
+  recovery UI/handler; email-only `/auth/conferma` does not implement recovery).
+  Production-specific target/setup/recovery evidence, owner privacy/operations
+  sign-off and explicit launch authorization remain separate. SMTP alone does not
+  supply the missing application recovery flow.
+
+Final guards retain zero Production variables, no Git connection/automatic deploy,
+no bootstrap alias. LOCAL environment hash unchanged; no LOCAL/production DB or
+`italiano` mutation. No paid resource, commit/push or real-application Production
+launch. Full exact commands/receipts/limitations in current E/F plan record.
+Earlier deployment-blocked observations below are historical and superseded.
+
+## First Preview attempt blocked (2026-11-26)
+
+Owner authorized Preview-only deployment and limited read-only-content smoke,
+explicitly deferring SMTP flows. Set **`SCALABLE_ADMIN_TRANSPORT_ENABLED=1`** as
+Sensitive **Preview only**, checked all five variable names/scopes, retained All
+Deployments Authentication and no bypass. Dry-run upload inventory passed: 253
+application/build files, secrets/operator/LOCAL assets excluded.
+
+Vercel CLI 66.6.0 rejected explicit `--environment preview` because the project
+has no deployments and the first deployment would be assigned to Production.
+Stopped; **no `--prod`, placeholder deployment, promotion or API workaround**.
+Independent API verification still shows **zero deployments**. No URL/ID/alias
+assignment exists, so hosted startup, five groups, theory, guest completion and
+administrator login are **not tested**. Original Sensitive values are provider-
+masked; deployed binding verification remains pending. Existing domain/TLS/Auth
+URL and database acceptance below remain valid earlier evidence.
+
+No LOCAL, production, `italiano`, Git or paid-service changes. Resolve the supported
+first-Preview path with Vercel or review a concrete changed plan before proceeding;
+SMTP is not the blocker. Full command/results: current 5.5-E/F plan record.
+
+## Complete: staging DNS/TLS and Auth origin (2026-11-26)
+
+CNAME propagation verified against both Cloudflare authoritative servers plus
+Cloudflare/Google public resolvers. Vercel reports correct CNAME, verified domain,
+no DNS conflict and `misconfigured=false`. Issued the standard managed certificate
+for only `staging.ruyguerra.dev` after initial TLS failure; strict chain/hostname
+validation now passes (Let's Encrypt YR1, expires **2027-02-23 22:16:52 UTC**).
+HTTPS returns Vercel 404 because there is no deployment/alias yet.
+
+Saved and confirmed after full Dashboard reload on staging
+`yphlaxjfmxznplaagmxf` only:
+
+- Site URL: **`https://staging.ruyguerra.dev`**.
+- One exact allowed redirect: **`https://staging.ruyguerra.dev/auth/conferma`**.
+
+No wildcard/localhost redirects, SMTP/template changes or Auth account/data writes.
+Vercel Authentication **All Deployments**, no Git link, automatic Git deployments
+and automatic domain assignment disabled, **zero deployments**, unchanged LOCAL
+environment hash. No production or `italiano` changes. Callback functional test
+waits for separately authorized Preview deployment/alias and SMTP/Italian mail
+setup. Private receipts and exact checks are in the current plan completion
+record; earlier DNS/Auth-pending text below is historical and superseded here.
+
+## Stable staging hostname — DNS pending (2026-11-26)
+
+`staging.ruyguerra.dev` is registered exclusively on
+`italiano-in-pratica-preview`. Vercel ownership is verified; DNS/TLS readiness is
+pending. In Cloudflare `ruyguerra.dev` → DNS → Records, add **CNAME** name
+**`staging`** → **`a5b3c8a136a12dfe.vercel-dns-017.com`**, **DNS only**, TTL **Auto**.
+This is Vercel's actual post-registration rank-1 recommendation, not a generic
+guess. No TXT challenge is required. Leave root/nameservers unchanged.
+
+All-deployment Authentication, automatic domain assignment disabled, no Git link,
+automatic Git deployments disabled and zero deployments were independently
+rechecked. No production build or other project mutation. After separate Preview
+deployment authorization, assign this hostname explicitly with `vercel alias set`
+to the verified staging Preview deployment. Until DNS/TLS is verified, Supabase
+Auth URLs remain unchanged. Intended exact staging Site URL is
+`https://staging.ruyguerra.dev`, callback `/auth/conferma`; no wildcard needed.
+See the current 5.5-E domain record in `IMPLEMENTATION_PLAN.md` for receipts and
+remaining steps. No application tests required for this domain-only operation;
+API guards and `git diff --check` pass.
+
+## Complete: staging database setup
+
+Owner-approved `yphlaxjfmxznplaagmxf` / `eu-west-1` (Ireland) has **40/40**
+migrations applied through **28→32→40**, seeds disabled, **5** public groups /
+**17,186** questions / **237** verbs, preserved IDs/revisions/keys and a real
+email-verified administrator with valid mapped audit references. All **30** theory
+assets remain unchanged. Exact transfer/integrity/permissions checks passed;
+**zero** invalid relationships or imported attempts. SQL native gate is enabled
+after acceptance; Vercel Preview flag remains unchanged. Recovery/source and live
+receipts are checksum verified. LOCAL content/history/container and `.env.local`
+are preserved; production untouched. No deployment, Vercel write, paid service,
+commit or push during this database task. See
+[completed execution and recovery](staging-connection.md).
+
+Remaining Preview setup: Preview-only native server flag, stable Auth URL/callback,
+custom SMTP/Italian email, followed by separately authorized protected deployment
+and smoke acceptance. No database blocker remains. The earlier checkpoint sections
+below are historical and superseded by this completion record.
+
+## Subsequent migration preparation — owner checkpoint pending
+
+The exact staging project remains empty after preparation. The 40-file
+seed-disabled package now has a reviewed 28→32→40 exact-ID adapter/executor,
+successful full-content/repeat subchecks, passing focused recovery rerun and a
+private checksum-verified source recovery package. See
+[current procedure/results](staging-connection.md) and the current 5.5-D record in
+`IMPLEMENTATION_PLAN.md` for exact command outcomes, the corrected dump-format
+comparison and limitations. Real staging admin identity/operator connection and
+explicit write approval remain pending. No hosted migrations/content/activation,
+deployment, production change or LOCAL mutation. This follow-up used LOCAL only
+for read-only content snapshots; prior “no LOCAL connection” statements below
+describe the earlier connection/configuration session. Content fingerprints,
+history counts, container identity and `.env.local` hash remain unchanged.
+
 ## Current authenticated follow-up — 2026-11-25
 
 Both CLIs now authenticate. Owner-confirmed Supabase staging `yphlaxjfmxznplaagmxf` is healthy,

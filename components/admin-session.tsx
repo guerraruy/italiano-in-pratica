@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { abuseIt } from "@/lib/strings/abuse-it";
 
 import { useState, type FormEvent } from "react";
@@ -48,6 +49,7 @@ export function AdminSession({ logout = false, destination }: { logout?: boolean
       <button type="submit" disabled={busy} className={logout ? "action-secondary" : "action-primary"}>
         {busy ? logout ? adminIt.signingOut : adminIt.signingIn : logout ? adminIt.signOut : adminIt.signIn}
       </button>
+      {!logout && <Link className="action-secondary" href="/password-dimenticata">Password dimenticata?</Link>}
     </form>
   );
 }
