@@ -28,7 +28,18 @@ test("password-recovery: Italian delivery, reset, login and unchanged pending ru
   await page.getByRole("button", { name: "Invia le istruzioni" }).click();
   await expect(page.getByRole("main").getByRole("status")).toContainText("Se esiste un account");
   const link = await recoveryMail(identity.email);
-  try { await page.goto(link); } catch { throw Error("Disposable recovery callback navigation failed (credential omitted)"); }
+  // Real mail opens from another site; an in-app goto misses redirect-chain cookie rules.
+  const mailbox = "https://mail.example.invalid/recovery";
+  await page.route(mailbox, route => route.fulfill({ contentType: "text/html", body:
+    `<html lang="it"><a href="${link.replaceAll("&", "&amp;")}">Scegli una nuova password</a></html>` }));
+  await page.goto(mailbox);
+  await page.getByRole("link", { name: "Scegli una nuova password" }).click();
+  await expect(page).toHaveURL(/\/nuova-password$/);
+  await expect(page.getByLabel("Nuova password", { exact: true })).toBeVisible();
+  const proof = (await page.context().cookies()).find(cookie => cookie.name === "__Host-iip-recovery");
+  expect(proof?.sameSite).toBe("Lax");
+  expect(proof?.httpOnly).toBe(true);
+  expect(proof?.secure).toBe(true);
   await expect(page.getByRole("heading", { name: "Scegli una nuova password" })).toBeVisible(); await bounds(page);
   await page.screenshot({ path: test.info().outputPath("reset.png"), fullPage: true });
   const password = "Nuova-sintetica-" + Date.now();

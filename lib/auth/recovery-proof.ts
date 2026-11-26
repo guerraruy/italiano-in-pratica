@@ -3,7 +3,10 @@ import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
 export const RECOVERY_COOKIE = process.env.NODE_ENV === "production" ? "__Host-iip-recovery" : "iip-recovery";
 export const RECOVERY_SECONDS = 900;
-export const recoveryCookieOptions = { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "strict" as const, path: "/", maxAge: RECOVERY_SECONDS };
+// The email callback redirects from another site; Strict withholds this proof on
+// the first reset-page request. Lax permits that top-level GET, while reset POST
+// still requires the exact Origin, validated Auth session and single-use proof.
+export const recoveryCookieOptions = { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax" as const, path: "/", maxAge: RECOVERY_SECONDS };
 type Proof = { user: string; session: string; nonce: string; expires: number };
 function signature(value: string) {
   const key = process.env.ATTEMPT_SIGNING_SECRET;

@@ -10,7 +10,7 @@ vi.mock("@/lib/abuse/limits", () => ({ guardAbuse: mocks.guard, consumeLimit: mo
 import { POST as requestReset } from "@/app/api/auth/recovery/route";
 import { POST as reset } from "@/app/api/auth/password-reset/route";
 import { GET as callback } from "@/app/auth/recupera/route";
-import { createRecoveryProof, readRecoveryProof, RECOVERY_COOKIE, sessionId } from "@/lib/auth/recovery-proof";
+import { createRecoveryProof, readRecoveryProof, RECOVERY_COOKIE, recoveryCookieOptions, sessionId } from "@/lib/auth/recovery-proof";
 import { PasswordRecovery } from "@/components/password-recovery";
 import { recoveryIt as t } from "@/lib/strings/recovery-it";
 const sid = "11111111-1111-4111-8111-111111111111", uid = "22222222-2222-4222-8222-222222222222";
@@ -19,6 +19,13 @@ const req = (body: unknown, origin = "http://localhost") => new NextRequest("htt
 const password = { password: "Nuova-password-123!", confirmation: "Nuova-password-123!" };
 beforeEach(() => { vi.stubEnv("ATTEMPT_SIGNING_SECRET", "a".repeat(64)); mocks.cookies.clear(); vi.clearAllMocks(); mocks.guard.mockResolvedValue(undefined); mocks.consume.mockResolvedValue(0); mocks.getUser.mockResolvedValue({ data: { user: { id: uid, email_confirmed_at: "verified" } }, error: null }); mocks.getSession.mockResolvedValue({ data: { session: { access_token: access } } }); mocks.updateUser.mockResolvedValue({ error: null }); mocks.signOut.mockResolvedValue({ error: null }); });
 describe("recovery proof and strict callback", () => {
+  it("allows the cross-site mail redirect without exposing or extending the proof cookie", () => {
+    expect(recoveryCookieOptions.sameSite).toBe("lax");
+    expect(recoveryCookieOptions.httpOnly).toBe(true);
+    expect(recoveryCookieOptions.secure).toBe(process.env.NODE_ENV === "production");
+    expect(recoveryCookieOptions.path).toBe("/");
+    expect(recoveryCookieOptions.maxAge).toBe(900);
+  });
   it("rejects tampering, expiry, bad tokens and missing signing configuration", () => {
     const p = createRecoveryProof(uid, sid, 1000);
     expect(!!readRecoveryProof(p, 1000)).toBe(true);
@@ -45,6 +52,12 @@ describe("recovery proof and strict callback", () => {
   });
 });
 describe("request neutrality and reset authorization", () => {
+  it("rejects a cross-site reset POST even with a valid recovery proof", async () => {
+    mocks.cookies.set(RECOVERY_COOKIE, createRecoveryProof(uid, sid));
+    expect((await reset(req(password, "https://mail.example.invalid"))).status).toBe(403);
+    expect(mocks.updateUser).not.toHaveBeenCalled();
+    expect(mocks.consume).not.toHaveBeenCalled();
+  });
   it("returns identical result for existing/unknown/provider-throttled addresses", async () => {
     for (const error of [null, { code: "user_not_found" }, { status: 429 }]) {
       mocks.resetPasswordForEmail.mockResolvedValue({ error }); const r = await requestReset(req({ email: "test@example.invalid" }));

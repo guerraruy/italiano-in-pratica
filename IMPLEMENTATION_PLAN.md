@@ -2,7 +2,7 @@
 
 ## 5.5-AUTH-01 — Italian Auth mail and recovery (authorized 2026-11-26)
 
-**Implementation/configuration Complete; hosted delivery acceptance Blocked on explicit test-email and Preview redeployment authorization.** Owner authorizes scoped implementation plus staging SMTP read and
+**Complete — scoped hosted authentication acceptance, including the corrected recovery flow and post-reset pending restrictions.** Owner authorizes scoped implementation plus staging SMTP read and
 Italian Auth template configuration on `yphlaxjfmxznplaagmxf` only. No real email
 or dedicated hosted account/reset without a separate concrete owner approval; no
 redeployment is inferred. Existing SMTP credentials/configuration, LOCAL, production,
@@ -31,6 +31,398 @@ and login UI at 360/390/768/desktop through focused disposable browser test. Pre
 explicit hosted confirmation/reset/approval test checklist and named test inbox,
 request approval before any real messages/account mutation. Record SMTP/template
 readback and actual commands/results/blocked hosted prerequisites; no broad matrix.
+
+### Hosted deployment/acceptance follow-up — 2026-11-26
+
+#### Complete: final hosted authentication acceptance
+
+**PASS / Complete for 5.5-AUTH-01's scoped hosted package.** Owner confirms opening
+newest recovery email, submitting a new password and logging in successfully.
+Independent hosted/read-only evidence below corroborates success. This closes
+registration, Italian confirmation/recovery delivery, verification, pending rules,
+password request/reset/new login and post-reset role/access preservation. It does
+**not** mark all of 5.5-F, production readiness or public launch Complete. Older
+Blocked/In progress records below are historical and superseded by this receipt.
+
+- Active accepted Preview remains **`dpl_7QkzR7KUmLvmb62XTnzraJhfp9KU`** at
+  **https://staging.ruyguerra.dev**, deployed Lax correction with existing verified
+  All Deployments Authentication/no bypass and exact alias mapping. Reuse prior
+  4/4 protection probes and 44/5/4 focused fix checks; no repeated suites/deploy.
+- Owner private reset/new-password login success is corroborated by sanitized
+  Vercel request summaries: recovery callback **303** at 11:11:20.628Z; clean
+  `/nuova-password` **200** at 11:11:22.727Z; `/api/auth/password-reset` **200**
+  at **11:11:55.955Z**; `/api/auth/learner-login` **200** at **11:12:34.213Z**.
+  An earlier login returned 401 at 11:12:10.776Z; cause/input unknown, not asserted
+  to prove old-password rejection. No password/hash/link/token read or captured.
+- `node .vercel/auth-fix-release/final-acceptance.mjs`: **exit 0**. TLS-verified,
+  target-bound **REPEATABLE READ / READ ONLY** staging transaction confirms same
+  dedicated identity, **email_verified=true / student / pending / zero saved
+  attempts**, last sign-in **11:12:34.744Z** and Auth updated **11:12:34.758Z**.
+- Native Chrome on the authenticated post-reset student independently displays
+  pending account status and no protected history navigation. Direct
+  `/account/attivita` denies access with approved-student-only Italian text;
+  direct `/admin` denies administration in Italian. Returned browser to clean
+  `/account` with pending notice. No account-status/credential/session mutation
+  through agent UI; no administrator login/reset/approval operation.
+- Same read-only query verifies the real administrator ID/email/email-verification
+  timestamp/role/approved status match its protected provisioning receipt.
+  Administrator Auth `updated_at` **10:30:50.649Z** predates student tests at
+  10:38Z, supporting no supported administrator Auth/password update during them.
+  No pre-test credential-hash baseline exists; no password/hash was inspected and
+  no full Auth-session byte-equality claim is made. Administrator was not modified.
+- Approved source snapshot SHA-256 matches its recorded authority. **11/11 full-row
+  core content-table comparisons pass**, canonical hashes with only original
+  authorized actor mapping; no question/key/explanation/settings exclusion. Covers
+  quizzes, group IDs/active pointers, all revisions/lifecycle, legacy questions/
+  keys, native versions/keys/memberships and filter definitions/values. Current
+  **five published groups / 17,186 questions** unchanged. This is focused requested
+  preservation verification, not a repeated schema/RLS/general audit or retransfer.
+- Sanitized `vercel logs requests --deployment dpl_7QkzR7KUmLvmb62XTnzraJhfp9KU
+  --since 25m --limit 200 --scope guerraruys-projects --json` executed through a
+  capture/allowlist wrapper: **exit 0**, emits only pathname/status/method/time.
+  No raw provider output, query strings, headers/cookies, bodies or secrets printed
+  or persisted. Provider-internal logging/redaction/retention policy still needs
+  production operational sign-off; summary-level inspection does not certify it.
+
+**Preservation / limits:** No further email, LOCAL/Production access or mutation,
+content change, migration, administrator change, commit or push. Only this plan
+and the two existing release documents updated this turn. **Zero application test
+suites run**: unchanged executable code, focused actual-hosted acceptance only.
+`git diff --check` passes. Ignored private receipts:
+`.vercel/auth-fix-release/final-hosted-acceptance.json`,
+`final-auth-request-status.json`, updated `hosted-retest.json`. No secrets in them.
+
+**Only remaining launch work:** approve/freeze the final release revision (reviewed
+fix remains uncommitted; no automatic commit/push); complete any outstanding
+agreed hosted release smokes, particularly approved-learner save/second-session
+history and bounded admin-write acceptance on separately authorized staging
+fixtures; prepare the distinct production backend/build/SMTP/callback/data/recovery
+packet without test-account transfer; confirm actual provider privacy/log/backup
+facts and owner monitoring/retention/recovery responsibilities; obtain explicit
+production launch approval, deploy the production-bound artifact and perform the
+focused launch smoke/integrity/operations handover. Reuse existing evidence; no
+new general/full-suite audit or feature work implied.
+
+
+#### Authorized fix deployed; one additional recovery email Delivered
+
+**Current: Preview update Complete; final hosted reset acceptance In progress.**
+Owner explicitly authorizes the reviewed Lax fix deployment to existing protected
+Preview and **exactly one additional recovery email** to the same dedicated
+student inbox. Owner must enter/reset password and log in privately; only after
+confirmation recheck verified/student/pending in staging and denied private
+history/admin access. No automatic commit/push, LOCAL/Production/admin/content
+mutation, broad audits or application suite rerun. Earlier prepare-only/third-
+email authorization blockers below are resolved by this explicit instruction.
+
+- `vercel whoami`: **exit 0 / guerraruy**. Project/env reads verify expected
+  project `prj_ZF9uJOwEUD1i8Cv7pfigiPrC89i5`, All Deployments Authentication,
+  no bypass, five Sensitive Preview-only variables and zero Production variables.
+- Inline Python checks **261/261 frozen files** against reviewed manifest hash
+  `de91ae548a04726ff7333258eff655a78de04a6f4128bed6cd5ee33ce7c2901e`
+  and current application bytes: **exit 0**. Candidate is `af3c014` plus only
+  reviewed `lib/auth/recovery-proof.ts` application change. Prior 44/5/4 focused
+  checks reused; no code changes/new application tests in this deployment step.
+- `vercel deploy .vercel/auth-fix-release/source --environment preview --project
+  prj_ZF9uJOwEUD1i8Cv7pfigiPrC89i5 --scope guerraruys-projects --yes --json`:
+  **exit 0 / READY**, **`dpl_7QkzR7KUmLvmb62XTnzraJhfp9KU`**,
+  **https://italiano-in-pratica-preview-l40ob7h8i-guerraruys-projects.vercel.app**.
+  CLI `environment=preview`, `target=null`, `productionUrl=null`, protection
+  `vercel_authentication`. Remote build succeeds. Independent detail API verifies
+  READY/Preview/expected project **before** staging alias assignment.
+- `vercel alias set italiano-in-pratica-preview-l40ob7h8i-guerraruys-projects.vercel.app
+  staging.ruyguerra.dev --scope guerraruys-projects`: **exit 0**. Independent alias
+  API confirms **https://staging.ruyguerra.dev → new deployment** before email.
+  Final project read confirms All Deployments Authentication/no bypass; original
+  Production-classified bootstrap still has **zero aliases**. No Production
+  application deployment/promotion or unrelated-project writes.
+- Focused Python HTTPS/no-redirect checks: **4/4 pass** (stable `/`, recovery page,
+  recovery API and new deployment `/` all 302 to verified Vercel `/sso-api`).
+  Normal TLS verification enabled. Authorized Chrome reloads recovery form.
+- Submitted **one** recovery request through the fresh deployed UI to the approved
+  student, observed neutral Italian success. Resend independently shows newest
+  message **Delivered**, subject “Recupera la password — Italiano in Pratica”,
+  ID `01a2178c-621e-723e-b9e2-0d8befa3a3b8`. No body/link/token opened or copied.
+  New one-message authorization is fully used; no further email/resend authorized.
+  Refreshed provider list also contains an older recovery receipt
+  `01a2177a-13c7-7c39-97a9-6acb0d842f5d` (shown ~20min old), not present in the
+  earlier two-message snapshot. Its origin is unverified; no claim is made that
+  this turn sent it or that provider inventory total equals agent send count.
+- Asked owner to use **newest** email privately, set/submit new password, log in,
+  then confirm success. **No hosted reset/new login or final post-reset access/
+  status success claimed yet**. Wait for confirmation before browser continuation;
+  leave dedicated student pending, no manual approval or administrator testing.
+
+Receipts: `.vercel/auth-fix-release/authorization.json`, `deploy-result.json`,
+`protection-checks.json`, `hosted-retest.json`. No credentials/recovery URLs/tokens
+in these receipts/reports. No LOCAL or production DB access/mutation, published
+content or administrator mutation, new service, paid add-on, commit or push.
+Documentation updated; `git diff --check` passes. Final task remains incomplete
+until actual private reset/login and subsequent read-only restriction checks pass.
+
+
+#### Authorized hosted recovery defect investigation/fix
+
+**Current result: scoped correction/preparation Complete; hosted acceptance Blocked.**
+The narrow recovery-cookie correction and all mandatory focused checks pass.
+The real test student is still verified/student/pending; no live reset/new login
+has succeeded yet. Existing hosted deployment remains unchanged. Owner requested
+preparation of the new Preview, so no new deployment or third email was performed.
+A separately approved protected Preview update and one extra dedicated-student
+recovery message are the concrete next steps. Two-message budget is exhausted.
+
+Exact final validation:
+
+- `npm run test:unit -- password-recovery learner-auth admin-auth`: **exit 0,
+  44/44 in three files**. Two new cases enforce Lax/HttpOnly/lifetime policy and
+  denied cross-site reset POST even with valid proof; original negative cases stay.
+- `node scripts/test-local.mjs integration tests/integration/password-recovery.test.ts`:
+  **exit 0, 5/5**, isolated `iip-tests-701cb42a6851`. Real signup confirmation,
+  recovery, new-password login/old rejection, OTP/proof replay, all approval/admin
+  states and byte-equal profile/history cases pass. No everyday resources used.
+- `node scripts/test-local.mjs e2e password-recovery --workers=1 --project=phone-360
+  --project=phone-390 --project=tablet-768 --project=desktop-1280 --max-failures=1`:
+  **exit 0, 4/4**, 37.7s, isolated `iip-tests-8aedfe21dc37`. External-mail first navigation, visible
+  empty reset form, production Secure/HttpOnly/Lax proof, actual reset/new login,
+  pending denial, malformed-link feedback and responsive bounds pass. Traces off.
+  The command also passes production build/TypeScript and **38/38 browser artifacts**
+  scanned against disposable private markers. 360px reset screenshot visually
+  inspected: Italian labels/form, unclipped layout, no secrets/password populated.
+- `npm run typecheck`: **exit 0**. `./node_modules/.bin/eslint
+  lib/auth/recovery-proof.ts tests/unit/password-recovery.test.tsx
+  tests/e2e/password-recovery.spec.ts --max-warnings=0`: **exit 0**.
+  `git diff --check`: **exit 0**. No broad application regression/audit.
+- All successful test-owned containers/volumes cleaned up. Initial sandbox-failed
+  reproduction owns no remaining containers/volumes. Everyday LOCAL services,
+  environment/data, staging content/approvals/admin and Production untouched.
+
+Changed scope: only `lib/auth/recovery-proof.ts`, the existing recovery unit/E2E
+files and the three already modified release documents. No migration, dependency,
+SPEC, signup/confirmation/template, grading/history or administrator change.
+Frozen **261-file** candidate `.vercel/auth-fix-release/source` matches current
+application bytes, differing from reviewed `af3c014` in **one application file**.
+Manifest SHA-256: `de91ae548a04726ff7333258eff655a78de04a6f4128bed6cd5ee33ce7c2901e`. No env/operator/backups/test content uploaded.
+No deployment, third real email, commit or push. Sanitized investigation/evidence
+receipts remain ignored; no raw recovery tokens, email links or credentials saved.
+Provider-internal redaction is not certified by summary-level inspection.
+
+
+Owner reports failed recovery and authorizes this scoped investigation, necessary
+code correction, focused tests and preparation of a new protected Preview. No
+additional real emails without new authorization. Registration/confirmation,
+administrator, content, everyday LOCAL and Production must remain unchanged.
+Dependencies: prior reviewed implementation and protected Preview are complete;
+registration/verification/delivery accepted, hosted recovery is currently **Failed**.
+
+Evidence so far: saved template matches exact SiteURL/TokenHash/recovery callback.
+Vercel request records show first callback 10:50:56.981Z → new-password GET
+10:50:59.038Z, subsequent request-page navigation and second callback at
+10:51:36.274Z. Supabase dedicated student's last_sign_in_at 10:50:58.870Z proves
+Auth sign-in around the first exchange; new-password load proves callback success.
+Runtime callback query within available Hobby retention returns no entries; initial
+3h runtime query was rejected for retention, then narrowed to 25m. No raw query,
+request body/token or cookies printed/stored. Investigate cookie delivery across
+external-mail redirect chain: recovery proof currently SameSite=Strict. Reproduce
+with a cross-site synthetic mail link in the existing isolated browser test before
+changing policy; then narrow correction and verify proof/session/origin/replay
+negative assertions, real isolated recovery/status/history and four-width flow.
+No migration or broad suite. Typecheck, scoped lint, build/asset scan, whitespace
+and frozen source manifest required for deployment preparation. Keep hosted retry
+Blocked until reviewed Preview update and separately approved third email.
+
+
+**Confirmed diagnosis / narrow fix:** Vercel timeline and Supabase Gateway logs
+agree: recovery request 10:50:05Z → first `/verify` **200** at 10:50:58Z → reset
+page **200** at 10:50:59Z; second `/verify` **403** at 10:51:37Z. Dedicated Auth
+session created 10:50:58.870Z; account remains verified/student/pending. Recovery
+was neither initially expired nor rejected by callback parameter validation.
+Vercel protection permitted the callback and reset-page requests. No evidence
+establishes scanner consumption as the first failure; do not attribute it to one.
+A consumed-token rejection on the second click is expected after first exchange.
+
+The **new cross-site browser negative control fails on unchanged production code**:
+mail link from intercepted `https://mail.example.invalid/recovery` → clean
+`/nuova-password`, correct heading but invalid-proof alert and no password input.
+This reproduces hosted behavior because `SameSite=Strict` withholds the proof
+cookie along a navigation initiated on external webmail. Earlier `page.goto`
+from the app was same-site, missing this case. Standard cookie behavior reference:
+[MDN Set-Cookie](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie).
+Change only recovery proof to **SameSite=Lax**; retain HttpOnly, Secure production
+host cookie, 900s expiry/signature, actual Auth user/session binding, exact-origin
+POST validation, shared single-use guard and global signout. No callback/template,
+signup/confirmation, schema, authorization or UI behavior rewrite.
+
+Focused added checks: explicit proof policy/expiry/HttpOnly attributes, forged
+cross-site POST despite valid proof, external-mail first navigation plus actual
+visible password input and production Secure/HttpOnly/Lax attributes. Existing
+expiry, bad token, mismatch/replay, all-status/history and confirmation assertions
+retained. **44/44** units pass across three Auth files; typecheck and scoped ESLint
+pass. Five real-Auth disposable cases and four-width cross-site flow pending.
+
+**Investigation limitations:** `auth.audit_log_entries` returns no rows; actual
+operational Gateway log summaries independently show 200/403. A read-only probe
+for absent `auth.amr_claims` failed with `42P01`; replaced by direct dedicated-user
+session timestamps, without installing anything. Runtime logs initial 3h query
+rejected for Hobby retention; narrowed 25m query succeeds with zero callback
+entries. Request summaries contain paths/status/times only; no raw request bodies,
+query tokens, cookies, secrets or email links captured. Full provider-internal log
+redaction is not certified. Saved template source read confirms exact SiteURL /
+TokenHash / type=recovery; email body/link itself deliberately not reopened.
+
+**Validation execution:** initial isolated runner fails before setup on sandbox
+Supabase telemetry cache EPERM; no owned containers/volumes exist afterwards.
+Approved outside-sandbox reproduction uses `iip-tests-be484ea3ee33`, clean build /
+38-artifact scan and **one expected cross-site browser failure**, then removes
+only its resources. No assertions weakened or hosted email issued. Subsequent
+integration run owns `iip-tests-701cb42a6851`; everyday LOCAL is excluded.
+
+#### Confirmed signup and recovery email delivered — current checkpoint
+
+Owner completed dedicated student signup and confirmation-link verification.
+Target-bound, TLS-verified Supabase staging query (`node
+.vercel/auth-release/check-student.mjs`, **exit 0**, `BEGIN READ ONLY`, email-bound
+single-row Auth/profile join) independently confirms **email_verified=true,
+role=student, approval_status=pending, saved_attempts=0**. No credential/token
+columns queried; receipt contains only verification/status evidence. No SQL writes.
+
+Authorized Chrome independently shows `/account?verifica=ok`, Italian verified/
+pending notice and no history navigation. Direct `/account/attivita` displays
+approved-students-only denial; direct `/admin` displays Italian permission denial.
+No administrator account used. Normal public exercise/study/theory links remain.
+
+Sent **one** request through the deployed `/password-dimenticata` form to the
+approved dedicated student inbox; observed neutral Italian success response.
+Resend Sending inventory independently shows **exactly two messages**, both
+**Delivered**, to the approved inbox: “Verifica la tua email — Italiano in Pratica”
+and “Recupera la password — Italiano in Pratica”. Confirmation provider message
+`01a2176e-c23f-716b-a13b-80945cfe564c`; recovery
+`01a21776-a926-7b26-baf3-86820aaf4621`. These are provider receipt IDs, not tokens.
+Both authorized messages are now used; **no further mail/resend authorized**.
+Provider message bodies/links were not opened or captured. Owner confirmation
+establishes actual inbox delivery/functional signup verification; full received
+body review remains owner-private, source/template Italian evidence retained.
+
+Owner asked to follow recovery privately, choose/submit new password and log in
+with it, then return control. **Password reset, new-password login and post-reset
+pending/access preservation are not yet confirmed hosted**. No link/password in
+reports; callback/provider log redaction still requires hosted verification.
+No migration/audit/suites, account approval, content/LOCAL/production writes,
+commit or push. Current Supabase Auth lifecycle mutations are confined to the
+explicitly authorized dedicated staging student signup/recovery flow.
+Private evidence: `student-status.json`, `hosted-email-delivery.json` under
+`.vercel/auth-release/`. Earlier awaiting-signup/zero-mail checkpoints below are
+historical and superseded by these observations.
+
+
+#### Resumed: protected Preview deployed; hosted signup awaiting private entry
+
+This is the current status; earlier CLI/authorization blockers below are historical
+and resolved. Owner authenticated CLI manually outside Codex. `vercel whoami`
+**exit 0**, `guerraruy`. Project, env and deployment-list API reads all **exit 0**:
+expected project/team, All Deployments Authentication/no bypass, five Sensitive
+Preview-only variables, zero Production/Development variables, exactly the two
+known deployments before retry. No duplicate from the failed attempt.
+
+- Reviewed HEAD remains `af3c014d7e5d361519b2d2716601bc9bac699ac0`; existing
+  **261/261** frozen-package/commit comparison reused. Documentation edits are not
+  uploaded. No application audit, migrations or test suites repeated.
+- `vercel deploy .vercel/auth-release/source --environment preview --project
+  prj_ZF9uJOwEUD1i8Cv7pfigiPrC89i5 --scope guerraruys-projects --yes --json`
+  **exit 0 / READY**, deployment **`dpl_3agDipbADt9VJpWwF14u9vKXVjmZ`**,
+  **https://italiano-in-pratica-preview-lh9hhwxy0-guerraruys-projects.vercel.app**.
+  CLI `environment=preview`, `target=null`, `productionUrl=null`, protection
+  `vercel_authentication`. Independent detail API verifies READY/Preview/project
+  before alias assignment; remote build is successful.
+- `vercel alias set italiano-in-pratica-preview-lh9hhwxy0-guerraruys-projects.vercel.app
+  staging.ruyguerra.dev --scope guerraruys-projects` **exit 0**. Independent alias
+  API confirms exact new deployment ID/project mapping. Final project API confirms
+  All Deployments Authentication/no bypass; original static Production bootstrap
+  still has **zero aliases**. No Production deploy/promotion or unrelated writes.
+- Focused Python HTTPS probes (normal TLS validation, no redirect following)
+  **4/4 pass**: stable `/`, `/password-dimenticata`, `/api/auth/recovery` and new
+  deployment `/` all return **302** to verified Vercel `/sso-api`. No bypass token.
+- Authorized Chrome shows the deployed login's recovery link and Italian signup
+  form. Signed out the prior admin browser session solely to prepare separate
+  student registration; no administrator credential/reset/status/content test.
+  An initial manually entered `/account/registrati` was 404; correct existing
+  route `/registrati` loads normally. Dedicated approved email filled, password
+  fields left for owner private entry. Owner asked to submit signup once, inspect
+  Italian confirmation/sender and privately follow the link, then return control.
+- Exactly one confirmation and one recovery email remain authorized. Agent has
+  submitted **zero** email requests so far; actual signup/delivery/verification,
+  pending denial, recovery/reset/new login and status preservation are **pending**
+  until observed or owner-confirmed. No token-bearing callback/link, password or
+  credential is copied into release evidence. Hosted callback log handling has
+  not yet been verified. Do not mark hosted acceptance Complete.
+- No LOCAL/production DB access or mutation, published-content change, migration,
+  paid service, commit or push. Private receipts: `deploy-result.json`,
+  `protection-checks.json`, `hosted-deployment-20261126.json` in
+  `.vercel/auth-release/`. Application code remains unchanged.
+
+
+#### Owner-confirmed inbox and CLI recheck
+
+Owner reports Chrome identity verification complete and explicitly authorizes
+exactly two real staging emails to the dedicated student inbox (recipient retained
+in the private receipt): one registration confirmation and one recovery message.
+No administrator testing, Production deployment or LOCAL/production mutation.
+`af3c014d7e5d361519b2d2716601bc9bac699ac0` remains HEAD; only the three existing
+release-documentation edits are present.
+
+Fresh `vercel whoami` **exit 1**: `Logged out.` The original pending `vercel login`
+process also exits **1**, with exact cause:
+`Not able to create ~/Library/Application Support/com.vercel.cli/auth.json (operation not permitted).`
+Browser verification therefore did not persist CLI credentials. **Blocked on CLI
+credential-store write permission**, not email authorization. Per the owner's
+instruction, no repeated login/deployment retries, temporary deployment, bypass or
+credential workaround. Restore CLI login with permission to write its normal
+credential store before checking project permissions/deployment inventory and
+retrying the guarded Preview command. No new ID/alias verification is claimed.
+Both authorized emails remain **unsent**; all hosted account/reset/status tests
+remain **untested**. No application tests rerun because source is unchanged.
+
+
+**Status: Blocked pending Vercel CLI identity verification and dedicated-recipient approval.**
+The owner explicitly authorizes deploying the reviewed authentication update to
+protected Preview only, then the focused hosted package in release §2.1 after
+explicit inbox/two-message confirmation. No Production, LOCAL, migration, content,
+commit/push or administrator reset is authorized. Existing dependencies above pass.
+
+- Clean HEAD and `origin/main` both equal
+  `af3c014d7e5d361519b2d2716601bc9bac699ac0`. Inline Python verification compares
+  every frozen package file against both its SHA-256 manifest and `git show HEAD`:
+  **261/261 match**, exit 0. No application source changes.
+- Fresh Vercel project/env API reads pass: correct project/team, Authentication
+  **All Deployments**, no bypass, Node 22.x/fra1/120s, no Git link or automatic
+  deployments/domain assignment. Exactly five required Sensitive, branch-unrestricted
+  **Preview-only** variables; zero Production/Development variables. Sensitive
+  values are masked; prior staging-binding evidence is reused, not decrypted.
+- Refreshed Supabase Dashboard confirms Site URL `https://staging.ruyguerra.dev`
+  and exactly `/auth/conferma` + `/auth/recupera`. Custom SMTP enabled at
+  `smtp.resend.com:465`, expected sender/name, stored masked credential. Resend
+  domain remains **Verified**. No provider configuration changes.
+- Explicit `vercel deploy .vercel/auth-release/source --environment preview
+  --project prj_ZF9uJOwEUD1i8Cv7pfigiPrC89i5 --scope guerraruys-projects --yes
+  --json` exits 1 with CLI internal error (`err` out of range), empty result/no
+  deployment ID. Deployment-list read fails similarly; approved outside-sandbox
+  retry returns **403 missing authentication token**. `vercel whoami` confirms
+  **Logged out**. Do not claim a new deployment or blindly retry. Existing known
+  Preview remains `dpl_5feB5oAg1eFSuFCDSARNpVERS5ES`; fresh state reconciliation
+  must precede retry/alias assignment. No Production command issued.
+- `vercel login` started; browser reaches Vercel **Verify Your Identity**. Owner
+  must complete verification privately, authorize the CLI, then state readback,
+  guarded Preview deployment/classification/alias/protection checks can resume.
+- Dedicated inbox and exactly **two staging messages** explicitly requested;
+  approval pending. **Zero real test emails sent**, zero test student accounts
+  created/reset. Registration, delivered Italian confirmation/recovery, callback,
+  pending restriction, password reset/new login and status preservation remain
+  **untested hosted**. No credentials, token-bearing links or recovery tokens
+  captured in this session's receipts/reports; provider log handling remains
+  unverified until hosted callback testing. Existing focused local evidence reused.
+- Sanitized private receipt: `.vercel/auth-release/hosted-preflight-20261126.json`.
+  No application suites rerun: unchanged reviewed source and focused hosted scope.
+  Bootstrap/previous deployment and unrelated projects were not mutated by explicit
+  commands; fresh final deployment/alias inventory remains blocked on CLI access.
 
 ### Actual completion evidence
 

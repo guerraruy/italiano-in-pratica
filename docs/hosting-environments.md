@@ -1,5 +1,153 @@
 # Hosting environment execution record — 5.5-D–F
 
+## Complete: scoped hosted authentication acceptance
+
+**PASS, 2026-11-26.** Protected Preview **`dpl_7QkzR7KUmLvmb62XTnzraJhfp9KU`**
+at **https://staging.ruyguerra.dev** completes the scoped authentication package.
+Owner privately reset the password and logged in; sanitized hosted request records
+independently confirm **reset POST 200 / subsequent learner-login POST 200**.
+Read-only Supabase confirms same **verified student / pending / zero saved
+attempts**. Authenticated browser independently denies private history and admin;
+clean account view retains pending notice. Earlier confirmation and Italian
+confirmation/recovery provider delivery remain accepted.
+
+Administrator identity/email verification/role/approval match provisioning evidence;
+its Auth updated_at predates student tests. No credential hash read/baseline or
+whole-session byte-equality claim. **11/11 core content-table full-row comparisons**
+match the approved source with original actor mapping, preserving five published
+groups / 17,186 questions and exact versions/keys/pointers. No administrator or
+content mutation. No LOCAL/Production access, migrations, new email or suites.
+
+**5.5-AUTH-01 is Complete; broader public release is not authorized or accepted.**
+Remaining: final revision approval, outstanding agreed hosted learner-save/history
+and safe admin-write smokes, distinct production configuration/data/recovery packet,
+verified provider/privacy/log/backup facts and operations sign-off, explicit launch
+approval followed by production-bound deployment and focused smoke/handover.
+Full exact evidence/limits and commands are in the current plan. All awaiting-reset,
+failed and prepared-only checkpoints below are historical and superseded.
+
+## Authentication update deployed — hosted mail acceptance in progress
+
+**Latest: reviewed Lax fix is now deployed to protected Preview**, READY
+**`dpl_7QkzR7KUmLvmb62XTnzraJhfp9KU`**,
+**https://italiano-in-pratica-preview-l40ob7h8i-guerraruys-projects.vercel.app**.
+Stable **https://staging.ruyguerra.dev** maps independently to this deployment.
+All Deployments Authentication/no bypass retained; 4/4 unauthenticated HTTPS
+probes redirect to Vercel sign-in. Original static Production bootstrap has zero
+aliases. Reviewed 261-file manifest unchanged; prior focused tests reused.
+
+After deployment/alias/protection verification, requested **exactly one** separately
+authorized recovery email. Newest provider receipt
+`01a2178c-621e-723e-b9e2-0d8befa3a3b8` is **Delivered**, Italian recovery subject,
+correct dedicated recipient. Owner asked to follow newest link/reset/login
+privately. **Awaiting confirmation; final hosted reset/login and post-reset
+pending/history/admin restrictions remain unverified.** No further resend allowed.
+Provider inventory includes one additional older receipt of unverified origin;
+see precise evidence in **5.5-AUTH-01**, without attributing it to this turn.
+No LOCAL/Production/admin/content mutation or commit/push. Earlier prepared-only
+checkpoints below are historical; final acceptance remains In progress.
+
+**Fix prepared and validated; not deployed.** Change is limited to recovery-proof
+SameSite=Lax, retaining all other proof/session/origin/replay controls. Focused
+44 units, five disposable real-Auth integrations and four external-mail browser
+cases at 360/390/768/1280 pass; typecheck/scoped lint/build/38-artifact scan pass.
+Strict negative control reproduced the hosted failure; Lax external-mail first
+navigation now displays the form and completes reset/new login with pending rules.
+All owned test stacks removed. Frozen 261-file candidate is prepared under ignored
+`.vercel/auth-fix-release`, one application file different from `af3c014`.
+
+Hosted acceptance remains **Blocked** until protected Preview update and explicit
+approval for **one additional recovery email** to the same dedicated student.
+Both original authorized messages were used; none additional sent. Current staging
+still runs `dpl_3agDipbADt9VJpWwF14u9vKXVjmZ` with the Strict-cookie defect.
+No admin/content/LOCAL/Production mutation, commit or push. Detailed exact commands,
+counts and sanitized log findings: current **5.5-AUTH-01** correction record.
+Older “validation in progress” paragraphs below are superseded.
+
+**Latest: hosted recovery Failed; isolated cause confirmed and narrow fix under
+validation.** First Supabase OTP exchange returned 200 and created the dedicated
+session; Vercel served `/nuova-password`. Recovery proof used SameSite=Strict,
+which an external-mail redirect chain withholds on first reset-page request.
+Cross-site browser negative control reproduces the missing form/invalid-proof
+alert. Second email click returns provider 403 because first exchange consumed OTP.
+No evidence establishes scanner consumption or Vercel protection as the cause.
+Saved staging recovery template matches repository source.
+
+Correction changes only recovery proof to SameSite=Lax; HttpOnly/Secure/15-minute
+expiry/session-bound single-use/origin checks remain. 44 focused units, typecheck
+and scoped lint pass; isolated real-Auth/browser checks in progress. Updated
+protected Preview source will be prepared for review, with no third email until
+explicit approval. Existing deployment still has the defect. Registration,
+confirmation and both delivered messages remain accepted; new-password reset/login
+and final pending preservation remain unaccepted hosted. No new hosted writes.
+Earlier awaiting-private-reset checkpoint below is superseded by this failure.
+
+Current authentication result: owner completed signup/confirmation. Independent
+read-only Supabase staging check confirms **verified email / student / pending /
+zero saved attempts**. Hosted account view agrees; direct history and admin URLs
+deny access in Italian. No account approval or administrator mutation.
+
+Exactly two authorized emails now appear **Delivered** in Resend: Italian
+confirmation and recovery subjects, correct dedicated student recipient. Recovery
+requested once through deployed UI; neutral Italian response observed. No further
+emails authorized. Owner must privately complete reset/new login; post-reset
+status/access and hosted log handling remain pending. No password/link captured.
+Earlier pending-signup/zero-email statements below are historical. See current
+**5.5-AUTH-01** evidence and private sanitized provider receipt.
+
+Reviewed commit `af3c014d7e5d361519b2d2716601bc9bac699ac0` is deployed to
+**protected Preview**, ID **`dpl_3agDipbADt9VJpWwF14u9vKXVjmZ`**, READY:
+**https://italiano-in-pratica-preview-lh9hhwxy0-guerraruys-projects.vercel.app**.
+Stable **https://staging.ruyguerra.dev** independently maps to this deployment.
+CLI session reuse succeeds as `guerraruy`; previous credential blocker resolved.
+
+Explicit Preview deployment and alias commands exit 0. Independent APIs verify
+Preview classification/expected project, All Deployments Authentication/no bypass,
+five Sensitive Preview-only variables and original bootstrap with zero aliases.
+All four unauthenticated HTTPS page/API probes redirect to Vercel Authentication.
+Authorized browser shows new recovery link and Italian registration form.
+No application audit/suite, migration, LOCAL/production/content mutation or push.
+
+The owner authorized exactly two messages to one dedicated student inbox. Signup
+form prepared; owner must enter password/submit and follow confirmation privately.
+Agent has sent zero requests so far. Delivery, verification, pending restrictions,
+recovery/reset/new login and status preservation remain **pending**; provider
+callback-log handling also remains unverified. Keep these distinct from completed
+deployment. Current command evidence and scope are in **5.5-AUTH-01**.
+Earlier blocked checkpoints below are historical and superseded.
+
+## Authentication update deployment checkpoint (2026-11-26)
+
+Latest owner follow-up: Chrome identity verification completed; dedicated inbox
+and exactly two staging emails are now explicitly approved. CLI recheck still
+exits 1, **Logged out**. Original login process exits 1:
+`Not able to create ~/Library/Application Support/com.vercel.cli/auth.json (operation not permitted).`
+CLI credentials were not persisted. Blocker is normal credential-store write
+permission; no repeated login/deployment attempt or workaround. Zero emails sent;
+hosted account/recovery/status flows remain untested. Earlier statements below
+about recipient approval pending are superseded by this follow-up.
+
+**Blocked before confirmed redeployment.** Owner authorizes protected Preview
+update of committed `af3c014d7e5d361519b2d2716601bc9bac699ac0` only.
+All 261 prepared upload files match that commit. Fresh project/env reads verify
+All Deployments Authentication/no bypass and five Sensitive Preview-only variables;
+refreshed Supabase confirms exact confirmation/recovery callbacks and existing
+Resend SMTP/sender. Sending domain is Verified; no configuration changes.
+
+The explicit Preview deployment command exits 1 without an ID. Subsequent provider
+read returns 403 missing authentication token; CLI reports Logged out. Normal
+reauthentication awaits the owner's Vercel identity verification. Reconcile the
+actual deployment inventory before retrying. No new deployment, alias switch or
+hosted authentication success is claimed. Last confirmed Preview is still
+`dpl_5feB5oAg1eFSuFCDSARNpVERS5ES` at https://staging.ruyguerra.dev.
+
+Dedicated inbox and two-message approval requested, pending: zero staging emails
+sent or test accounts created/reset. All nine requested hosted authentication
+steps remain untested. No token-bearing links/credentials recorded. Provider log
+redaction remains to be verified. No LOCAL/production/content mutations, migrations,
+commit/push or broad tests. Exact commands/results and resume gates are in
+**5.5-AUTH-01** of `IMPLEMENTATION_PLAN.md`.
+
 ## Italian Auth mail/recovery follow-up (2026-11-26)
 
 Owner-configured Resend SMTP confirmed on staging: `smtp.resend.com:465`,

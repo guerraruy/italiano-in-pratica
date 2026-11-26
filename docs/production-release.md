@@ -2,7 +2,7 @@
 
 Updated 2026-11-26. **Protected staging Preview deployed; no public production
 launch authorized.** Real application Preview ID
-`dpl_5feB5oAg1eFSuFCDSARNpVERS5ES` is READY at
+`dpl_7QkzR7KUmLvmb62XTnzraJhfp9KU` is READY at
 **https://staging.ruyguerra.dev**, after classification verification and manual
 alias assignment. Separate owner-authorized first-deployment bootstrap
 `dpl_CV3hx1qQeUAbABRwDkuazFYMGsrz` contains only a static placeholder, is
@@ -18,9 +18,10 @@ read-only protected content access now pass: approved account, five published gr
 Owner subsequently configured custom Resend SMTP; sender/domain are verified by
 configuration/UI reads. Italian confirmation, recovery and email-change templates
 are now saved on staging. Password recovery is implemented and passes focused
-unit/disposable integration/four-width browser checks; it is **not yet deployed**.
-Real SMTP delivery/recovery acceptance awaits protected Preview redeployment and
-explicit permission for two emails to one dedicated pending-student test inbox
+unit/disposable integration/four-width browser checks; it is **now deployed to protected Preview**.
+Real SMTP delivery is confirmed for the two approved emails; hosted recovery
+acceptance now **passes** on the deployed cookie fix, including owner private
+reset/new login, pending student preservation and denied protected access
 (§2.1). Existing production-specific setup/recovery, operational sign-off and
 explicit launch authorization remain pending. No educational content, LOCAL or
 production data was modified by this authentication task.
@@ -103,6 +104,25 @@ accepting the hosted flow; provider failures remain release blockers.
    supported procedure. No server flag alone proves activation.
 
 ## 2.1 Italian mail and recovery — scoped staging acceptance
+
+Current checkpoint: **scoped hosted authentication acceptance PASS / Complete** on
+protected Preview **`dpl_7QkzR7KUmLvmb62XTnzraJhfp9KU`**, stable staging alias.
+Owner private reset/new login corroborated by hosted reset/login POST **200**;
+read-only Supabase **verified/student/pending/zero saved attempts**; browser denies
+history/admin and retains pending account view. Registration/confirmation and
+Italian provider delivery accepted. Administrator identity/verification/role/status
+preserved, Auth updated before student tests; **11/11 core content tables** match
+approved snapshot, five groups /17,186 questions. No password/hash read or full
+Auth-session baseline claim. See **5.5-AUTH-01** for precise evidence/limits.
+
+This closes authentication acceptance only. Remaining public launch requirements:
+final source approval; any outstanding agreed approved-learner save/history and
+safe admin-write smokes; distinct production-bound setup/data/recovery; actual
+provider/privacy/log/backup/operations sign-off; explicit launch authorization and
+focused production deployment/smoke/handover. No new email, deployment, application
+suite, LOCAL/Production/admin/content mutation, commit or push in final verification.
+[Current hosting record](hosting-environments.md). Earlier pending records below
+are historical; no full audit or new feature work is required by this closure.
 
 2026-11-26 follow-up: existing custom SMTP was configured by the owner, not
 replaced. Auth Dashboard read confirms `smtp.resend.com:465`, sender
