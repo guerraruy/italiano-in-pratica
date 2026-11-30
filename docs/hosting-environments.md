@@ -1,24 +1,30 @@
 # Hosting environment execution record — 5.5-D–F
 
-## Hosted learner and administration follow-up — 2026-11-30
+## Complete: essential hosted staging acceptance
 
 Staging remains protected at [staging.ruyguerra.dev](https://staging.ruyguerra.dev)
 with backend `yphlaxjfmxznplaagmxf`. The authenticated Vercel dashboard
 lists the staging alias on Ready Preview `dpl_7QkzR7KUmLvmb62XTnzraJhfp9KU`.
 The deployed source shows the Lax recovery fix, and the 261-file deployment
-package matches application commit `c0be584`. GitHub `main` at `76323ff`
+package matches application commit `c0be584`. Release checkout `63df603`
 adds CI and release records. The earlier, different ID came from the Vercel
 Feedback iframe.
 
 The authenticated staging administrator approved the existing verified
-student. The student had been denied administration and private history
+student. The owner completed and saved an exercise, then manually signed in
+as the same approved student in a fresh Chrome Incognito session and found
+the existing result with the correct score. The student had been denied
+administration and private history
 while pending. Earlier target verification showed the SQL gate
 is enabled, attempt answers use the validated native membership foreign key,
 and the protected tables and save/admin RPC grants match the expected role
 boundaries. The existing published inventory is five groups and 17,186 questions.
 Earlier hosted admin dashboard and protected revision reads remain accepted.
+The final GitHub Actions run on `63df603` passed all three jobs. Cross-user
+isolation and content administration rely on the existing passing test
+evidence. No Production setup or deployment took place.
 Use the [5.5-F implementation record](../IMPLEMENTATION_PLAN.md#55-f--essential-release-closure-follow-up)
-for outcomes, outstanding hosted writes and validation commands.
+for the acceptance receipts and validation commands.
 
 ## Complete: scoped hosted authentication acceptance
 

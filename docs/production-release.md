@@ -2,17 +2,16 @@
 
 ## Production decision checkpoint — 2026-11-30
 
-**Launch remains on hold.** The candidate application revision is
-`c0be584d3f2419cb37839a17dd5d0868eb0737fa`, synchronized with GitHub `main`
-and byte-matched against the accepted recovery deployment package. Current
+**Staging accepted. Production setup awaits owner approval.** The verified release checkout is
+`63df603f9d42b3a16969823b513577b18c60a1a4`. Application files match the
+`c0be584` recovery deployment package. Later commits update CI and release records. Current
 hosted learner and administration results are tracked in the
-[hosting record](hosting-environments.md#hosted-learner-and-administration-follow-up--2026-11-30).
+[hosting record](hosting-environments.md#complete-essential-hosted-staging-acceptance).
 
-Before launch, close the remaining protected staging acceptance and obtain one
-passing clean CI run with isolated checks on the final approved revision. The
-recovery revision's clean-checkout job passed, including 1,093 unit tests and
-zero reported dependency vulnerabilities. The isolated job was skipped.
-[GitHub Actions run 46429153389](https://github.com/guerraruy/italiano-in-pratica/actions/runs/46429153389)
+The final clean CI run passed with isolation enabled on `63df603`. It passed
+1,093 unit, 139 integration and 33 browser tests, with one intentional browser
+skip. The owner reopened the existing learner result in a fresh Chrome
+Incognito session and verified the correct result. [GitHub Actions run 46441319088](https://github.com/guerraruy/italiano-in-pratica/actions/runs/46441319088)
 
 Next for Production configuration, identify the distinct Supabase project/ref
 and Vercel project/scope with the owner, then record the initial launch URL,
@@ -24,6 +23,20 @@ Production starts with fresh learner accounts and history.
 
 Additional device/browser coverage and optional large-bank benchmarks can
 follow launch under the existing scope decisions.
+
+### Production setup decisions to approve
+
+| Approval | Proposed configuration |
+|---|---|
+| Supabase ownership and billing | Approve the organization and the dedicated project name `italiano-in-pratica-production`. Select the exact AWS Frankfurt region `eu-central-1`. Recommend Pro with Micro compute for seven days of daily managed backups. A standalone Pro organization with one Micro project starts at USD 25/month before extra usage and taxes. If staging stays on Free and Production uses Pro, use separate organizations. Approve the monthly and any one-time restore budget against the actual quote before creation. [Regions](https://supabase.com/docs/guides/platform/regions) · [Billing](https://supabase.com/docs/guides/platform/billing-on-supabase) · [Base cost](https://supabase.com/kb/faqs/platform/database-only-cost) |
+| Vercel ownership, plan and build | Approve team `guerraruys-projects` and a dedicated project named `italiano-in-pratica-production`. Use Hobby if the site qualifies as personal and noncommercial, or approve a Pro team and its budget. Use the repo-root Next.js preset, Node 22.x, `npm ci --ignore-scripts`, `npm run build`, Frankfurt `fra1`, and Fluid Compute with a verified admin timeout of at least 120s. Keep automatic Git deployments disabled. Bind the §1 settings to Production only using the new backend and a new signing secret. [Plan eligibility](https://vercel.com/docs/plans/hobby) · [Region](https://vercel.com/docs/regions) · [Function duration](https://vercel.com/docs/functions/configuring-functions/duration) |
+| Domain, DNS and protection | Approve `https://italiano.ruyguerra.dev` as the canonical origin and name the DNS operator. The current DNS lookup returned NXDOMAIN. Use the record assigned by the Production Vercel project and verify TLS. Keep **All Deployments** authentication on during setup. At the authorized cutover, switch only the new project to **Standard Protection**, review its production domains and verify that the launch domain is public and previews remain protected. Keep staging protected. [Vercel Authentication](https://vercel.com/changelog/protect-production-deployments-for-free-on-every-plan) · [Protection scopes](https://vercel.com/docs/deployment-protection#protection-scope) |
+| Supabase Auth, SMTP and administrator | Approve Site URL `https://italiano.ruyguerra.dev` and exact callback URLs `https://italiano.ruyguerra.dev/auth/conferma` and `https://italiano.ruyguerra.dev/auth/recupera`. Keep verified email/password signup, a 12-character minimum, manual learner approval and the reviewed Italian mail templates. Confirm Resend with the sender `no-reply@auth.ruyguerra.dev`, a separate Production SMTP credential and link tracking disabled. Privately identify the verified Production administrator for out-of-band approval and actor mapping. |
+| Data, backup and operations | Confirm the existing five-group exact-ID content scope and fresh learner accounts and history. Name the backup custodian and launch operator. Approve seven-day rolling daily backups, a protected pre-release copy, independent restore verification, and the proposed 24-hour recovery point and one-working-day recovery time. Review actual provider handling for the Italian privacy notice and assign monitoring and rollback ownership before launch. [Supabase backups](https://supabase.com/docs/guides/platform/backups) |
+
+Approve setup separately from deployment and public cutover. The approval must
+name the provider accounts and cost ceilings. Record project IDs and the exact
+DNS target after authorized setup, then use the sequence below.
 
 ### Handoff for italiano.ruyguerra.dev
 
@@ -250,7 +263,7 @@ Existing controller/contact and retention targets are **already approved** in
 | Content/reviewer | **Approved 2026-11-25:** five active groups, 17,186 questions, 237 verbs and 30 lessons; structural and representative editorial review, disclosed limitations, no exhaustive manual certification. | Approved-content preview / production |
 | Accounts/history transfer | **Approved 2026-11-25:** fresh production registrations; no test accounts or test attempts transferred. Retain **all** LOCAL data. Preview accounts are newly created controlled testers. No deletion in any environment authorized. | Data-copy scope before preview; production |
 | Supabase/Vercel ownership, tier/budget | Owner-controlled separate preview/production projects, MFA, least privilege, EU Frankfurt if available. Confirm actual spending ceiling and backup entitlement; no invented price/plan capability. | Provisioning / preview |
-| URL/domain/DNS | **Approved:** initial `vercel.app` domain; no custom domain required. Stable protected preview callback URL still needs actual project assignment. | Mail preview / production |
+| URL/domain/DNS | Production launch origin is `https://italiano.ruyguerra.dev`. Confirm the DNS operator and target record during separately authorized setup. | Production |
 | SMTP/provider/sender | Existing trusted transactional SMTP provider with verified sender and suitable data-processing terms; no new vendor account is assumed. | End-to-end registration preview / public launch |
 | Privacy facts/legal review | Confirm actual provider/subprocessor locations/transfers, purposes/legal bases, Auth audit/flow expiry, logs and backups. Update Italian `/privacy` provider/verification text only from verified facts; obtain owner/legal acceptance. No compliance certification inferred. | Public production; before any real personal-data preview |
 | Retention enforcement | Existing targets: unverified 30d; verified pending/rejected 90d; suspended up to 12 months with review; approved history while account exists. Owner reviews candidates monthly and stalled erasures each working day; no automatic purge or actual erasure authorized. | Operational production sign-off |

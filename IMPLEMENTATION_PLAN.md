@@ -2,8 +2,10 @@
 
 ## 5.5-F — Essential release closure follow-up
 
-**Blocked on learner sign-in and workflow synchronization.** Staging deployment
-and administrator approval are verified.
+**Complete — essential hosted staging acceptance.** The owner manually signed
+in as the same approved staging learner in a fresh Chrome Incognito session
+and confirmed that the previously saved exercise appeared in history with
+the correct result. This closes the final staging criterion.
 
 Current scope is the hosted deployment identity and access protection, the
 dedicated learner approval/save/history journey, a non-owner denial, live
@@ -25,30 +27,39 @@ requires explicit approval.
 - **Hosted workflow.** The signed-in admin dashboard displays five published
   groups. Gestione studenti confirmed the existing verified staging learner
   changed from pending to approved and displayed the corresponding audit
-  event. Approval is the live administrator write check. Save and history
-  remain pending private learner sign-in. Reuse the existing cross-owner
-  isolation and content administration tests. No additional account, email,
-  content or permission change was needed.
+  event. Approval is the live administrator write check. The owner used
+  password recovery, signed in as that learner, completed an exercise and
+  confirmed the result appeared in personal history. The owner then opened
+  the same result in a fresh Chrome Incognito session. The final history
+  receipt is owner-witnessed. Existing passing tests supply cross-owner
+  isolation and content administration evidence. No additional account or
+  content change was necessary.
 - **CI.** GitHub `main` contains the reviewed workflow blob at `76323ff`.
   The run with `isolated=true` passed the clean job (1,093 units, build,
   asset scan, zero audit findings) and all 139 isolated integration tests.
   The browser step stopped before setup because port 55420 was occupied on
   the shared runner. The workflow now assigns integration and browser checks
   to separate fresh runners, preserving both suites and the port guard.
-  YAML structure and `git diff --check` pass. The workflow change needs
-  owner synchronization and a successful GitHub readback.
-  [GitHub Actions run 46433829318](https://github.com/guerraruy/italiano-in-pratica/actions/runs/46433829318)
+  YAML structure and `git diff --check` pass. The split-runner correction is
+  synchronized at `63df603`. The final dispatch with `isolated=true` passed
+  all three jobs: **1,093 unit, 139 integration, 33 browser tests**, and one
+  intentional browser skip. Build, client asset scans and audit passed with
+  zero audit findings. No extra test suites were run.
+  [Earlier CI run](https://github.com/guerraruy/italiano-in-pratica/actions/runs/46433829318)
+  · [Final CI run](https://github.com/guerraruy/italiano-in-pratica/actions/runs/46441319088)
 
-**Launch gates:** verify the essential learner save and history flow,
-pass corrected CI, and approve the distinct target, data/restore
-evidence and launch window. No application defect was observed in this
-follow-up. Additional device coverage and benchmarks remain nonblocking.
-The target-bound sequence for `italiano.ruyguerra.dev` is recorded in the
-[production handoff](docs/production-release.md#handoff-for-italianoruyguerradev).
+**Production handoff:** approve the named Supabase organization/project,
+Vercel team/project, plans and spend limits, the DNS owner and public cutover,
+SMTP sender and verified administrator, and backup/operations ownership.
+Production setup and launch are separate authorizations. No Production
+resources were created, no deployment was made and no suites were rerun
+for the closure. Additional device coverage and benchmarks are nonblocking.
+[Production decisions and setup sequence](docs/production-release.md#production-setup-decisions-to-approve)
 
 ## 5.5-F — Hosted learner and administration acceptance (2026-11-30)
 
-**Blocked on staging administrator sign-in.** Owner scope covers approval and suspension of the
+**Historical checkpoint.** The essential staging closure above supersedes this earlier
+sign-in blocker. The scope at this checkpoint covered approval and suspension of the
 dedicated staging learner and, if needed, a single disposable staging group.
 FR-07/08/09/10/11/12; AC-03/04/10/11/12/13/14/17/18. Staging database, protected
 Preview and scoped hosted authentication prerequisites have prior passing
@@ -1580,7 +1591,7 @@ Each task retains original 5.4/5.5 ownership; suffixes split verification from e
 | 6 / B | **5.4-C — TODO: frozen release-candidate acceptance gate** | Depends on 5.4-A/B, 5.5-A/C and any specifically approved corrections. Reuse 5.3/08 negatives but verify changed/release-sensitive boundaries. | Review the frozen candidate evidence packet, reuse completed isolated security/history/native acceptance and the 131-case audit plus focused closure checks; repeat broader suites only for a demonstrated new risk, changed security/persistence/platform behavior or failure, under the current owner decision. No blind reset against everyday LOCAL. Ensure separate native gated/phased suites actually exercise activation/history, since a normal closed-gate replay alone cannot pass native save/cutover. Use recorded runner modes, e.g. `SQS08C_HISTORY=1 node scripts/test-local.mjs integration tests/integration/question-storage-history-transition.test.ts`, `SCALABLE_ADMIN_TRANSPORT_ENABLED=1 node scripts/test-local.mjs e2e native-admin-compatibility --workers=1`, only where required missing current evidence. Record exact pass/fail/skip counts and expected-negative failures; inspect HTML/Flight/API/client assets for keys/credentials, role/status/cross-user/RLS, pinned history, stale generation/certification, atomic publication/replay/rollback and erasure. Failures block release; fix/rerun failing selector first. Restore normal build binding after isolated builds. No large-volume benchmarks required. |
 | 7 / C | **5.5-D — STAGING COMPLETE: target-specific migration/data/recovery** | Depends on 5.5-A/B, owner target access/identity and chosen data policy; no hosted mutation until separately approved. For target read-only inventory obtain authorized access first; use protected credential channels. | Inspect target migration ledger/schema/roles/RLS/RPCs/references/companions and data, classify empty/populated/final-schema path. Pin all 40 source migrations and runtime/helper versions; preserve ledger SQL, source rows and stable IDs. Rehearse exact permitted path on isolated restore/representative target: backup plus independent restore, bounded source-equal backfill/complete certification where needed, suffix, validate membership FK before legacy retirement, schema cache/permissions/deadlines and compatible forward recovery. Verify no invalid FKs/orphans, no answer/key/content/grade drift and both gates controlled. Document interruption checkpoints and active-writer fencing. Unknown target/schema, absent companions at forbidden boundary, unproven restore or drift => stop, never reset/repair/bypass. Repackage LOCAL ad hoc artifacts into reviewed target-specific instructions/artifacts; raw temporary scripts are not a production dependency. |
 | 8 / C | **5.5-E — PARTIAL: staging database complete; Preview Auth/server configuration pending** | Depends on 5.4-C, 5.5-B/D, named accounts/region/tier/domain/SMTP/budget and explicit scoped infrastructure/migration/data authorization. | Prepare isolated preview backend and production backend, owner-approved migration/content action per target, secure out-of-band verified approved admin and no synthetic accounts; exact approved content preservation. Configure Auth confirmation/SMTP/redirect allowlist and Site URL per environment, callback/Origin/HTTPS cookies, native gate/server flag coherently, provider SQL/pool deadlines and Vercel runtime/duration/response/region/memory. Separate preview credentials/data from production; no automatic production Git deploy/migration hooks. Verify final grants/RLS/FKs/ready registry/RPC cache, independent content certificate and protected backup receipts. Record sanitized environment inventory and remaining configuration gates. |
-| 9 / D | **5.5-F — BLOCKED: controlled protected preview and smoke acceptance** | Depends on 5.5-E and explicit preview deployment/test authorization, including named synthetic test accounts/content and cleanup scope. Preview publication/erasure must target only approved test data. | Deploy immutable candidate to protected preview with isolated backend; real guest quiz/corrections/retry/study and theory links/assets; approved test registration→Italian email→verification→pending→admin approval→save→second-session history, status/cross-user/RLS denials and recoverable erasure. Admin bounded import/edit/certification/publish/fork/copy/export/history smoke without rebuild; exact old grade/revision preserved. Verify actual Vercel TLS/cache/secret-free HTML/RSC/assets, trusted ingress quotas/forged headers and safe 429/503, provider deadlines/receipt resume and bounded largest approved response shapes. Use agreed low-impact probes, not load/saturation. Check mobile/modal/Italian errors on deployed runtime; record actual browser/device limitations, monitoring and backup/restore readiness. No production-connected synthetic mutation. |
+| 9 / D | **5.5-F — COMPLETE: essential protected staging acceptance** | Depends on 5.5-E staging setup and explicit preview test authorization. | The current 5.5-F closure records the protected deployment, real administrator approval, saved learner history and the owner-witnessed fresh browser session. Reuse earlier hosted and disposable evidence for guest use, role isolation, immutable revisions, recoverable erasure and native administration. Final CI passed on `63df603`. Production setup and launch remain separate. |
 | 10 / E | **5.5-G — BLOCKED: explicit owner production release** | Depends on all prior mandatory gates, preview PASS and a concrete owner-approved release packet: exact commit/build/migrations/content manifest/targets/domains/window/operators, protected backups, monitoring and rollback/forward recovery. Approval must name production actions and any data transfer; preview approval is insufficient. | Under approved maintenance/fence, recheck target drift/backups, apply only reviewed pending operations/content transfers and reference/gate steps if not already applied under E; verify integrity before opening writes. Deploy/promote approved compatible app, verify production binding, then open controlled traffic. Record actual CLI/provider receipts/timestamps and preservation diffs. No seed/reset/deletion, automatic downgrade or new feature. Stop/maintain fence on failed checks. |
 | 11 / F | **5.5-H — BLOCKED: post-deploy verification and operational handover** | Depends on authorized production release. Final gate to declaring live production acceptance. | Non-destructive guest/catalog/study/theory/Italian/phone smoke, security/cache/ingress checks and existing-owner account/history access; any synthetic save/import/email/erasure requires explicit target scope. Verify exact content/pointers/references and original-history grades against baseline, service metrics/429/5xx/latency, backups and alerts. Record deployment URL/artifact/version, operator/incident contacts, monitoring observation window and agreed RPO/RTO/restore test. Sign off rollback decision tree and release evidence; leave unresolved failure as NO-GO/incident, never a silent pass. |
 
@@ -4274,7 +4285,7 @@ M2 uses development-only validated fixtures so public practice can be reviewed b
 - **Deliverables:** Environment inventory, migration/release runbook, Auth redirect/email configuration checklist, secure admin bootstrap, cache/rate-limit settings, backup/restore and application rollback procedure, release evidence and outstanding blockers.
 - **Acceptance:** Local/production secrets are separated; no automatic production deployment. Clean build/tests are reproducible; release instructions preserve published data and historical grades. Hosted email, redirect, RLS and guest smoke checks have an owner and require authorized infrastructure. If no deployment is authorized, record hosted verification as pending and do not claim the application is live or fully production-verified.
 - **Validation:** Run the clean release workflow and its disposable integration/browser job. Reuse the reviewed phased migration and reference-transition receipts and perform target-specific rehearsal before production changes. Review runbook and environment names without printing secrets. Hosted smoke checks require separate target authorization.
-- **Status:** PARTIAL — see the current 5.5-F record above for hosted acceptance and CI. The production target, target-specific setup/recovery, final release gate and launch approval remain open.
+- **Status:** PARTIAL — essential staging acceptance and final CI are complete. Production target approval, target-specific setup and recovery, and explicit launch authorization remain open.
 
 ## 5. Dependencies and execution order
 
