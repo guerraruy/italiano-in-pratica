@@ -1,5 +1,218 @@
 # Production release packet — 5.4-B / 5.5-A–D
 
+## Free-tier production setup — 2026-11-30
+
+The owner selected Supabase Free, Vercel Hobby and the existing Resend Free
+account with a $0 cost ceiling. This supersedes the earlier Pro/managed-backup
+proposal below. The owner explicitly approved the named resources and
+Production database operations. Public deployment has its own authorization.
+The [implementation record](../IMPLEMENTATION_PLAN.md#55-de-production--free-tier-setup-checkpoint)
+contains the active project references and execution status.
+
+| Target | Read-only preflight and approved configuration |
+|---|---|
+| Supabase | Free organization `uyrnegwncdgoifmhymhq` has one accessible active project, staging `yphlaxjfmxznplaagmxf`. The Free creation form is available. Create `italiano-in-pratica-production` with the CLI's exact `eu-central-1` selector. Staging's Database Size panel shows 0.16 GB with the complete release inventory, below the 500 MB Free limit. Confirm the new ref, region, plan and measured size after transfer. Use the Supabase project HTTPS endpoint and the session pooler if the operator needs IPv4. [Free limits](https://supabase.com/docs/guides/platform/billing-on-supabase) · [Regions](https://supabase.com/docs/guides/platform/regions) |
+| Vercel | The signed-in dashboard shows Hobby for `guerraruys-projects`. The existing Italian notice identifies the service as a personal, free, noncommercial educational project. Create the empty `italiano-in-pratica-production` project, use the Next.js preset and Node 22.x, Frankfurt `fra1`, Fluid Compute and a 120s function duration. Hobby Fluid supports 300s and 2 GB/1 vCPU. The current 2 MiB admin requests and bounded responses fit the default 4.5 MB request and non-streamed response limit. The Vercel CLI session requires renewal for manual CLI operations. Keep Git automation disabled and scope the two public Supabase settings and three server settings in §1 to Production. [Terms](https://vercel.com/legal/terms) · [Function limits](https://vercel.com/docs/functions/limitations) |
+| Domain | The signed-in Cloudflare dashboard has access to the Free `ruyguerra.dev` zone. Public DNS returns NXDOMAIN for `italiano.ruyguerra.dev`. Use Vercel Authentication with **All Deployments**, which currently covers custom Production domains on Hobby. Standard Protection excludes Production domains. Obtain the project's exact assigned CNAME and any ownership TXT instructions from Vercel; apply only those records with the CNAME set to DNS only. Verify authoritative/public DNS, Vercel ownership and HTTPS. If Vercel needs an assigned deployment before it serves TLS or permits verification, record that check as pending. [Protection scopes](https://vercel.com/docs/deployment-protection#choose-which-urls-to-protect) · [Custom domains](https://vercel.com/docs/domains/set-up-custom-domain) |
+| Auth and Resend | The existing domain `auth.ruyguerra.dev` is verified in Resend, sends from Ireland, and shows click/open tracking off. Create a Production-only sending key restricted to that domain, install it as the custom SMTP credential and verify `no-reply@auth.ruyguerra.dev`. Free permits 100 emails/day and 3,000/month shared by both environments. Use Italian confirmation, recovery and secure email-change templates and the exact `/auth/conferma` and `/auth/recupera` callbacks on the canonical origin. Keep public signup fenced until the protected acceptance window. The owner supplies and verifies the separate administrator identity through the approved private channel. [Resend pricing](https://resend.com/pricing) · [Key permissions](https://resend.com/docs/dashboard/api-keys/introduction) · [Supabase SMTP](https://supabase.com/docs/guides/auth/auth-smtp) |
+
+Use the standard Supabase API hostname, the verified session pooler for operator
+access, Vercel Authentication and the existing bounded import/export paths.
+Those cover the release without Supabase branching, PITR, a paid IPv4 address
+or Supabase custom domain, or Vercel Password Protection or large body add-ons.
+Free Supabase projects can pause after a week of low activity. Monitor database
+size and shared mail usage after launch. Production runtime and SMTP delivery
+still require their target-specific checks.
+
+All 40 migration and 30 theory file SHA-256 hashes match the approved
+[release inventory](evidence/release-content-2026-11-25.json). The protected
+content-only archive matches the staged receipt SHA-256. Bind a new target
+packet to the Production ref and session-pooler or direct endpoint before
+touching the database. The staging executor and its adapter pin the staging ref.
+Use a Production-specific binding with the same guards and transfer logic;
+keep the staging entry point and checks intact. Use the existing seed-disabled
+28→32→40 order, real verified actor mapping, 21 exact table comparisons,
+certificate and ACL checks, validated membership history reference, and SQL gate
+activation. Preserve five groups, 17,186 current questions, 237 verbs, 25 retained
+revisions and 76,312 memberships. The theory assets travel with the eventual
+release artifact. Production begins with one verified administrator and empty
+learner history. Reuse the accepted CI and hosted staging results.
+
+Before the application is deployed, administrator bootstrap can use the
+previously validated owner-only confirmation procedure. After the first 28
+migrations, have the owner set the password privately and complete real
+email verification. If the app callback is unavailable, use the temporary
+loopback-only verifier with the normal provider verification email and the
+new Production ref pinned. Open regular mail for the Italian callback templates
+only after the bootstrap checkpoint and verify those callbacks on the
+protected Production build. The supported UUID-bound SQL promotion follows
+the independently verified Auth receipt. There is no Auth fixture or automatic
+email confirmation in Production.
+
+When authorized to deploy, upload the reviewed Production-bound source from its
+own Vercel-linked workdir using `vercel deploy --prod --skip-domain`.
+Inspect the Ready deployment under All Deployments protection. At the authorized
+cutover, use `vercel promote <deployment-id>` to assign the Production domain,
+then verify the configured production aliases before switching the project to
+Standard Protection. Check that the canonical domain is public and Preview
+remains protected. [Vercel staged Production deployment](https://vercel.com/docs/cli/deploy#skip-domain)
+
+### Free-tier backups and recovery
+
+Maintain one encrypted archive per day, before risky database changes, and
+before launch. Proposed cadence is seven daily copies plus the pre-release
+copy through the agreed recovery window, with a 24-hour recovery point and
+one-working-day recovery target. The owner must name the custodian and the
+independent encrypted destination and confirm access to the decryption key.
+
+1. Use an explicitly bound Production operator session, with TLS peer verification,
+   a private seed-disabled workdir and a credential stored in the owner's
+   password manager or Keychain. Check the project ref, database route and
+   migration ledger. Use a protected staging directory outside the repository,
+   mode 0700 with files 0600. The PostgreSQL connection can use a libpq service
+   file and private password file, keeping credentials out of command arguments.
+2. Produce a logical export using the
+   [Supabase CLI backup procedure](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore).
+   Save application schema (including grants, policies, functions and sequences),
+   roles where applicable, data including supported Auth records, and the
+   migration ledger schema and rows. Capture custom managed-schema objects
+   such as the profile trigger separately, using the reviewed migration and
+   catalog definition. When writes are open, use a single data dump for
+   application and Auth data so the identities, profiles and pinned attempts
+   share a database snapshot; keep schema changes fenced during export. Verify
+   table coverage before treating a dump as recoverable. If object storage is used
+   later, back up object bytes separately.
+3. Include the source SHA, release manifest, exact migrations, tool versions,
+   timestamp, sanitized project configuration, file checksums and restore notes.
+   Keep secret values separately in protected custody. Auth URL rules, templates,
+   SMTP credentials, Vercel secrets, attempt signing, provider API/JWT signing
+   keys, DNS and deployment settings are external to the SQL dump. A supported
+   Auth restore can retain user UUIDs, identities and password hashes. A replacement
+   project uses its own keys and may require a new login. Restore verification,
+   recovery and SMTP must be rechecked before opening registration.
+   [Supabase Auth transfer](https://supabase.com/kb/troubleshooting/migrating-auth-users-between-projects)
+4. Encrypt the package under a custody-controlled key and verify it from an
+   independent copy. Use an encrypted owner-controlled volume or an authenticated
+   encrypted archive such as OpenSSL CMS AES-256-GCM with the custodian certificate.
+   Keep recovery keys separate. Avoid persistent plaintext export files outside
+   the protected work area. Record backup date, scope, ciphertext hash and
+   result in the operator log.
+5. Restore to a new isolated environment with writers and outbound mail fenced.
+   Check content counts and digests, Auth-to-profile references, saved revision
+   links and grades, own-history visibility, cross-user and answer-key denial,
+   and the migration ledger. Reconcile completed and pending erasures against a
+   separate protected recovery record before reopening access. The first
+   Production archive has been restored in a disposable database, as recorded
+   below. A hosted replacement and real Auth login after a restore remain
+   untested.
+
+The first hosted Production snapshot is
+`Backups/Italiano-in-Pratica/production-20261130T162206Z/italiano-in-pratica-production.tar.gz.cms`
+in the owner's home directory. The archive contains the role, schema and data
+exports, a separate migration ledger, the application profile trigger on
+`auth.users`, sanitized provider configuration and the release evidence.
+It has SHA-256 checksums and a separate `restore-verification.json`. The
+recipient certificate is next to the archive. The private key is in the
+owner's macOS Keychain under service `italiano-in-pratica-production-backup`,
+account `20261130T162206Z`. When retrieving this multiline PEM with
+`security find-generic-password -w`, the CLI returns hex. Decode it
+into a mode-0600 temporary PEM before using it with OpenSSL. Never print
+the value. Use the same AES-256-GCM CMS recipient or an owner-approved
+replacement for subsequent backups, and verify the resulting archive.
+
+The actual Production restore passed 18 table fingerprint comparisons and
+checks for the verified administrator, profile trigger, published catalog,
+version/key chains, key denials and native history FK. It used a fresh
+network-disabled PostgreSQL 17 container. Four managed Auth columns on three
+empty tables were added only to the clone to match the hosted schema.
+There was no restored Auth service or mail endpoint exposed during the
+rehearsal. The temporary container and plaintext files were removed. Before
+opening registration, keep a second encrypted copy in an independent location
+and confirm the custodian can recover its key.
+
+The representative restore passed in a seed-disabled disposable Supabase
+PostgreSQL 17 environment. The approved archive replayed all 40 migrations
+and transferred all five groups, 25 retained revisions and 76,312
+memberships. OpenSSL CMS AES-256-GCM encryption and decryption returned identical
+SHA-256 dump hashes. The separate restored database preserved application
+schema and ACLs, the migration ledger, content and protected keys, three
+synthetic Auth accounts and a saved attempt pinned to the approved native
+revision. The same learner could read the original result through the
+history RPC under its authenticated SQL role. A second approved learner was
+denied. This verified logical restore uses the disposable bootstrap
+superuser. Managed-project import with the provider's actual operator
+permissions and post-restore Auth login were outside the rehearsal.
+
+From the dedicated workdir, use the following export commands after checking
+that its linked ref is the approved Production project. Set `BACKUP_DIR` to
+the owner's private, encrypted staging directory outside the repository.
+The backup routine is manual until repeatability and custody are demonstrated.
+
+```sh
+umask 077
+supabase db dump --linked --role-only -f "$BACKUP_DIR/roles.sql"
+supabase db dump --linked -f "$BACKUP_DIR/schema.sql"
+supabase db dump --linked --data-only --use-copy \
+  -x storage.buckets_vectors -x storage.vector_indexes -f "$BACKUP_DIR/data.sql"
+supabase db dump --linked --schema supabase_migrations -f "$BACKUP_DIR/ledger-schema.sql"
+supabase db dump --linked --schema supabase_migrations --data-only --use-copy \
+  -f "$BACKUP_DIR/ledger-data.sql"
+```
+
+Check that the data export includes `auth.users`, `auth.identities`,
+`public.profiles`, `public.attempts`, `public.attempt_answers` and the
+protected content tables. A missing managed Auth table or a permission error
+is an incomplete backup. Verify the supported managed-target import before
+depending on it. Use the isolated restore to time recovery and test the
+separately held configuration and credential inventory.
+
+### Privacy and operating sign-off
+
+The controller and account-retention policy are already recorded in
+[PRIVACY_REVIEW.md](../PRIVACY_REVIEW.md). For the Italian notice, describe
+Supabase as the Auth and PostgreSQL provider with the primary Frankfurt location
+once verified, Vercel as the application host with Frankfurt functions and
+global delivery, Cloudflare as authoritative DNS, and Resend as transactional
+email. Resend sends from Ireland and documents US storage, a 30-day retention
+period for email and logs on Free, and contractual transfer safeguards.
+Frankfurt compute alone does not establish log, support or subprocessor data
+residency. [Supabase data residency](https://supabase.com/regions) ·
+[Vercel DPA](https://vercel.com/legal/dpa) ·
+[Cloudflare DPA](https://www.cloudflare.com/cloudflare-customer-dpa/) ·
+[Resend GDPR details](https://resend.com/security/gdpr)
+
+Before finalizing the notice, verify actual log and Auth metadata retention,
+token URL redaction, backup custody and retention, and provider terms under the
+selected accounts. Vercel documents one hour of Hobby runtime logs and lists
+search parameters in request details. Inspect the callback paths with a
+non-secret marker before sending real Production callback links and resolve
+any unredacted parameter capture. Supabase documents external Auth audit logs
+and optional database audit storage. Check the actual settings on the new
+project. The owner selected the Vercel model-training opt-out for Production.
+The project-level Data Preferences toggle was switched off and saved in the
+Production project. The rest of the team retains its own settings.
+Obtain owner acceptance of the provider disclosures and legal bases. Assign
+the backup/erasure review, monitoring and rollback operator.
+[Vercel runtime logs](https://vercel.com/docs/logs/runtime) ·
+[Supabase Auth audit logs](https://supabase.com/docs/guides/auth/audit-logs) ·
+[Vercel Terms](https://vercel.com/legal/terms)
+
+Proposed Italian provider disclosure for the release notice, to be applied
+after verifying the Production bindings and owner decisions above:
+
+> Supabase gestisce l’autenticazione e il database dei profili e dei risultati
+> salvati. Il progetto usa la regione di Francoforte. Vercel ospita l’applicazione,
+> con funzioni a Francoforte e una rete di distribuzione globale. Cloudflare
+> gestisce il DNS del dominio dell’applicazione. Resend invia i messaggi di
+> verifica, recupero e cambio dell’indirizzo email. L’invio parte dall’Irlanda.
+> Resend conserva il contenuto delle email e i relativi registri negli Stati
+> Uniti per 30 giorni e indica le clausole contrattuali standard e il quadro
+> UE-USA per la protezione dei dati tra le garanzie per i trasferimenti.
+
+Add only the measured Production log and backup retention facts to this
+paragraph and the erasure section. Update the notice and acceptance record
+together once the operator and legal bases are confirmed.
+
 ## Production decision checkpoint — 2026-11-30
 
 **Staging accepted. Production setup awaits owner approval.** The verified release checkout is

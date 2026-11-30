@@ -1,5 +1,96 @@
 # Italiano in Pratica — Implementation plan
 
+## 5.5-D/E Production — Free-tier setup checkpoint
+
+**5.5-D/E Production setup complete.** The verified administrator, migrations,
+content transfer, native activation, SQL permissions and encrypted backup
+restoration checks passed. The owner approved the named hosted
+resources and dedicated Production writes at $0 and is the initial backup,
+recovery and launch operator. 5.5-F hosted staging and
+the final CI gate remain complete. 5.5-G public release requires separate
+authorization.
+
+- Authenticated preflight found one Supabase Free project and an available
+  creation form, with the complete release content occupying 0.16 GB in staging.
+  Vercel team `guerraruys-projects` shows Hobby, Cloudflare exposes the existing
+  Free zone, and Resend shows its Free plan, verified sender domain and Ireland
+  sending region. The Vercel CLI session was renewed before provisioning.
+- **Supabase:** Management API creation succeeded on Free, project
+  `xeewzoqpwbycllxttmue`, Frankfurt `eu-central-1`, PostgreSQL 17.12. The
+  seed-disabled CLI dry run matched the exact first 28 migration names before
+  applying them. The owner connection was verified over TLS on
+  `aws-1-eu-central-1.pooler.supabase.com:5432`. Auth Site URL, exact callbacks,
+  confirmed email, 12-character minimum and the public-only Data API were
+  verified. Signup remains fenced during setup.
+- **Vercel:** Hobby project `prj_6ZDl7p4gpKHjjoiqx8z7lAAGe8T6` uses Node 22.x,
+  Next.js, Fluid Compute, Frankfurt `fra1` and 120-second functions. Git
+  deployment creation and automatic domain assignment are disabled. All
+  Deployments Vercel Authentication is configured. The four initial
+  Production-scoped environment variables include both server secrets. The generated
+  database and attempt-signing credentials were stored and verified in the
+  owner's macOS Keychain.
+- **Domain:** Vercel verified ownership with no additional TXT record.
+  Cloudflare DNS-only `italiano.ruyguerra.dev` points to
+  `3373df05e47bf3d8.vercel-dns-017.com`. Cloudflare DNS-over-HTTPS and Vercel
+  domain configuration confirm the CNAME. HTTPS served Vercel's
+  `DEPLOYMENT_NOT_FOUND` because the project has no deployments.
+- The complete approved manifest matches **40/40** migrations and **30/30** theory
+  assets. The existing content-only archive matches the staged receipt checksum.
+  Reuse the passing 1,093 unit, 139 integration and 33 browser CI results.
+- The [Production packet](docs/production-release.md#free-tier-production-setup--2026-11-30)
+  records plan compatibility, protected Vercel cutover, the manual backup and
+  restore procedure, and factual privacy inputs. Vercel accepted the model-training
+  opt-out in the Production project's own Data Preferences. The team-wide
+  setting was left as configured.
+- `node /private/tmp/iip-production-recovery.XXXXXX.mjs --content` passed the
+  targeted disposable rehearsal using the approved content archive. It applied
+  all 40 migrations, matched 21 content tables and five certificates, and denied
+  all three direct key reads. An encrypted dump restored into a separate database
+  with matching schema, permission, migration, content and history fingerprints.
+  It retained three synthetic Auth accounts and one attempt, preserved the
+  owner's result and denied the second learner access. The isolated containers
+  and volumes were removed. Managed-target import, restored Auth login and a
+  Production backup are pending. No general application suite was rerun.
+- **Administrator and mail:** The owner created the account with automatic
+  confirmation off and supplied a separate Resend credential directly in the
+  Production dashboard. The three Italian templates were installed and read
+  back exactly. The owner confirmed the address through the loopback verifier.
+  The UUID matched the Production Auth record and exactly one profile was
+  verified as `admin` and `approved`. The loopback verifier was shut down.
+- **Hosted transfer:** `node run-production.mjs content` passed with all 40
+  migrations, 21 exact table matches, five valid certificates and three SQL
+  answer-key denials. Production holds five groups, 17,186 questions, 237 verbs,
+  24 published revisions and one retained draft, 76,312 memberships and zero
+  imported accounts or attempts. The 30 theory assets remain in the release source.
+- **Hosted integrity:** `node run-production.mjs activate-sql` and
+  `node run-production.mjs integrity` passed. There were zero broken
+  membership/key/lineage chains, invalid foreign keys or audit references.
+  The native history FK and SQL gate are active. Anonymous catalog returned
+  HTTP 200 with no protected answer fields. Direct legacy key reads returned
+  401 and requests for the private schema returned 406.
+- **Vercel activation:** `node enable-production-vercel.mjs` passed with five
+  Production-only environment variables, the native administration server
+  flag, All Deployments protection and zero deployments.
+- **Production backup:** The linked Production CLI exported 58 data tables,
+  including managed Auth, private content and learner history, along with
+  roles, application and Auth schema, the migration ledger, configuration
+  and the Auth profile trigger. The 8,806,992-byte AES-256-GCM CMS archive is
+  under the owner's private `Backups/Italiano-in-Pratica/production-20261130T162206Z`
+  directory. macOS Keychain returned the PEM as hex, which was decoded and
+  matched byte-for-byte before verifying all archive checksums. The actual
+  Production archive was restored into a network-disabled disposable
+  PostgreSQL 17 database. Eighteen source table fingerprints matched,
+  including Auth users and identities, attempts, answer keys, memberships
+  and the migration ledger. The approved administrator, profile trigger,
+  native gate, history FK and key restrictions passed. The container and
+  temporary plaintext copies were removed. Managed-project failover and an
+  Auth sign-in against a restored hosted target were outside the rehearsal.
+- **Remaining for 5.5-G:** Verify recovery-key access and a second encrypted
+  copy under independent custody, finalize privacy and operations sign-off,
+  then obtain authorization for a protected Production deployment and run the
+  focused smoke checks. Public promotion and opening learner signup need
+  separate launch authorization. No general test suites were rerun.
+
 ## 5.5-F — Essential release closure follow-up
 
 **Complete — essential hosted staging acceptance.** The owner manually signed
