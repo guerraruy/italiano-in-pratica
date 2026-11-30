@@ -2,7 +2,8 @@
 
 ## 5.5-F — Essential release closure follow-up
 
-**Blocked on owner sign-in and CI synchronization.**
+**Blocked on learner sign-in and workflow synchronization.** Staging deployment
+and administrator approval are verified.
 
 Current scope is the hosted deployment identity and access protection, the
 dedicated learner approval/save/history journey, a non-owner denial, live
@@ -11,25 +12,35 @@ passing suspension, revision integrity, import/edit/certification/publication
 and concurrency tests below. Any extra hosted account or content write
 requires explicit approval.
 
-- **Deployment.** Credential-free HTTPS requests to `/` and `/admin` both
-  return 302 to Vercel Authentication. Chrome reports the same active
-  deployment ID `dpl_2WN67q9mi7XGYMZda2iKk1HWiRNc`. The retained recovery
-  package maps to the previous deployment. The CLI token was rejected during
-  the new authenticated metadata check. Pending provider readback of the
-  active deployment's source and alias.
-- **Hosted workflow.** The administrator form is open in Chrome for private
-  owner entry. Approval, save, second-session history and live non-owner
-  denial remain pending. An existing non-owner identity can check the saved
-  URL; prior approved-learner isolation evidence remains in force. A single
-  synthetic unpublished draft was proposed for a hosted content-write check.
-  It requires separate confirmation.
-- **CI.** The correction is isolated to `.github/workflows/release-checks.yml`.
-  Its syntax and whitespace checks pass. The owner was asked to commit and
-  sync that file. The run with `isolated=true` must be bound to that synced
-  revision. No application suites were repeated for this follow-up.
+- **Deployment.** Authenticated Vercel Overview lists `staging.ruyguerra.dev`
+  on Ready Preview `dpl_7QkzR7KUmLvmb62XTnzraJhfp9KU`. Its Source viewer
+  shows the deployed `lib/auth/recovery-proof.ts` with `sameSite: "lax"`.
+  The CLI upload retains the base commit label `af3c014`. The approved
+  261-file package matches the committed application in `c0be584`, and
+  `76323ff` changes only CI and release records. The other ID
+  `dpl_2WN67q9mi7XGYMZda2iKk1HWiRNc` came from the browser's Vercel Feedback
+  iframe. The provider's authenticated deployment view resolves the app
+  alias. Credential-free HTTPS requests previously returned 302 to Vercel
+  Authentication for both `/` and `/admin`.
+- **Hosted workflow.** The signed-in admin dashboard displays five published
+  groups. Gestione studenti confirmed the existing verified staging learner
+  changed from pending to approved and displayed the corresponding audit
+  event. Approval is the live administrator write check. Save and history
+  remain pending private learner sign-in. Reuse the existing cross-owner
+  isolation and content administration tests. No additional account, email,
+  content or permission change was needed.
+- **CI.** GitHub `main` contains the reviewed workflow blob at `76323ff`.
+  The run with `isolated=true` passed the clean job (1,093 units, build,
+  asset scan, zero audit findings) and all 139 isolated integration tests.
+  The browser step stopped before setup because port 55420 was occupied on
+  the shared runner. The workflow now assigns integration and browser checks
+  to separate fresh runners, preserving both suites and the port guard.
+  YAML structure and `git diff --check` pass. The workflow change needs
+  owner synchronization and a successful GitHub readback.
+  [GitHub Actions run 46433829318](https://github.com/guerraruy/italiano-in-pratica/actions/runs/46433829318)
 
-**Launch gates:** verify the staging revision and essential learner/admin
-access, pass corrected CI, and approve the distinct target, data/restore
+**Launch gates:** verify the essential learner save and history flow,
+pass corrected CI, and approve the distinct target, data/restore
 evidence and launch window. No application defect was observed in this
 follow-up. Additional device coverage and benchmarks remain nonblocking.
 The target-bound sequence for `italiano.ruyguerra.dev` is recorded in the

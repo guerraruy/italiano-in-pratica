@@ -41,6 +41,10 @@ jobs:
     needs: checks
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [integration, browser]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -50,10 +54,12 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci --ignore-scripts
-      - run: npx --no-install playwright install --with-deps chromium
+      - if: ${{ matrix.suite == 'browser' }}
+        run: npx --no-install playwright install --with-deps chromium
       - name: Create isolated IPv4 loopback bridge on this ephemeral runner
         run: docker network create --driver bridge --opt com.docker.network.bridge.host_binding_ipv4=127.0.0.1 italiano-in-pratica-local
       - name: Current-schema authorization, history and administration fixtures
+        if: ${{ matrix.suite == 'integration' }}
         # Legacy write and backfill suites require their original migration
         # boundaries. Keep them separate from this current-schema replay.
         run: >-
@@ -72,6 +78,7 @@ jobs:
           tests/integration/native-admin-compatibility.test.ts
           tests/integration/native-admin-compatibility-forward.test.ts
       - name: Native administration and critical guest/account journeys
+        if: ${{ matrix.suite == 'browser' }}
         env:
           SCALABLE_ADMIN_TRANSPORT_ENABLED: '1'
         run: >-

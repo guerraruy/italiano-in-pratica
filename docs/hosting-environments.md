@@ -3,21 +3,21 @@
 ## Hosted learner and administration follow-up — 2026-11-30
 
 Staging remains protected at [staging.ruyguerra.dev](https://staging.ruyguerra.dev)
-with backend `yphlaxjfmxznplaagmxf`. GitHub and local `main` agree on
-`c0be584d3f2419cb37839a17dd5d0868eb0737fa`. Its 261 application package
-files match the recorded deployment of the recovery fix
-(`dpl_7QkzR7KUmLvmb62XTnzraJhfp9KU`). The staging page now reports
-`dpl_2WN67q9mi7XGYMZda2iKk1HWiRNc`. An authenticated provider readback of
-that deployment's source and alias is pending.
+with backend `yphlaxjfmxznplaagmxf`. The authenticated Vercel dashboard
+lists the staging alias on Ready Preview `dpl_7QkzR7KUmLvmb62XTnzraJhfp9KU`.
+The deployed source shows the Lax recovery fix, and the 261-file deployment
+package matches application commit `c0be584`. GitHub `main` at `76323ff`
+adds CI and release records. The earlier, different ID came from the Vercel
+Feedback iframe.
 
-**Hosted write acceptance is blocked on private administrator sign-in.**
-Current hosted evidence confirms the verified pending student is denied
-administration and private history, with zero saved attempts. The SQL gate
+The authenticated staging administrator approved the existing verified
+student. The student had been denied administration and private history
+while pending. Earlier target verification showed the SQL gate
 is enabled, attempt answers use the validated native membership foreign key,
 and the protected tables and save/admin RPC grants match the expected role
 boundaries. The existing published inventory is five groups and 17,186 questions.
 Earlier hosted admin dashboard and protected revision reads remain accepted.
-Use the [5.5-F implementation record](../IMPLEMENTATION_PLAN.md#55-f--hosted-learner-and-administration-acceptance-2026-11-30)
+Use the [5.5-F implementation record](../IMPLEMENTATION_PLAN.md#55-f--essential-release-closure-follow-up)
 for outcomes, outstanding hosted writes and validation commands.
 
 ## Complete: scoped hosted authentication acceptance
