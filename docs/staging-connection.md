@@ -1,5 +1,9 @@
 # Authenticated staging connection — 2026-11-25
 
+For the current staging deployment, hosted acceptance and outstanding checks, see
+the [hosting environment execution record](hosting-environments.md). The
+connection, migration and early Preview checkpoints below are historical.
+
 ## Italian Auth mail/recovery follow-up (2026-11-26)
 
 Owner-configured Resend SMTP confirmed on staging: `smtp.resend.com:465`,

@@ -53,12 +53,31 @@ jobs:
       - run: npx --no-install playwright install --with-deps chromium
       - name: Create isolated IPv4 loopback bridge on this ephemeral runner
         run: docker network create --driver bridge --opt com.docker.network.bridge.host_binding_ipv4=127.0.0.1 italiano-in-pratica-local
-      - name: Authorization and data-integrity fixtures
-        run: node scripts/test-local.mjs integration tests/integration/rls-foundation.test.ts tests/integration/security.test.ts tests/integration/question-storage-history-security.test.ts tests/integration/question-storage-publication-security.test.ts
+      - name: Current-schema authorization, history and administration fixtures
+        # Legacy write and backfill suites require their original migration
+        # boundaries. Keep them separate from this current-schema replay.
+        run: >-
+          node scripts/test-local.mjs integration
+          tests/integration/admin-auth.test.ts
+          tests/integration/learner-auth.test.ts
+          tests/integration/account-approval.test.ts
+          tests/integration/password-recovery.test.ts
+          tests/integration/history.test.ts
+          tests/integration/privacy-erasure.test.ts
+          tests/integration/abuse-controls.test.ts
+          tests/integration/question-storage-publication-security.test.ts
+          tests/integration/question-storage-admin-transport-security.test.ts
+          tests/integration/question-storage-admin-transport.test.ts
+          tests/integration/question-storage-lifecycle-concurrency.test.ts
+          tests/integration/native-admin-compatibility.test.ts
+          tests/integration/native-admin-compatibility-forward.test.ts
       - name: Native administration and critical guest/account journeys
         env:
           SCALABLE_ADMIN_TRANSPORT_ENABLED: '1'
-        run: node scripts/test-local.mjs e2e '(^|/)(native-admin-compatibility|practice-guest-journey|registration|account-approval|history)\.spec\.ts$' --workers=1 --project=phone-360 --project=desktop-1280 --max-failures=1
+        run: >-
+          node scripts/test-local.mjs e2e
+          '(^|/)(native-admin-compatibility|practice-guest-journey|registration|account-approval|history|admin-auth|password-recovery|conjugation-study|theory)\.spec\.ts$'
+          --workers=1 --project=phone-360 --project=desktop-1280
       # No hosted secrets, environments, deploy/migration hooks, or trace uploads.
       # Native cutover evidence uses its separate reviewed phased invocation;
       # this final-schema replay does not claim to rehearse a hosted transition.

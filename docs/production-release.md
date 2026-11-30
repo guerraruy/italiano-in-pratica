@@ -1,5 +1,57 @@
 # Production release packet — 5.4-B / 5.5-A–D
 
+## Production decision checkpoint — 2026-11-30
+
+**Launch remains on hold.** The candidate application revision is
+`c0be584d3f2419cb37839a17dd5d0868eb0737fa`, synchronized with GitHub `main`
+and byte-matched against the accepted recovery deployment package. Current
+hosted learner and administration results are tracked in the
+[hosting record](hosting-environments.md#hosted-learner-and-administration-follow-up--2026-11-30).
+
+Before launch, close the remaining protected staging acceptance and obtain one
+passing clean CI run with isolated checks on the final approved revision. The
+recovery revision's clean-checkout job passed, including 1,093 unit tests and
+zero reported dependency vulnerabilities. The isolated job was skipped.
+[GitHub Actions run 46429153389](https://github.com/guerraruy/italiano-in-pratica/actions/runs/46429153389)
+
+Next for Production configuration, identify the distinct Supabase project/ref
+and Vercel project/scope with the owner, then record the initial launch URL,
+region and budget in the §5 target sheet. This binds the five Production-only
+environment values, exact Auth callbacks and Italian mail templates,
+target-specific migration and exact-ID content transfer, approval of the
+backup/restore and privacy/operations settings, and a separate launch approval.
+Production starts with fresh learner accounts and history.
+
+Additional device/browser coverage and optional large-bank benchmarks can
+follow launch under the existing scope decisions.
+
+### Handoff for italiano.ruyguerra.dev
+
+1. After essential staging acceptance and passing CI, approve the exact
+   release SHA and record the separate Production Supabase project, Vercel
+   project and Production scope, region, budget and operator. Set the launch
+   origin to `https://italiano.ruyguerra.dev`.
+2. Before targeting Production, rehearse the §5 migration and exact-ID
+   transfer route in a disposable environment. After separate approval, verify
+   the real target and keep writers fenced. Replay the reviewed migration
+   phases and provision the verified administrator before the actor-mapped
+   transfer of the five approved groups, their revisions and keys. Verify row
+   counts, active pointers, reference constraints and parity before opening
+   native administration. Start with fresh learner accounts.
+3. Configure Production-scoped app credentials, the exact verification and
+   recovery callbacks, Italian templates and verified transactional SMTP.
+   Check the live provider facts against the Italian
+   privacy notice and approve the operational retention and escalation owners.
+4. Capture a protected target backup and verify an independent restore before
+   opening traffic. Record custody, recovery targets and the compatible app
+   rollback procedure. Rehearse recovery with writers fenced.
+5. After explicit launch authorization, deploy the Production-bound build for
+   the approved SHA and assign `italiano.ruyguerra.dev` in the agreed window.
+6. Check TLS and the backend binding, approved catalog and theory, a guest
+   exercise and corrections, protected learner/admin routes, content and
+   history integrity, and mail and error monitoring. Keep the approved content
+   and existing data outside any synthetic write checks.
+
 Updated 2026-11-26. **Protected staging Preview deployed; no public production
 launch authorized.** Real application Preview ID
 `dpl_7QkzR7KUmLvmb62XTnzraJhfp9KU` is READY at
@@ -27,7 +79,9 @@ explicit launch authorization remain pending. No educational content, LOCAL or
 production data was modified by this authentication task.
 See [actual hosted results and remaining check](hosting-environments.md).
 Owner accepted the initial five-group / 17,186-question / 237-verb / 30-lesson scope and fresh production registrations, without transferring test accounts/attempts or deleting LOCAL data. See [accepted content scope](release-content-approval.md) and [actual environment status, checks and next action](hosting-environments.md).
-The [sanitized content manifest](evidence/release-content-2026-11-25.json) remains the source inventory; its historical capture says approval was pending at capture time. That capture is not rewritten as a new observation. Source HEAD is now `fbf7d9a1b7e65f080dcfc750856b7d6c7eab07a2`, before this session's configuration/documentation edits; an immutable hosted artifact remains pending.
+The [sanitized content manifest](evidence/release-content-2026-11-25.json) remains
+the source inventory. Its historical capture records approval as pending at capture
+time. The production-bound artifact is still pending.
 
 ## 1. Minimal topology and configuration contract
 
@@ -90,8 +144,8 @@ accepting the hosted flow; provider failures remain release blockers.
    verification links. Record sender identity, EU/transfer/retention facts and
    delivery/failed-send monitoring. Default Supabase mail is only suitable for
    restricted team-recipient experiments, not learner launch. Test actual Italian
-   email and callback, not just template source. Do not enable unimplemented
-   password-reset or marketing flows.
+   email and callback, including the reviewed Italian recovery template and
+   exact `/auth/recupera` callback under §2.1. Keep marketing mail out of scope.
 5. Create/verify the intended real admin identity via supported Auth flow. Using a
    separately authorized owner SQL connection, follow the out-of-band UUID-bound
    [admin procedure](../README.md#out-of-band-admin-provisioning-procedure), exactly
@@ -236,9 +290,10 @@ The manual-only [workflow](../.github/workflows/release-checks.yml) contains the
 steps and optional guarded isolated authorization/integrity + critical browser
 checks. It has read-only repository permission, pinned actions, no production
 secrets, no trace/artifact uploads, no deployment/seed/migration hook and no push/PR
-trigger. It has not run on GitHub. Owner review/dispatch is needed after a separately
-authorized commit/push. Native historical transition remains its separate reviewed
-phased gate, not an ordinary final-schema replay. Reuse completed 08C/D/E/09
+trigger. The clean-checkout job was dispatched on GitHub for the synchronized
+recovery revision. The current-schema isolated selection needs to be synchronized
+before a final GitHub run with isolation enabled. Native historical transition
+uses its separate reviewed phased gate. Reuse completed 08C/D/E/09
 security/history/restore evidence and 5.4-A's 131+2 browser cases; do not run a new
 full viewport matrix merely to prepare documentation. Any changed security/data
 path or concrete platform failure requires its affected isolated checks.
@@ -261,14 +316,11 @@ boundary plus the reviewed 40th migration, as part of 5.5-D; do not bypass its g
 
 ## 5. Migration/data/recovery worksheet — bind before execution
 
-**Staging preparation updated 2026-11-25:** exact empty target
-`yphlaxjfmxznplaagmxf` / Ireland is confirmed. The reviewed 28→32→40 content-preserving
-route, exact transfer/repeat and focused recovery evidence, protected source
-package and remaining owner/admin/operator checkpoint are in
-[staging-connection.md](staging-connection.md). Hosted writes remain unauthorized;
-production remains unselected/uninspected. The earlier general worksheet below
-does not override this target-bound phased route or authorize a schema-only
-all-40 push followed by the obsolete backfill installer.
+Staging already completed the reviewed 28→32→40 content-preserving setup on
+`yphlaxjfmxznplaagmxf` in Ireland. The exact transfer, repeat, recovery evidence
+and source package are recorded in [staging-connection.md](staging-connection.md).
+Production still needs its own target sheet and authorization. The worksheet
+below retains the reviewed ordering for content and backfill.
 Use the current manifest's ordered **40** migrations (latest
 `20261122000000_native_admin_compatibility.sql`), plus reviewed helper/RPC/runtime
 hashes. The old 39-file lock is archived LOCAL evidence and intentionally refuses
@@ -340,7 +392,10 @@ fabricate mirrors or delete history to obtain a green result.
 
 ## 6. Protected preview, promotion and rollback
 
-Current authorized work: inspect authenticated targets, bind the worksheet, prepare exact disposable rehearsal/content operations and a protected Preview deployment. Provider access is unavailable as recorded in the environment document; concrete named provisioning/paid changes still require approval. Production is excluded. Use Vercel Authentication **All Deployments** before first deployment, with no protection exceptions or public bypass links. Current official documentation confirms this is available at no additional protection cost on every plan. Protect **all preview/alternate URLs**;
+The current scope covers protected staging acceptance and production planning.
+Provisioning and production writes or deployment require separate approval.
+Use Vercel Authentication **All Deployments** on staging, with no protection
+exceptions or public bypass links. Protect **all preview/alternate URLs**;
 give named reviewers access and verify callback behavior. No public bypass token or
 production key in automated probes. Preview and production public Supabase build
 variables differ: build for each intended backend; do **not** promote preview JS

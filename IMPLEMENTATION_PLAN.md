@@ -1,5 +1,137 @@
 # Italiano in Pratica — Implementation plan
 
+## 5.5-F — Essential release closure follow-up
+
+**Blocked on owner sign-in and CI synchronization.**
+
+Current scope is the hosted deployment identity and access protection, the
+dedicated learner approval/save/history journey, a non-owner denial, live
+administrator authorization, and the corrected GitHub Actions run. Reuse
+passing suspension, revision integrity, import/edit/certification/publication
+and concurrency tests below. Any extra hosted account or content write
+requires explicit approval.
+
+- **Deployment.** Credential-free HTTPS requests to `/` and `/admin` both
+  return 302 to Vercel Authentication. Chrome reports the same active
+  deployment ID `dpl_2WN67q9mi7XGYMZda2iKk1HWiRNc`. The retained recovery
+  package maps to the previous deployment. The CLI token was rejected during
+  the new authenticated metadata check. Pending provider readback of the
+  active deployment's source and alias.
+- **Hosted workflow.** The administrator form is open in Chrome for private
+  owner entry. Approval, save, second-session history and live non-owner
+  denial remain pending. An existing non-owner identity can check the saved
+  URL; prior approved-learner isolation evidence remains in force. A single
+  synthetic unpublished draft was proposed for a hosted content-write check.
+  It requires separate confirmation.
+- **CI.** The correction is isolated to `.github/workflows/release-checks.yml`.
+  Its syntax and whitespace checks pass. The owner was asked to commit and
+  sync that file. The run with `isolated=true` must be bound to that synced
+  revision. No application suites were repeated for this follow-up.
+
+**Launch gates:** verify the staging revision and essential learner/admin
+access, pass corrected CI, and approve the distinct target, data/restore
+evidence and launch window. No application defect was observed in this
+follow-up. Additional device coverage and benchmarks remain nonblocking.
+The target-bound sequence for `italiano.ruyguerra.dev` is recorded in the
+[production handoff](docs/production-release.md#handoff-for-italianoruyguerradev).
+
+## 5.5-F — Hosted learner and administration acceptance (2026-11-30)
+
+**Blocked on staging administrator sign-in.** Owner scope covers approval and suspension of the
+dedicated staging learner and, if needed, a single disposable staging group.
+FR-07/08/09/10/11/12; AC-03/04/10/11/12/13/14/17/18. Staging database, protected
+Preview and scoped hosted authentication prerequisites have prior passing
+receipts. This section records current follow-up; earlier receipts retain the
+deployment and state they actually observed.
+
+- The starting tree was clean. `git ls-remote origin refs/heads/main` agrees
+  with local HEAD `c0be584d3f2419cb37839a17dd5d0868eb0737fa`. All 261 files in
+  the retained recovery deployment manifest match that commit byte for byte,
+  identifying the application package previously deployed as
+  `dpl_7QkzR7KUmLvmb62XTnzraJhfp9KU`. The current staging page reports a
+  different deployment ID, `dpl_2WN67q9mi7XGYMZda2iKk1HWiRNc`. Its source and
+  alias metadata still need a provider readback; the saved Vercel CLI token
+  was rejected. Four HTTPS requests without browser credentials (`/`,
+  `/admin`, `/account/attivita`, `/api/admin/quizzes`) returned 302 to the
+  verified Vercel sign-in URL.
+- Target-bound TLS-verified SQL in a repeatable-read, read-only transaction
+  reports 40 migrations, five published groups, 17,186 active memberships,
+  native admin SQL enabled, and a validated membership FK as the only
+  question-reference FK on attempt answers. RLS is active for attempt/answer
+  rows and native keys. Guest reads and authenticated direct inserts are
+  denied; grading writes and native admin transport execute only as the
+  trusted service role among the checked API roles. A role-scoped read as the
+  verified pending student sees zero rows and receives SQLSTATE `42501` from
+  history detail. Chrome also displays the student’s Italian admin denial.
+- The hosted Auth inventory contains one verified pending student and one
+  verified approved administrator. The dedicated student has zero saved
+  attempts. A second approved learner is available only in disposable test
+  data. A new independently authorized staging account would be needed for a
+  literal two-learner hosted test.
+- Reuse previous hosted admin dashboard, five-group and protected-revision
+  checks, guest corrections/retry, and Italian Auth/recovery evidence on
+  their recorded Previews. The outstanding hosted writes are the dedicated
+  student’s approval, save and suspension/reactivation, a separate browser
+  session reading the same result, and a limited native admin workflow.
+  The owner was asked to enter the administrator credentials privately. No
+  hosted learner, administrator, email or content mutation was performed.
+
+### Targeted validation
+
+- `SCALABLE_ADMIN_TRANSPORT_ENABLED=1 node scripts/test-local.mjs e2e
+  '(^|/)(native-admin-compatibility|account-approval|history|registration|admin-auth|practice-guest-journey)\.spec\.ts$'
+  --workers=1 --project=phone-360 --project=phone-390 --project=tablet-768
+  --project=desktop-1280 --max-failures=1`: **49 passed, 3 intentional
+  width-specific skips, zero failures**. Build and client asset scan (38
+  artifacts) passed. Includes separate browser contexts, an approved
+  non-owner, active-session suspension, approval conflicts, invalid imports,
+  edit, certification and publication. The disposable runner cleaned up.
+- `SCALABLE_ADMIN_TRANSPORT_ENABLED=1 node scripts/test-local.mjs e2e
+  '(^|/)(password-recovery|conjugation-study|theory)\.spec\.ts$'
+  --workers=1 --project=phone-360 --project=desktop-1280`: **8 passed**, zero
+  failures/skips. Build and the 38-artifact asset scan passed. This covers
+  the remaining browser selectors in the corrected CI job without rerunning
+  the four-width learner and administration matrix.
+- The initial mixed-schema integration run reported **206 passed, 24 failed,
+  29 skipped** across 14 suites. The failed suites exercise historical write
+  grants, the old RPC allowlist or a pre-publication helper installer. Current
+  administrative migrations retire those write grants and refuse reinstalling
+  the helper. No production application change was made. The optional clean
+  CI integration job now selects current-schema authorization, history,
+  erasure, abuse and native administration coverage. Historical assertions
+  remain in their suites. Reuse the 11 integration and five browser cases
+  from the [phased native history acceptance](docs/question-storage-history-transition.md#actual-acceptance-evidence)
+  for activated native saves, concurrent replay, separate logins, other-owner
+  denial and original grades after new publication.
+- `node scripts/test-local.mjs integration tests/integration/{admin-auth,learner-auth,account-approval,password-recovery,history,privacy-erasure,abuse-controls,question-storage-publication-security,question-storage-admin-transport-security,question-storage-admin-transport,question-storage-lifecycle-concurrency,native-admin-compatibility,native-admin-compatibility-forward}.test.ts`:
+  **139 passed across 13 suites**, zero failures/skips. This matches the
+  corrected current-schema CI selection. Covers concurrent transitions,
+  transport retries, certification invalidation, erasure, cross-owner history
+  denial, live status and grants, and successful and failed admin mutations.
+  The disposable runner cleaned up. The initial sandbox invocation ran no
+  tests because the Supabase telemetry cache was unwritable. Escalated
+  disposable invocation restored test startup.
+- Clean GitHub Actions `workflow_dispatch` with `isolated=false` on
+  `c0be584` **passed**. Locked install, lint, typecheck, **1,093 unit tests
+  across 73 files**, production build, **73-artifact** asset scan, audit
+  (**zero vulnerabilities**) and whitespace all passed. The isolated job was
+  skipped in this run. The corrected workflow needs to be synchronized before
+  dispatching the final combined run. [GitHub Actions run 46429153389](https://github.com/guerraruy/italiano-in-pratica/actions/runs/46429153389)
+- `git diff --check` and Ruby Psych YAML parse passed. The workflow and
+  release-documentation changes remain uncommitted. No staging data, LOCAL
+  data or Production data changed. No email, provisioning or deployment.
+
+Independent release preparation uses [.github/workflows/release-checks.yml](.github/workflows/release-checks.yml)
+and the [production runbook](docs/production-release.md). The concrete next
+production configuration step is to identify and approve the distinct
+production Supabase project, Vercel project/scope, launch URL, region and
+plan/budget in a target sheet. Then bind the reviewed source, the production
+Auth origins and Italian SMTP templates, the exact-ID five-group content
+transfer without staging learners/history, and the target's backup/restore
+and operational sign-off. Production writes and deployment require separate
+approval. Additional device/browser coverage and large-bank benchmarks can
+follow launch under the existing scope decisions.
+
 ## 5.5-AUTH-01 — Italian Auth mail and recovery (authorized 2026-11-26)
 
 **Complete — scoped hosted authentication acceptance, including the corrected recovery flow and post-reset pending restrictions.** Owner authorizes scoped implementation plus staging SMTP read and
@@ -4130,8 +4262,8 @@ M2 uses development-only validated fixtures so public practice can be reviewed b
 - **References:** FR-01, FR-07, FR-09, FR-12, FR-13; AC-01, AC-03, AC-09, AC-11, AC-16, AC-18.
 - **Deliverables:** Environment inventory, migration/release runbook, Auth redirect/email configuration checklist, secure admin bootstrap, cache/rate-limit settings, backup/restore and application rollback procedure, release evidence and outstanding blockers.
 - **Acceptance:** Local/production secrets are separated; no automatic production deployment. Clean build/tests are reproducible; release instructions preserve published data and historical grades. Hosted email, redirect, RLS and guest smoke checks have an owner and require authorized infrastructure. If no deployment is authorized, record hosted verification as pending and do not claim the application is live or fully production-verified.
-- **Validation:** `npm run lint`, `npm run typecheck`, `npm run test:unit`, `supabase db reset --local`, `npm run test:integration`, `npm run build`, `npm run test:e2e`; review runbook and environment names without printing secrets. Only after separate authorization, execute hosted smoke checks and record actual results.
-- **Status:** PARTIAL — environment template, local recovery/migration evidence and this audited roadmap exist; CI/release packaging, hosted configuration, target-specific migration/recovery and hosted acceptance remain incomplete. See the 2026-11-25 production roadmap (5.5-A–H). No external operation is authorized.
+- **Validation:** Run the clean release workflow and its disposable integration/browser job. Reuse the reviewed phased migration and reference-transition receipts and perform target-specific rehearsal before production changes. Review runbook and environment names without printing secrets. Hosted smoke checks require separate target authorization.
+- **Status:** PARTIAL — see the current 5.5-F record above for hosted acceptance and CI. The production target, target-specific setup/recovery, final release gate and launch approval remain open.
 
 ## 5. Dependencies and execution order
 
