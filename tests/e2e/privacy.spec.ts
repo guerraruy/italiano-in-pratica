@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
 import { openHistoryFixture } from "../fixtures/history";
 import { privacyIt as t } from "../../lib/strings/privacy-it";
 let fixture: Awaited<ReturnType<typeof openHistoryFixture>>;
@@ -23,7 +24,16 @@ test("privacy: public notice, approved contact/retention, links and no false com
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(t.title);
   await expect(page.getByRole("main").getByRole("link", { name: t.email })).toHaveAttribute("href", `mailto:${t.email}`);
   await expect(page.getByRole("main")).toContainText("Ruy Guerra");
-  for (const text of ["30 giorni", "90 giorni dalla verifica", "90 giorni dal rifiuto", "12 mesi", "non è automatizzata", "revisione giuridica"]) await expect(page.getByRole("main")).toContainText(text);
+  const approvalRecord = readFileSync("PRIVACY_REVIEW.md", "utf8");
+  const approvedNotice = approvalRecord.split("#### Informativa sulla privacy\n\n")[1].split("\n\n**Fonti per l’approvazione.**")[0];
+  const sections = page.getByRole("main").locator("article section");
+  const approvedSections = approvedNotice.split("\n\n");
+  await expect(sections).toHaveCount(approvedSections.length);
+  for (const [index, section] of approvedSections.entries()) {
+    const [, title, ...paragraph] = section.split("**");
+    await expect(sections.nth(index).getByRole("heading", { level: 2 })).toHaveText(title);
+    await expect(sections.nth(index).locator("p")).toHaveText(paragraph.join("").replaceAll("*", "").trim());
+  }
   expect(await page.getByRole("main").textContent()).not.toMatch(/GDPR.certificat|Partita IVA|DPO|sede legale/);
   await bounds(page); await page.screenshot({ path: info.outputPath("privacy.png"), fullPage: true });
   await page.goto("/registrati"); await expect(page.getByRole("main").getByRole("link", { name: t.title })).toHaveAttribute("href", "/privacy");

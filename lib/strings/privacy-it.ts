@@ -2,7 +2,6 @@ export const privacyIt = {
   title: "Informativa sulla privacy",
   controller: "Ruy Guerra",
   email: "ruy.cellphone@gmail.com",
-  review: "Informazioni sul funzionamento attuale. Le basi giuridiche e le informazioni sui servizi di produzione richiedono una verifica prima del lancio pubblico.",
   erase: "Elimina il mio account",
   warning: "Questa operazione è irreversibile. Il tuo account, il profilo, i risultati salvati e le singole risposte saranno eliminati. Non potrai più accedere alla cronologia dei tuoi esercizi.",
   retained: "I contenuti didattici e gli altri account restano disponibili. Alcuni registri tecnici del fornitore e le copie di sicurezza possono conservare dati secondo le rispettive regole: consulta l’informativa sulla privacy o contatta il titolare.",

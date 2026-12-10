@@ -203,6 +203,39 @@ custody approval and the public cutover remain separate owner decisions.
   returned the value and matched the pre-change SPF, DKIM, MX and website CNAME
   baseline. No pre-existing DNS record was edited.
 
+**Protected privacy notice update (5.5-G).** The owner approved the complete
+Italian wording, processing purposes and GDPR bases, along with manual account
+reviews and backup retention of up to seven days for routine copies and 30 days
+after launch for the pre-launch copy. The owner accepted manual expiry, separate
+key custody and erasure reconciliation and authorized a new protected build.
+The [owner decision and assessment](PRIVACY_REVIEW.md#production-notice-for-owner-approval)
+record the legitimate-interest purpose, necessity, balance and safeguards.
+The approved notice body has SHA-256
+`bc4f9a5ec78e6fc05faff103e1e3173fd9c55d2d5af67e6a60e0b851224afe77`.
+FR-13 / AC-16 verification compares all seven rendered sections with that
+approved wording and checks the existing links and layout at the four required
+widths. The upload differs from the verified callback candidate only in the
+privacy page and strings. The owner’s independent backup confirmation, canonical
+promotion, email-template activation and public opening remain pending.
+
+- `npm run typecheck`, scoped ESLint and `git diff --check` passed. The first
+  focused browser invocation stopped at test discovery because its CommonJS
+  loader did not support `import.meta`. After correcting the test fixture path,
+  `node scripts/test-local.mjs e2e privacy.spec.ts --grep 'privacy: public notice' --project=phone-360 --project=phone-390 --project=tablet-768 --project=desktop-1280 --workers=2`
+  passed all four cases. The build and 38-artifact security scan passed. A
+  normal `npm run build` restored everyday build output after disposal.
+- `vercel deploy --prod --skip-domain` produced Ready Production deployment
+  `dpl_4mCr8pfpvKHxkbDcuBDQ9Wsdjorb` in `fra1`. The 262-file upload uses Git base
+  `4d8219c2eac3bc8f70a161c1ea34395771e2a570` plus the uncommitted privacy changes,
+  with source manifest SHA-256
+  `33868d7ab41dbb47a2244cf27547db379148b825ffd51eeb35ff8c3394337939`.
+  Vercel confirms All Deployments protection, zero bypasses and the unchanged
+  canonical alias. Signed-out requests to `/privacy`, `/registrati` and both
+  callbacks returned 302 to Vercel Authentication. In a signed-in browser, the
+  registration-page link opened the approved Italian notice with all seven
+  sections. Supabase still reports disabled signup. No Production database,
+  content, domain or mail-template changes were made.
+
 ## 5.5-F — Essential release closure follow-up
 
 **Complete — essential hosted staging acceptance.** The owner manually signed

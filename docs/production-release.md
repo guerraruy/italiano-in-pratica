@@ -197,10 +197,11 @@ the backup/erasure review, monitoring and rollback operator.
 [Supabase Auth audit logs](https://supabase.com/docs/guides/auth/audit-logs) ·
 [Vercel Terms](https://vercel.com/legal/terms)
 
-The [Italian Production notice for owner approval](../PRIVACY_REVIEW.md#production-notice-for-owner-approval)
-covers the legal bases, providers, transfers, logs, retention and rights.
-Confirm the backup retention limits, the controller’s assessment and explicit
-approval before applying the notice to `/privacy`.
+The [owner-approved Italian Production notice and assessment](../PRIVACY_REVIEW.md#production-notice-for-owner-approval)
+cover the legal bases, providers, transfers, logs, retention and rights.
+The controller accepted the backup retention limits and authorized the
+protected `/privacy` build. Independent backup verification remains a separate
+requirement for public launch.
 
 ### Backup custody verification before opening registration
 
@@ -232,9 +233,11 @@ approval before applying the notice to `/privacy`.
 ### Public launch operation awaiting authorization
 
 The verified baseline is Production deployment `dpl_8hd7jbDR7xKTETqiLHXyHGkju92g`,
-source `994af17b525ee6b13c0b645ebc656c17769197b9`. Vercel deployments are
-immutable. The approved `/privacy` text will require a new deployment ID and
-the launch receipt must identify that actual candidate.
+source `994af17b525ee6b13c0b645ebc656c17769197b9`. The Ready protected candidate
+with the approved notice and callback fix is `dpl_4mCr8pfpvKHxkbDcuBDQ9Wsdjorb`.
+Its Git base and exact upload fingerprint are recorded in the
+[implementation plan](../IMPLEMENTATION_PLAN.md#55-g--protected-production-verification-2026-12-10).
+The launch authorization must identify the verified candidate to promote.
 
 An owner-authorized single-domain alias now routes `italiano.ruyguerra.dev` to
 the protected baseline. All Deployments and disabled signup were verified

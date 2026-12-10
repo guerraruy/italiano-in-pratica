@@ -1,35 +1,41 @@
 import Link from "next/link";
 import { privacyIt as t } from "@/lib/strings/privacy-it";
+
 export const metadata = { title: t.title };
+
 export default function PrivacyPage() {
-  return <article className="max-w-3xl space-y-7 break-words">
-    <h1 className="text-3xl font-bold text-primary-ink">{t.title}</h1>
-    <p className="rounded-lg border border-blue-200 bg-blue-50 p-4">{t.review}</p>
-    <section className="space-y-3"><h2 className="text-xl font-bold">Titolare e contatti</h2>
-      <p>Italiano in Pratica è un progetto educativo personale, gratuito e non commerciale. Il titolare del trattamento è {t.controller}. Per informazioni, richieste sui tuoi dati o difficoltà nella cancellazione scrivi a <a className="inline-flex min-h-11 items-center underline" href={`mailto:${t.email}`}>{t.email}</a>.</p></section>
-    <section className="space-y-3"><h2 className="text-xl font-bold">Esercitarsi senza account</h2>
-      <p>Catalogo, esercizi, correzioni e nuovi tentativi sono disponibili senza registrazione. Non conserviamo una cronologia permanente degli ospiti. Il cookie necessario alla sessione e il tentativo firmato permettono di completare l’esercizio; il tentativo ha validità di due ore. Risposte e risultati già mostrati possono restare nel browser finché la pagina è aperta.</p></section>
-    <section className="space-y-3"><h2 className="text-xl font-bold">Registrazione e cronologia personale</h2>
-      <p>L’account è facoltativo. Raccogliamo email e password; Supabase Auth gestisce le credenziali. Occorrono la verifica dell’email tramite un link personale e l’approvazione manuale di un amministratore. Verificare l’email non concede automaticamente l’accesso alla cronologia.</p>
-      <p>Conserviamo identificativo, ruolo, stato e date dell’account. Per gli studenti verificati e approvati salviamo test completati, risposte, punteggio, date, filtri e ordine delle domande, collegati alla revisione dell’esercizio. I progressi derivano dai risultati salvati. Il modello consente un nome visualizzato facoltativo, non richiesto dal modulo attuale.</p>
-      <p>Solo lo studente verificato e approvato può consultare la propria cronologia protetta. Gli amministratori gestiscono email, stato delle richieste e decisioni di approvazione, senza una funzione di consultazione della cronologia privata degli studenti. Gli account in attesa, rifiutati o sospesi possono continuare gli esercizi pubblici.</p></section>
-    <section className="space-y-3"><h2 className="text-xl font-bold">Sicurezza e servizi tecnici</h2>
-      <p>Usiamo dati di autenticazione, sessione e decisioni amministrative per proteggere gli accessi. Il servizio di autenticazione può registrare identificativi, email, indirizzi IP, informazioni sul browser ed eventi tecnici. I contatori dell’applicazione contro gli abusi usano identificativi trasformati crittograficamente e non conservano IP in chiaro, password o risposte.</p>
-      <p>Supabase Auth e PostgreSQL gestiscono autenticazione e dati. La configurazione locale include un servizio di posta di prova. Prima del lancio devono essere verificati i fornitori effettivi di hosting e posta, sedi del trattamento, eventuali trasferimenti, garanzie contrattuali e conservazione di log e backup. Non promettiamo conservazione esclusivamente in Italia o cancellazione immediata delle copie.</p>
-      <p>Non introduciamo pubblicità, email di marketing o tracciamento pubblicitario. I cookie di sessione servono al funzionamento dell’applicazione.</p></section>
-    <section className="space-y-3"><h2 className="text-xl font-bold">Finalità e basi giuridiche da verificare</h2>
-      <p>Le finalità sono fornire registrazione, autenticazione e cronologia richieste dallo studente, gestire le approvazioni e prevenire abusi. Per i servizi richiesti si valuta l’articolo 6, paragrafo 1, lettera b), del GDPR, dove applicabile. Per sicurezza e diagnostica necessaria si valuta la lettera f), previa valutazione del legittimo interesse e bilanciamento con i tuoi diritti. Queste indicazioni richiedono revisione giuridica prima del lancio: non sono una valutazione legale conclusa. Non invochiamo un obbligo legale generico per conservare dati.</p></section>
-    <section className="space-y-3"><h2 className="text-xl font-bold">Conservazione</h2>
-      <p>La politica approvata prevede account approvati, tentativi e risposte conservati finché esiste l’account. Gli altri obiettivi sono:</p>
-      <ul className="list-disc space-y-2 pl-6"><li>Registrazioni non verificate: 30 giorni dalla registrazione.</li><li>Account verificati in attesa di approvazione: 90 giorni dalla verifica.</li><li>Registrazioni rifiutate: 90 giorni dal rifiuto.</li><li>Account sospesi: fino a 12 mesi dalla sospensione, con revisione.</li></ul>
-      <p>La cancellazione periodica non è automatizzata. Questi sono obiettivi della politica: il titolare deve verificare le scadenze, valutare le singole situazioni e predisporre eventuali comunicazioni prima di autorizzare la rimozione. La cancellazione volontaria è disponibile tramite la procedura descritta sotto.</p>
-      <p>I contatori contro gli abusi scadono alla fine della finestra di controllo più 24 ore. La pulizia rimuove un numero limitato di contatori durante le richieste o tramite intervento autorizzato; in assenza di attività non è garantita una cancellazione fisica a orario fisso. I contenuti didattici e le revisioni storiche sono conservati indipendentemente dagli account ordinari.</p></section>
-    <section className="space-y-3"><h2 className="text-xl font-bold">Cancellare l’account</h2>
-      <p>Da Il mio account scegli Elimina il mio account, conferma la password attuale e scrivi ELIMINA. La procedura è disponibile anche agli studenti in attesa, rifiutati o sospesi con accesso autenticato. Gli amministratori non possono usarla. Se non puoi verificare la tua identità, contatta il titolare: occorre una verifica sicura della titolarità.</p>
-      <p>Rimuoviamo identità di accesso, profilo, tentativi, risposte salvate ed eventi di approvazione riferiti allo studente. La cronologia protetta diventa inaccessibile. Gli altri account e i contenuti didattici restano disponibili. Durante una procedura interrotta l’accesso alla cronologia resta bloccato; puoi riprendere entro 15 minuti dalla conferma, autenticarti di nuovo o contattare il titolare.</p>
-      <p>La cancellazione non garantisce la rimozione immediata di tutti i registri del fornitore: i registri di sicurezza di Supabase possono conservare identificativi ed email; alcuni dati temporanei dei flussi di autenticazione non sono collegati alla cancellazione tramite vincoli del database. L’applicazione non modifica direttamente queste tabelle interne. Durata effettiva, necessità e rimozione devono essere verificate con il fornitore prima del lancio. Lo stesso vale per backup, log di hosting e copie di email. Non autorizziamo una conservazione identificabile indefinita.</p></section>
-    <section className="space-y-3"><h2 className="text-xl font-bold">I tuoi diritti</h2>
-      <p>Puoi contattare {t.controller} all’indirizzo indicato per chiedere accesso, rettifica, cancellazione, limitazione, opposizione e, quando applicabile, portabilità dei dati. I singoli diritti dipendono dal trattamento e dalla base giuridica. Possiamo chiedere una verifica proporzionata della tua identità. Puoi presentare reclamo all’autorità di controllo competente, in Italia il Garante per la protezione dei dati personali.</p></section>
-    <Link href="/" className="action-secondary">Torna agli esercizi</Link>
-  </article>;
+  return (
+    <article className="max-w-3xl space-y-7 break-words">
+      <h1 className="text-3xl font-bold text-primary-ink">{t.title}</h1>
+      <section className="space-y-3" aria-labelledby="titolare">
+        <h2 id="titolare" className="text-xl font-bold">Titolare del trattamento.</h2>
+        <p>Italiano in Pratica è un progetto educativo personale, gratuito e non commerciale. Il titolare è {t.controller}. Per informazioni o per esercitare i tuoi diritti puoi scrivere a <a className="inline-flex min-h-11 items-center underline" href={`mailto:${t.email}`}>{t.email}</a>.</p>
+      </section>
+      <section className="space-y-3" aria-labelledby="account">
+        <h2 id="account" className="text-xl font-bold">Esercizi e account.</h2>
+        <p>Puoi consultare i contenuti, svolgere esercizi e vedere le correzioni senza creare un account. Un cookie tecnico di sessione permette di completare il tentativo, che ha una validità di due ore. Il servizio non conserva una cronologia permanente degli ospiti. Se richiedi un account, usiamo il tuo indirizzo email, le credenziali gestite da Supabase Auth, lo stato dell’account e le relative date per verificare l’indirizzo, consentire l’accesso e gestire l’approvazione manuale. Agli studenti verificati e approvati il servizio permette di ritrovare i risultati, le risposte e i progressi sui diversi dispositivi. L’account e la cronologia sono facoltativi. L’indirizzo email e una password sono necessari per usare queste funzioni.</p>
+      </section>
+      <section className="space-y-3" aria-labelledby="finalita">
+        <h2 id="finalita" className="text-xl font-bold">Finalità e basi giuridiche.</h2>
+        <p>Trattiamo i dati necessari per gestire la richiesta di registrazione e fornire l’account e la cronologia richiesti ai sensi dell’articolo 6, paragrafo 1, lettera b), del GDPR. Trattiamo i dati tecnici strettamente necessari per prevenire gli abusi, proteggere gli accessi, diagnosticare i disservizi e ripristinare il servizio ai sensi della lettera f), sulla base del legittimo interesse del titolare a mantenere il servizio sicuro e disponibile. I fornitori possono trattare dati tecnici come indirizzi IP, informazioni sul browser ed eventi di autenticazione. I contatori contro gli abusi usano identificativi pseudonimizzati. Il sito usa cookie tecnici e non invia pubblicità o email di marketing. I punteggi degli esercizi sono calcolati automaticamente a fini didattici. Le decisioni di approvazione degli account sono prese da una persona.</p>
+      </section>
+      <section className="space-y-3" aria-labelledby="fornitori">
+        <h2 id="fornitori" className="text-xl font-bold">Fornitori e trasferimenti.</h2>
+        <p>Supabase gestisce autenticazione e database, con il progetto a Francoforte. Vercel ospita l’applicazione, con funzioni a Francoforte e distribuzione globale. Cloudflare gestisce il DNS. Resend invia dall’Irlanda le email di verifica, recupero e cambio dell’indirizzo e conserva negli Stati Uniti il contenuto delle email e i relativi registri per 30 giorni. L’accesso tecnico, l’instradamento o il supporto possono comportare trattamenti fuori dallo Spazio economico europeo. Supabase indica trasferimenti negli Stati Uniti e a Singapore. Per i trasferimenti pertinenti i fornitori indicano, secondo il caso, le clausole contrattuali standard dell’UE nei loro accordi sul trattamento e il quadro UE–USA per la protezione dei dati quando applicabile. Puoi contattare il titolare per informazioni e per ottenere copia delle garanzie applicabili.</p>
+      </section>
+      <section className="space-y-3" aria-labelledby="conservazione">
+        <h2 id="conservazione" className="text-xl font-bold">Conservazione.</h2>
+        <p>Conserviamo profili, tentativi e risposte degli studenti approvati finché l’account esiste. Il titolare verifica manualmente le registrazioni non confermate dopo 30 giorni dalla registrazione, quelle confermate ma in attesa dopo 90 giorni dalla verifica e quelle rifiutate dopo 90 giorni dal rifiuto. Per gli account sospesi è prevista una revisione entro 12 mesi dalla sospensione. Il titolare controlla lo stato e decide gli interventi caso per caso. Il servizio non esegue cancellazioni periodiche automatiche. I contatori contro gli abusi scadono 24 ore dopo la fine della relativa finestra di controllo e vengono rimossi gradualmente durante le richieste o con un intervento autorizzato. Il piano Supabase Free indica 24 ore per i registri di autenticazione e un giorno per i log di API e database. La copia dei registri di audit dell’autenticazione nel database del progetto è disattivata. Il piano Vercel Hobby rende consultabili i log di esecuzione per un’ora. Alcuni dati tecnici temporanei del servizio di autenticazione seguono tempi propri del fornitore.</p>
+      </section>
+      <section className="space-y-3" aria-labelledby="backup">
+        <h2 id="backup" className="text-xl font-bold">Copie di sicurezza.</h2>
+        <p>Il titolare crea e verifica manualmente copie cifrate per ripristinare il servizio. Per la produzione la politica proposta prevede fino a sette giorni per le copie ordinarie e fino a 30 giorni dall’apertura al pubblico per la copia precedente al lancio. La stessa scadenza vale per le copie indipendenti. La rimozione delle copie scadute è manuale. Le chiavi sono custodite separatamente. Prima di riaprire un ambiente ripristinato, il titolare verifica le richieste di cancellazione aperte e riapplica le cancellazioni già effettuate.</p>
+      </section>
+      <section className="space-y-3" aria-labelledby="diritti">
+        <h2 id="diritti" className="text-xl font-bold">Cancellazione e diritti.</h2>
+        <p>Da <em>Il mio account</em> puoi chiedere la cancellazione del tuo account studente confermando la tua identità. Il servizio elimina l’identità di accesso, il profilo, i tentativi, le risposte salvate e gli eventi di approvazione che ti riguardano. Puoi contattare il titolare se non riesci ad accedere o a completare la procedura. I dati già presenti nei log dei fornitori, nelle copie di sicurezza o nelle email ricevute seguono i rispettivi tempi di conservazione. Puoi chiedere accesso, rettifica, cancellazione e limitazione del trattamento, opporti al trattamento basato sul legittimo interesse e chiedere la portabilità quando applicabile. Puoi presentare un reclamo al Garante per la protezione dei dati personali o a un’altra autorità di controllo competente.</p>
+      </section>
+      <Link href="/" className="action-secondary">Torna agli esercizi</Link>
+    </article>
+  );
 }
