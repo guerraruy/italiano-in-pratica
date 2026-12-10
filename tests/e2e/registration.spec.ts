@@ -1,8 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import { combineChunks, createChunks } from "@supabase/ssr";
-import { openLearnerAuthFixture } from "../fixtures/learner-auth";
+import { observeEmailCallback, openLearnerAuthFixture } from "../fixtures/learner-auth";
 import { accountIt } from "../../lib/strings/account-it";
 let fixture: Awaited<ReturnType<typeof openLearnerAuthFixture>>;
+test.use({ trace: "off" }); // Captured confirmation links and POST bodies are credentials.
 test.beforeAll(async () => { fixture = await openLearnerAuthFixture(); });
 test.afterAll(async () => { await fixture?.close(); });
 async function bounds(page: Page) {
@@ -75,8 +76,13 @@ test("registration: captured Italian verification, pending session, refresh, pub
   await page.getByRole("button", { name: "Accedi", exact: true }).click();
   await expect(page.getByRole("main").getByRole("alert")).toHaveText(accountIt.credentials);
   await practice(page); // unverified visitor retains every public action
+  const callbackRequests = observeEmailCallback(page, mail.link);
   await page.goto(mail.link);
   await expect(page).toHaveURL("/account?verifica=ok");
+  expect(callbackRequests()).toEqual([
+    { method: "GET", cleanUrl: true, tokenInHeaders: false, tokenInBody: false },
+    { method: "POST", cleanUrl: true, tokenInHeaders: false, tokenInBody: true },
+  ]);
   await expect(page.getByText(accountIt.status.pending, { exact: true })).toBeVisible();
   await expect(page.getByRole("navigation").getByRole("link", { name: "Il mio account" })).toBeVisible();
   expect((await page.request.get("/api/admin/quizzes")).status()).toBe(403);
@@ -118,8 +124,8 @@ test("registration: all trusted statuses retain public practice and deny adminis
 });
 
 test("registration: unsafe callback and invalid tokens show safe Italian feedback", async ({ page }) => {
-  for (const query of [`token_hash=${"a".repeat(64)}&type=email&next=https://evil.example`, `token_hash=${"b".repeat(64)}&type=email`]) {
-    await page.goto(`/auth/conferma?${query}`);
+  for (const suffix of [`?token_hash=${"a".repeat(64)}&type=email`, `#token_hash=${"a".repeat(64)}&type=email&next=https://evil.example`, `#token_hash=${"b".repeat(64)}&type=email`]) {
+    await page.goto(`/auth/conferma${suffix}`);
     await expect(page).toHaveURL("/verifica-email?esito=errore");
     await expect(page.getByRole("main").getByRole("alert")).toHaveText(accountIt.invalidLink);
     await expect(page.getByRole("link", { name: "Continua a esercitarti" })).toBeVisible();

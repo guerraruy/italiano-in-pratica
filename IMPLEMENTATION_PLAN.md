@@ -91,6 +91,118 @@ authorization.
   focused smoke checks. Public promotion and opening learner signup need
   separate launch authorization. No general test suites were rerun.
 
+## 5.5-G — Protected Production verification (2026-12-10)
+
+**Protected deployment Ready. Public launch remains blocked.** Vercel Production
+deployment `dpl_8hd7jbDR7xKTETqiLHXyHGkju92g` was built from
+`994af17b525ee6b13c0b645ebc656c17769197b9` using
+`vercel deploy --prod --skip-domain`. The upload's 261 files match both that
+revision and the accepted staging artifact. Vercel reports All Deployments
+Authentication, zero bypasses, all five settings scoped to Production, and no
+custom-domain assignment. The protected deployment redirects anonymous HTTPS
+requests to Vercel sign-in. Learner signup remains disabled.
+
+- Resumed the existing Free Supabase project `xeewzoqpwbycllxttmue`. Its live
+  catalog matched all five group IDs and counts (17,186 questions). Read-only
+  SQL matched all five publication pointers and 40 migrations and confirmed one
+  verified approved administrator, the native gate and zero saved attempts.
+  Direct anonymous answer-key reads were denied (HTTP 401 and 406).
+- Chrome loaded the catalog, a published exercise and a complete theory lesson.
+  The one-question guest conjugation scored 1/1 and showed the correction after
+  submission. Visiting `/admin` as a guest led to administrator sign-in. The
+  owner confirmed that the earlier credential rejections used the wrong email
+  address, then signed in privately with the correct account. Chrome verified
+  the canonical `/admin` dashboard with five published groups and the protected
+  `/admin/studenti` view. The admin access check passed without content or
+  account changes. Earlier CI supplies browser asset and pre-submission payload
+  coverage. No full suite was rerun.
+- Production Auth settings match both exact canonical callbacks, Italian mail
+  templates and Resend SMTP on port 465. Both hosted callback routes safely
+  redirected a non-secret marker. Vercel CLI request and invocation records
+  omitted the marker. The dashboard request detail view and real delivery via
+  the launch domain still need verification. Authoritative DNS returned no
+  DMARC record for the sender subdomain or its parent, with existing SPF, DKIM
+  and MX records present. The runbook proposes one sender-scoped, non-enforcing
+  DMARC TXT record pending approval.
+- The primary encrypted archive passed its SHA-256 check, and the recovered
+  Keychain key matched its recipient certificate. The recorded isolated restore
+  matched 18 tables. Managed-project restore and restored hosted Auth login
+  remain unverified. Confirm the second encrypted copy and its custody, and
+  obtain owner approval of the revised [Production privacy notice](PRIVACY_REVIEW.md#production-notice-for-owner-approval)
+  before public cutover. The [release operation](docs/production-release.md#public-launch-operation-awaiting-authorization)
+  records the protected notice build, canonical assignment, protection switch
+  and learner-registration sequence.
+
+Public promotion, switching to Standard Protection and enabling learner signup
+require separate explicit owner authorization after the open checks close.
+
+**Protected canonical alias follow-up.** With separate owner authorization,
+`vercel alias set` assigned only `italiano.ruyguerra.dev` to the same deployment.
+Vercel confirmed All Deployments protection and zero bypasses before and after.
+Supabase signup remained disabled. Canonical HTTPS serves the approved release
+after Vercel sign-in. Signed-out requests to `/`, `/admin` and `/auth/recupera`
+returned 302 to Vercel Authentication. The canonical confirmation and recovery
+routes returned 303 and rendered their expected Italian error pages with
+synthetic query values. The CLI request export omitted those values, and the
+runtime export returned no application log entries for the probe. However,
+the recovery request details in Vercel’s dashboard showed the synthetic
+`token_hash` value under Search Params. **Recovery-email verification is blocked
+by Vercel request logging.** Keep real recovery links out of the follow-up until
+the callback no longer sends the secret in the request URL and the canonical
+dashboard probe passes. No real token was used and no email was sent in this
+check. The alias is a protected routing change. Public promotion remains pending.
+
+**Callback remediation verified on the protected candidate. Public activation remains pending.** Preserve the existing
+confirmation and password-recovery flows while moving the secret out of the
+HTTP request URL. Use an email link with a URL fragment, remove the fragment in
+the browser before submitting the secret in a same-origin POST body, and keep
+verification, session cookies and recovery proof server-side. The existing
+paths remain the landing routes. Reject legacy query-only links safely and
+direct users to request fresh links. Validate successful confirmation and
+recovery, invalid and replayed links, cross-origin rejection and the absence of
+the synthetic secret from protected request details and application logs.
+Apply the revised Production mail templates only after the compatible protected
+build is Ready and separately authorized. Keep learner signup disabled. The
+current project still reports All Deployments protection and disabled signup.
+The focused checks cover FR-09/FR-12/FR-13 and AC-09/AC-11/AC-12/AC-14/AC-16:
+route contract tests, disposable Auth integration, captured-mail browser flows,
+and protected Vercel request details. The owner also authorized a single
+sender-scoped DMARC TXT and a new protected build. Privacy publication, backup
+custody approval and the public cutover remain separate owner decisions.
+
+- `npm run test:unit -- tests/unit/learner-auth.test.tsx tests/unit/password-recovery.test.tsx`
+  passed 42 tests. `npm run typecheck`, scoped ESLint and `git diff --check`
+  passed. The first sandboxed integration attempt failed at CLI telemetry with
+  no test runs. The first unrestricted run exposed the fixture’s missing Host
+  header after Next normalized the loopback URL. The corrected run of
+  `node scripts/test-local.mjs integration tests/integration/learner-auth.test.ts tests/integration/password-recovery.test.ts`
+  passed 12 tests against a fresh disposable stack.
+- `node scripts/test-local.mjs e2e registration.spec.ts password-recovery.spec.ts --grep 'registration: captured|registration: unsafe|password-recovery:' --project=phone-360 --project=phone-390 --project=tablet-768 --project=desktop-1280 --workers=2`
+  passed 12 browser tests. Both callback flows observed query-free GET and POST
+  URLs, no hash in request headers, and the hash in the POST body only. The
+  isolated build and 38-artifact scan passed. Disposal removed only the test
+  stack. A normal `npm run build` then restored everyday build output.
+- `vercel deploy --prod --skip-domain` uploaded the reviewed 262-file source
+  snapshot (base `994af17b525ee6b13c0b645ebc656c17769197b9`, manifest
+  SHA-256 `1210cf1f8c3c55ff97196b408c2a140bbba5f7649d0f2c32af2ad88eb05383b7`).
+  Vercel reports Ready Production `dpl_CXjz1bix7UiUxggvczQpVqU76CCr` in `fra1`.
+  Anonymous HTTPS requests to the home, administrator and both callbacks all
+  returned 302 to Vercel Authentication. The canonical alias still serves the
+  previous protected deployment. The hosted Auth templates and disabled signup
+  are unchanged. After the owner signed in privately, Chrome verified the
+  candidate administrator dashboard, with all five published groups. Two
+  synthetic links opened from a separate browser page produced four matching
+  Vercel Request Logs rows: clean initial GET 200 and same-origin POST 303 for
+  `/auth/conferma` and `/auth/recupera`. Each of the four dashboard detail panels
+  showed no Search Params and no synthetic marker. No real token or hosted email
+  was used. Keep the existing mail flow on hold until the compatible templates
+  and callback build are active together.
+- After the owner signed in to Cloudflare, added the one authorized TXT record
+  `_dmarc.auth.ruyguerra.dev` = `v=DMARC1; p=none` with Auto TTL. Cloudflare’s
+  zone view showed one exact matching record. Cloudflare and Google public DNS
+  returned the value and matched the pre-change SPF, DKIM, MX and website CNAME
+  baseline. No pre-existing DNS record was edited.
+
 ## 5.5-F — Essential release closure follow-up
 
 **Complete — essential hosted staging acceptance.** The owner manually signed

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openLearnerAuthFixture } from "../fixtures/learner-auth";
+import { observeEmailCallback, openLearnerAuthFixture } from "../fixtures/learner-auth";
 import { recoveryMail } from "../fixtures/recovery-mail";
 // Recovery links are credentials: never retain request traces containing them.
 test.use({ trace: "off" });
@@ -33,8 +33,13 @@ test("password-recovery: Italian delivery, reset, login and unchanged pending ru
   await page.route(mailbox, route => route.fulfill({ contentType: "text/html", body:
     `<html lang="it"><a href="${link.replaceAll("&", "&amp;")}">Scegli una nuova password</a></html>` }));
   await page.goto(mailbox);
+  const callbackRequests = observeEmailCallback(page, link);
   await page.getByRole("link", { name: "Scegli una nuova password" }).click();
   await expect(page).toHaveURL(/\/nuova-password$/);
+  expect(callbackRequests()).toEqual([
+    { method: "GET", cleanUrl: true, tokenInHeaders: false, tokenInBody: false },
+    { method: "POST", cleanUrl: true, tokenInHeaders: false, tokenInBody: true },
+  ]);
   await expect(page.getByLabel("Nuova password", { exact: true })).toBeVisible();
   const proof = (await page.context().cookies()).find(cookie => cookie.name === "__Host-iip-recovery");
   expect(proof?.sameSite).toBe("Lax");

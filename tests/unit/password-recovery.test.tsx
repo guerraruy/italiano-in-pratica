@@ -9,13 +9,16 @@ vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: moc
 vi.mock("@/lib/abuse/limits", () => ({ guardAbuse: mocks.guard, consumeLimit: mocks.consume }));
 import { POST as requestReset } from "@/app/api/auth/recovery/route";
 import { POST as reset } from "@/app/api/auth/password-reset/route";
-import { GET as callback } from "@/app/auth/recupera/route";
+import { GET as recoveryPage, POST as callback } from "@/app/auth/recupera/route";
 import { createRecoveryProof, readRecoveryProof, RECOVERY_COOKIE, recoveryCookieOptions, sessionId } from "@/lib/auth/recovery-proof";
 import { PasswordRecovery } from "@/components/password-recovery";
 import { recoveryIt as t } from "@/lib/strings/recovery-it";
 const sid = "11111111-1111-4111-8111-111111111111", uid = "22222222-2222-4222-8222-222222222222";
 const access = "e30." + Buffer.from(JSON.stringify({ session_id: sid })).toString("base64url") + ".test";
 const req = (body: unknown, origin = "http://localhost") => new NextRequest("http://localhost/api/auth/recovery", { method: "POST", headers: { origin, "content-type": "application/json" }, body: JSON.stringify(body) });
+const callbackPost = (origin = "http://localhost") => new NextRequest("http://localhost/auth/recupera", {
+  method: "POST", headers: { origin, "content-type": "application/x-www-form-urlencoded" }, body: `token_hash=${"a".repeat(64)}`,
+});
 const password = { password: "Nuova-password-123!", confirmation: "Nuova-password-123!" };
 beforeEach(() => { vi.stubEnv("ATTEMPT_SIGNING_SECRET", "a".repeat(64)); mocks.cookies.clear(); vi.clearAllMocks(); mocks.guard.mockResolvedValue(undefined); mocks.consume.mockResolvedValue(0); mocks.getUser.mockResolvedValue({ data: { user: { id: uid, email_confirmed_at: "verified" } }, error: null }); mocks.getSession.mockResolvedValue({ data: { session: { access_token: access } } }); mocks.updateUser.mockResolvedValue({ error: null }); mocks.signOut.mockResolvedValue({ error: null }); });
 describe("recovery proof and strict callback", () => {
@@ -34,18 +37,25 @@ describe("recovery proof and strict callback", () => {
     vi.stubEnv("ATTEMPT_SIGNING_SECRET", ""); expect(() => createRecoveryProof(uid, sid)).toThrow();
   });
   it.each(["type=email", "type=recovery&type=email", "type=recovery&next=https://evil.invalid", "type=recovery&token_hash=extra"])("refuses callback parameter manipulation: %s", async suffix => {
-    const response = await callback(new NextRequest("http://localhost/auth/recupera?token_hash=" + "a".repeat(64) + "&" + suffix));
+    const response = await recoveryPage(new NextRequest("http://localhost/auth/recupera?token_hash=" + "a".repeat(64) + "&" + suffix));
     expect(response.headers.get("location")).toBe("/password-dimenticata?esito=errore"); expect(mocks.verifyOtp).not.toHaveBeenCalled();
+  });
+  it("rejects cross-origin exchanges without disturbing an active recovery proof", async () => {
+    const proof = createRecoveryProof(uid, sid);
+    mocks.cookies.set(RECOVERY_COOKIE, proof);
+    expect((await callback(callbackPost("https://evil.invalid"))).headers.get("location")).toBe("/password-dimenticata?esito=errore");
+    expect(mocks.cookies.get(RECOVERY_COOKIE)).toBe(proof);
+    expect(mocks.verifyOtp).not.toHaveBeenCalled();
   });
   it("handles expired OTP without a session, token echo or reset proof", async () => {
     mocks.verifyOtp.mockResolvedValue({ error: { code: "otp_expired" }, data: { user: null, session: null } });
-    const response = await callback(new NextRequest("http://localhost/auth/recupera?token_hash=" + "a".repeat(64) + "&type=recovery"));
+    const response = await callback(callbackPost());
     expect(response.headers.get("location")).toBe("/password-dimenticata?esito=errore");
     expect(mocks.cookies.get(RECOVERY_COOKIE)).toBe(""); expect(await response.text()).toBe("");
   });
   it("exchanges recovery OTP, binds HttpOnly proof and redirects without the token", async () => {
     mocks.verifyOtp.mockResolvedValue({ error: null, data: { user: { id: uid, email_confirmed_at: "verified" }, session: { access_token: access } } });
-    const response = await callback(new NextRequest("http://localhost/auth/recupera?token_hash=" + "a".repeat(64) + "&type=recovery"));
+    const response = await callback(callbackPost());
     expect(response.headers.get("location")).toBe("/nuova-password"); expect(response.headers.get("referrer-policy")).toBe("no-referrer");
     expect(!!readRecoveryProof(mocks.cookies.get(RECOVERY_COOKIE))).toBe(true);
     expect(await response.text()).toBe("");

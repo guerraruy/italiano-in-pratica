@@ -197,21 +197,84 @@ the backup/erasure review, monitoring and rollback operator.
 [Supabase Auth audit logs](https://supabase.com/docs/guides/auth/audit-logs) ·
 [Vercel Terms](https://vercel.com/legal/terms)
 
-Proposed Italian provider disclosure for the release notice, to be applied
-after verifying the Production bindings and owner decisions above:
+The [Italian Production notice for owner approval](../PRIVACY_REVIEW.md#production-notice-for-owner-approval)
+covers the legal bases, providers, transfers, logs, retention and rights.
+Confirm the backup retention limits, the controller’s assessment and explicit
+approval before applying the notice to `/privacy`.
 
-> Supabase gestisce l’autenticazione e il database dei profili e dei risultati
-> salvati. Il progetto usa la regione di Francoforte. Vercel ospita l’applicazione,
-> con funzioni a Francoforte e una rete di distribuzione globale. Cloudflare
-> gestisce il DNS del dominio dell’applicazione. Resend invia i messaggi di
-> verifica, recupero e cambio dell’indirizzo email. L’invio parte dall’Irlanda.
-> Resend conserva il contenuto delle email e i relativi registri negli Stati
-> Uniti per 30 giorni e indica le clausole contrattuali standard e il quadro
-> UE-USA per la protezione dei dati tra le garanzie per i trasferimenti.
+### Backup custody verification before opening registration
 
-Add only the measured Production log and backup retention facts to this
-paragraph and the erasure section. Update the notice and acceptance record
-together once the operator and legal bases are confirmed.
+1. Use an owner-controlled encrypted drive, a private vault or another approved
+   independent location that remains available if the primary machine is lost.
+   Keep the ciphertext, `SHA256SUMS`, recipient certificate and restore notes
+   together. Keep the private recovery key in a separate secure channel that
+   the owner can reach without the primary machine, including the vault’s MFA
+   or account recovery path. Record only the custodian, storage type and check
+   results in the release log.
+2. From the independent copy, run `shasum -a 256 -c SHA256SUMS` and compare the
+   archive digest to the trusted primary digest. Retrieve the private key from
+   its separate secure channel and authenticate decryption without writing
+   plaintext. If the key is available in a protected PEM file, run this from
+   the independent archive directory with `RECOVERY_KEY_PEM` pointing to that
+   file outside the repository. Keep the key and plaintext out of shell output,
+   chat and Git.
+
+   ```sh
+   openssl cms -decrypt -inform DER \
+     -in italiano-in-pratica-production.tar.gz.cms \
+     -recip recovery-recipient.pem -inkey "$RECOVERY_KEY_PEM" -out /dev/null
+   ```
+
+3. Record the date, checksum match and successful decryption. Keep the existing
+   18-table isolated restore receipt with the archive. A managed hosted restore
+   and restored Auth login remain outside that receipt.
+
+### Public launch operation awaiting authorization
+
+The verified baseline is Production deployment `dpl_8hd7jbDR7xKTETqiLHXyHGkju92g`,
+source `994af17b525ee6b13c0b645ebc656c17769197b9`. Vercel deployments are
+immutable. The approved `/privacy` text will require a new deployment ID and
+the launch receipt must identify that actual candidate.
+
+An owner-authorized single-domain alias now routes `italiano.ruyguerra.dev` to
+the protected baseline. All Deployments and disabled signup were verified
+before and after that change. Canonical HTTPS and both callback routes work.
+The recovery callback’s synthetic query value appeared in Vercel dashboard
+request details, even though CLI exports omitted it. Hold real callback email
+verification until the token is kept out of the request URL and a canonical
+log probe passes.
+
+1. After approval of the notice and the scoped callback remediation, put the
+   approved notice in `/privacy` and include the approved callback fix. Build
+   the reviewed source under separate protected-deployment authorization with
+   `vercel deploy --prod --skip-domain --scope guerraruys-projects`. Keep Vercel
+   Authentication set to All Deployments and Supabase learner signup disabled.
+   Verify the on-site notice and the Production binding. Record the new exact
+   source and Ready deployment ID. Reuse unchanged application acceptance.
+2. With authorization for the candidate and while All Deployments protection
+   is active, assign the verified candidate to `italiano.ruyguerra.dev` with
+   `vercel promote "$FINAL_READY_DEPLOYMENT_ID" --scope guerraruys-projects`.
+   Confirm that the canonical URL resolves to that candidate over HTTPS behind
+   Vercel sign-in. Verify the canonical Auth callback and transactional mail in
+   the authorized window after the callback log check and sender DNS check pass.
+3. After separate explicit public-launch authorization, switch Vercel
+   Authentication to **Standard Protection**. Verify that a signed
+   out visitor can reach the canonical site and that generated deployment URLs
+   and Preview deployments still require Vercel Authentication.
+4. On Supabase Production `xeewzoqpwbycllxttmue`, enable new account signup in
+   Authentication settings, retaining email confirmation, disabled anonymous
+   Auth signups and manual approval. Verify the controlled learner confirmation
+   and pending state. If opening checks fail, fence signup and restore All
+   Deployments protection before any further changes.
+
+The authorized mail DNS change added a single non-enforcing TXT record at
+`_dmarc.auth.ruyguerra.dev`, value `v=DMARC1; p=none`, with Cloudflare's Auto TTL.
+Cloudflare’s zone view and two public DNS resolvers verified the new record.
+The previous SPF, DKIM, MX and website CNAME still match. Inspect SPF, DKIM and
+DMARC alignment in the controlled delivered message after the canonical mail
+cutover. [Resend DMARC guidance](https://resend.com/blog/the-new-dmarc-is-here) ·
+[Vercel promotion](https://vercel.com/docs/cli/promote) ·
+[Vercel Authentication scopes](https://vercel.com/docs/deployment-protection/methods-to-protect-deployments/vercel-authentication)
 
 ## Production decision checkpoint — 2026-11-30
 
