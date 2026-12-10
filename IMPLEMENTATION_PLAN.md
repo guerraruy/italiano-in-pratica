@@ -236,6 +236,60 @@ promotion, email-template activation and public opening remain pending.
   sections. Supabase still reports disabled signup. No Production database,
   content, domain or mail-template changes were made.
 
+**Production backup custody (5.5-G) — verified by the owner.**
+The [Google Drive runbook](docs/production-release.md#google-drive-backup-and-recovery)
+uses a dedicated Personal mode Desktop OAuth client with the Drive API enabled
+on `Italiano in Pratica Backup` (`bamboo-velocity-517321-s9`). The
+`italiano-production-drive` remote authenticated as `guerra.dev.it@gmail.com`
+after owner consent. The client JSON and offline OAuth credentials are held in
+owner-only files outside Git. The inactive LaunchAgent draft passed
+`plutil -lint`.
+
+- `scripts/backup-production.sh --upload-existing production-20261130T162206Z`
+  transferred the encrypted archive and three recovery metadata files.
+  The script verified ownership and private sharing for the Drive folder and
+  its files, and re-downloaded and compared all four files with the original.
+- A separate Drive API download verified the 8,806,992-byte archive against
+  the pinned SHA-256 `477df62f41eef0c952ca183badc82a852165f1143fd08d104dfe7a8f57c7b579`
+  without reading the original local snapshot. Production, staging and LOCAL
+  data were untouched.
+- Previous checks passed authenticated decryption and internal manifest
+  validation with the local Keychain. The existing Production restore receipt
+  and the synthetic network-disabled rehearsal each cover 18 tables. The
+  owner now authorizes an encrypted PKCS#8 copy of the same recovery key
+  alongside the archive, with its passphrase held outside Drive. The scripts
+  support hidden passphrase entry, private upload of only the encrypted key and
+  authenticated decryption of downloaded files. Focused fixture checks passed
+  for encryption and unlocking, wrong-passphrase rejection and refusing a
+  plaintext key. The owner confirmed that
+  `scripts/backup-production.sh --protect-recovery-key` uploaded the encrypted
+  key, verified the downloaded copy and authenticated decryption of the Drive
+  archive. The owner confirmed that the passphrase is recoverable independently
+  of Google Drive and the primary Mac. The fresh hosted export and a managed
+  Supabase restore have not been run with this automation.
+
+**Backup disclosure and public launch (5.5-G).** The owner approved the revised
+Italian backup paragraph now in `app/privacy/page.tsx` and the
+[privacy decision record](PRIVACY_REVIEW.md#production-notice-for-owner-approval).
+The revised approved notice body has SHA-256
+`d00906f661f3ba2de9e9e812cff225c0db4d4ce7cdc156f1cd0bc98ea191470c`.
+Backup custody and wording approval are complete. Commit and synchronize the
+release source, then verify a protected Production build that contains this
+revision. The prior candidate `dpl_4mCr8pfpvKHxkbDcuBDQ9Wsdjorb` predates the
+revised notice. A read-only release check confirmed the canonical alias still
+points to `dpl_8hd7jbDR7xKTETqiLHXyHGkju92g` with All Deployments protection.
+Production learner and anonymous Auth signup remain disabled. The hosted
+confirmation and recovery templates differ from the reviewed fragment-link
+templates. Activate those templates and verify the hosted callback while
+protected before opening signup. The private Drive key package matches the
+owner-verified local encrypted package byte-for-byte.
+
+The revised paragraph matched the approved record verbatim. The focused
+`node scripts/test-local.mjs e2e privacy.spec.ts --grep 'privacy: public notice' --project=phone-360 --project=phone-390 --project=tablet-768 --project=desktop-1280 --workers=2`
+check passed all four cases against a disposable environment. The initial
+sandboxed attempt stopped during isolated stack startup and ran no browser
+checks. The build and its bundled 38-artifact check passed.
+
 ## 5.5-F — Essential release closure follow-up
 
 **Complete — essential hosted staging acceptance.** The owner manually signed

@@ -29,7 +29,7 @@ export default function PrivacyPage() {
       </section>
       <section className="space-y-3" aria-labelledby="backup">
         <h2 id="backup" className="text-xl font-bold">Copie di sicurezza.</h2>
-        <p>Il titolare crea e verifica manualmente copie cifrate per ripristinare il servizio. Per la produzione la politica proposta prevede fino a sette giorni per le copie ordinarie e fino a 30 giorni dall’apertura al pubblico per la copia precedente al lancio. La stessa scadenza vale per le copie indipendenti. La rimozione delle copie scadute è manuale. Le chiavi sono custodite separatamente. Prima di riaprire un ambiente ripristinato, il titolare verifica le richieste di cancellazione aperte e riapplica le cancellazioni già effettuate.</p>
+        <p>Il titolare crea e verifica manualmente copie cifrate per ripristinare il servizio. Per la produzione la politica proposta prevede fino a sette giorni per le copie ordinarie e fino a 30 giorni dall’apertura al pubblico per la copia precedente al lancio. La stessa scadenza vale per le copie indipendenti. La rimozione delle copie scadute è manuale. Le copie di sicurezza sono conservate in uno spazio privato su Google Drive insieme a una copia cifrata della chiave di ripristino. La passphrase che protegge la chiave è custodita al di fuori di Google Drive. Prima di riaprire un ambiente ripristinato, il titolare verifica le richieste di cancellazione aperte e riapplica le cancellazioni già effettuate.</p>
       </section>
       <section className="space-y-3" aria-labelledby="diritti">
         <h2 id="diritti" className="text-xl font-bold">Cancellazione e diritti.</h2>

@@ -94,8 +94,9 @@ independent encrypted destination and confirm access to the decryption key.
 4. Encrypt the package under a custody-controlled key and verify it from an
    independent copy. Use an encrypted owner-controlled volume or an authenticated
    encrypted archive such as OpenSSL CMS AES-256-GCM with the custodian certificate.
-   Keep recovery keys separate. Avoid persistent plaintext export files outside
-   the protected work area. Record backup date, scope, ciphertext hash and
+   Protect the recovery key with a separately held passphrase when its
+   encrypted copy is stored with the archive. Keep plaintext out of persistent
+   storage. Record backup date, scope, ciphertext hash and
    result in the operator log.
 5. Restore to a new isolated environment with writers and outbound mail fenced.
    Check content counts and digests, Auth-to-profile references, saved revision
@@ -199,76 +200,235 @@ the backup/erasure review, monitoring and rollback operator.
 
 The [owner-approved Italian Production notice and assessment](../PRIVACY_REVIEW.md#production-notice-for-owner-approval)
 cover the legal bases, providers, transfers, logs, retention and rights.
-The controller accepted the backup retention limits and authorized the
-protected `/privacy` build. Independent backup verification remains a separate
-requirement for public launch.
+The controller accepted the backup retention limits, approved the revised
+notice for the encrypted key stored alongside the backup, and confirmed the
+separately accessible passphrase. The previous protected build predates this
+notice revision. Public launch remains a separate authorization.
 
 ### Backup custody verification before opening registration
 
-1. Use an owner-controlled encrypted drive, a private vault or another approved
-   independent location that remains available if the primary machine is lost.
+1. Verify the owner-controlled Drive account and its private snapshot folder.
    Keep the ciphertext, `SHA256SUMS`, recipient certificate and restore notes
-   together. Keep the private recovery key in a separate secure channel that
-   the owner can reach without the primary machine, including the vault’s MFA
-   or account recovery path. Record only the custodian, storage type and check
-   results in the release log.
-2. From the independent copy, run `shasum -a 256 -c SHA256SUMS` and compare the
-   archive digest to the trusted primary digest. Retrieve the private key from
-   its separate secure channel and authenticate decryption without writing
-   plaintext. If the key is available in a protected PEM file, run this from
-   the independent archive directory with `RECOVERY_KEY_PEM` pointing to that
-   file outside the repository. Keep the key and plaintext out of shell output,
-   chat and Git.
-
-   ```sh
-   openssl cms -decrypt -inform DER \
-     -in italiano-in-pratica-production.tar.gz.cms \
-     -recip recovery-recipient.pem -inkey "$RECOVERY_KEY_PEM" -out /dev/null
-   ```
-
+   together. An encrypted copy of the recovery key may be stored alongside
+   them. Keep its passphrase in a separate vault or recovery medium that can be
+   unlocked without Drive or the primary Mac. Record the custodian, storage
+   type and check results without secrets.
+2. Retrieve the archive and encrypted key using a fresh Drive download. Verify
+   the archive against the trusted ciphertext SHA-256, then unlock the
+   encrypted key with the independently held passphrase and authenticate
+   decryption to `/dev/null`. Use the commands below. The verifier passes the
+   key and passphrase through process memory and pipes.
 3. Record the date, checksum match and successful decryption. Keep the existing
    18-table isolated restore receipt with the archive. A managed hosted restore
    and restored Auth login remain outside that receipt.
 
+### Google Drive backup and recovery
+
+The owner operates this workflow manually. Use only `guerra.dev.it@gmail.com`
+and its personal My Drive folder `Italiano-in-Pratica/Production-Backups/` with
+sharing set to **Restricted**. The scripts use the dedicated
+`italiano-production-drive` remote and verify the authenticated email through
+the Google Drive API before transferring files. They require the destination
+folders to be private and owned by the authenticated account.
+Google Drive receives AES-256-GCM CMS ciphertext, its SHA-256, the public
+recipient certificate, operational metadata and the encrypted PKCS#8 recovery
+key package. The same account can expose both encrypted files during a
+compromise. The owner accepted this arrangement and keeps the strong
+passphrase in a separate secure store. The trusted digest record also has
+separate custody. File names and operational metadata are visible to the
+storage provider. Review the proposed public disclosure before launch.
+
+#### Connect Drive once
+
+On the Mac, use Python 3.11 or later, OpenSSL with CMS AES-GCM support, and
+`rclone`. Use a dedicated Google **Desktop app** OAuth client and enable only
+the Drive API. Prefer Google Auth Platform **Personal mode** for this one-user
+workflow. Personal mode restricts consent to the creator and avoids the
+seven-day Testing refresh-token limit. If Personal mode is unavailable, choose
+External only for this account and use a durable publishing state permitted by
+Google before enabling unattended runs. An External app in Testing with the
+Drive scope requires reauthorization when its refresh token expires.
+
+Configure `italiano-production-drive` in
+`$HOME/.config/rclone/italiano-in-pratica.conf` with the dedicated client ID and
+secret and the `drive.file` scope. In the browser choose
+`guerra.dev.it@gmail.com` and grant offline access. Keep the configuration and
+credential JSON owner-only, outside Git, and out of shared logs. Use the same
+OAuth client on a replacement computer to retrieve files created through that
+client. The owner can also download the encrypted snapshot directly from Drive
+in a browser on a replacement computer.
+[Google Personal mode](https://support.google.com/cloud/answer/15544987?hl=en)
+· [rclone Google Drive setup](https://rclone.org/drive/)
+
+#### Protect the existing key and verify the pre-launch snapshot
+
+From the repository root in an interactive Terminal:
+
+```sh
+scripts/backup-production.sh --protect-recovery-key
+scripts/verify-backup.sh production-20261130T162206Z --protected-key
+scripts/restore-production.sh production-20261130T162206Z --protected-key
+```
+
+Run the first command once to protect the existing key from macOS Keychain.
+At the hidden prompts use a strong randomly generated passphrase or a sequence
+of random words. The script requires at least 20 characters. Store the
+passphrase in a vault recoverable without the Drive account or this Mac. The
+script uses OpenSSL's encrypted PKCS#8 PEM format with PBKDF2-HMAC-SHA256 at
+1,000,000 iterations and AES-256-CBC. It verifies the pinned archive before
+attaching the key, uploads only `production-recovery-key.pkcs8.pem` to the
+existing pre-launch snapshot, then downloads and checks the protected materials.
+The original archive remains intact. Keep the owner-only encrypted package
+in `~/Backups/Italiano-in-Pratica/` for future snapshots. The command can verify
+an existing package without replacing it. On a replacement Mac, verify the
+package from any retained snapshot before saving the encrypted file in that
+location with mode 0600.
+
+The owner confirmed that the pre-launch key package was uploaded, downloaded
+and verified, and that authenticated decryption of the Drive archive passed.
+The passphrase is recoverable without the primary Mac or Google Drive.
+
+The other commands make a fresh Drive download and ask for the passphrase at
+a hidden prompt. Verification authenticates decryption to `/dev/null`. The
+restore dry run checks the internal manifest and project reference. Neither
+writes a plaintext key or database dump. Run a verification using a
+passphrase retrieved from its separate store to confirm recoverability.
+`--keychain` remains available for local troubleshooting and `--key` accepts
+an owner-only plaintext PEM from an older custody arrangement.
+[OpenSSL PKCS#8 encryption](https://docs.openssl.org/master/man1/openssl-pkcs8/)
+
+#### Take or retry a routine backup
+
+Run on the owner's Mac with FileVault enabled and Docker Desktop running.
+Use the reviewed checkout with its locked Supabase CLI installed
+(`npm ci --ignore-scripts` if missing), the existing PostgreSQL 17 image
+`public.ecr.aws/supabase/postgres:17.12.0.002`, the original public recipient
+certificate and the Production database password in the owner’s macOS Keychain
+(service `db.xeewzoqpwbycllxttmue.supabase.co`, account `postgres`).
+Keep database schema changes fenced from start to finish.
+
+```sh
+scripts/backup-production.sh --target xeewzoqpwbycllxttmue --schema-fenced
+scripts/verify-backup.sh "$SNAPSHOT" --sha256 "$TRUSTED_SHA256" --protected-key
+```
+
+The first command prints the snapshot name and trusted ciphertext SHA-256.
+Record the digest independently of the Drive folder. Set `SNAPSHOT` and
+`TRUSTED_SHA256` from that record. For the existing pre-launch snapshot, the
+script already pins the verified checksum. The export executes the reviewed
+Supabase CLI recipes with a placeholder in the recipe and a private libpq
+password file for the real connection. The Production session is pinned to
+the Frankfurt pooler with TLS verification and read-only defaults. One
+comprehensive COPY dump preserves Auth, application and learner-history
+consistency. The migration ledger is checked separately. Local plaintext is
+temporary and owner-only on the encrypted volume. The backup verifies the
+Drive upload by reading the four archive files and the encrypted key package
+back through the API. New routine snapshots require the verified encrypted
+key package in the owner's local backup directory. Run the passphrase check
+promptly to prove the new backup decrypts.
+
+If export or upload fails, no existing verified snapshot is overwritten.
+Keep the local ciphertext. If the remote snapshot is absent, repeat
+`scripts/backup-production.sh --upload-existing "$SNAPSHOT" --sha256 "$TRUSTED_SHA256"`.
+If the remote snapshot is partial, review the exact folder in Drive and rename
+it out of the selected snapshot path before retrying. Record the failure and
+apply the same expiration to the partial copy. Check quota and private sharing
+without changing sharing permissions on unrelated folders.
+
+#### Schedule draft
+
+`docs/runbooks/italiano-production-backup.plist` is an inactive macOS LaunchAgent
+template for a daily 03:15 local run. Fill in the absolute checkout and private
+log paths before any owner-authorized installation. Before enabling it, verify a
+routine backup with the dedicated client's offline refresh token. Confirm that
+Docker and the Production database Keychain entry are accessible without a
+prompt in the owner’s session. Keep schema changes fenced whenever the job may
+run, including after wake. Pause the job before planned schema work and confirm an
+active backup has finished. The job reports status and the trusted digest in its
+private log. Recovery key access, backup verification and manual expiration are
+separate owner checks. Keep the template out of LaunchAgents until the owner
+approves scheduling.
+
+#### Rehearse or recover
+
+For a browser download on a replacement Mac, save the encrypted key package
+with the four archive files in a directory named exactly after the snapshot.
+Pass `--local /private/path/to/snapshot --protected-key` to
+`restore-production.sh`. Retrieve the passphrase through its separate store. For an explicitly authorized rehearsal, keep
+Docker local and add `--isolated --target isolated-docker`. Use FileVault and
+the reviewed PostgreSQL image. The script rechecks the digest and project, loads
+the verified exports into a disposable PostgreSQL container with no network
+or published ports, compares 18 table fingerprints and checks the Auth profile
+trigger, administrator, content and native history constraints, plus answer-key
+permissions. The disposable container is removed at the end. Hosted recovery
+uses the provider's [managed recovery procedure](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore)
+and a separate operator approval after identifying the exact replacement target,
+recovery point, lost writes and impact. This script accepts only the local
+disposable target.
+
+The database archive includes supported Auth users and identities, including
+password hashes. Managed schema versions, privileged Auth tables or fields and
+operator permissions can differ on a hosted replacement. The clone has no Auth
+service and cannot establish hosted login or session continuity. Provider-managed
+storage object bytes, Auth secrets, SMTP credentials and templates, Auth settings,
+Vercel credentials and DNS settings must be recovered separately as applicable.
+Validate login, verification/recovery mail, Auth restrictions and administrator
+access on the fenced replacement. Reconcile pending and completed erasures from
+the separate protected operator record before any writers or public access resume.
+
+#### Expire snapshots manually
+
+Keep routine encrypted snapshots for up to **7 days** from creation. Keep the
+pre-launch snapshot for up to **30 days after opening to the public**. Apply
+both limits to local copies, Drive copies and any failed partial copies. Review
+expiry daily and delete only the identified expired snapshots after an owner
+check. In Drive, permanently delete only the selected expired entries from
+Trash. Do not empty unrelated Trash. Remove the corresponding local snapshots
+and any other owner-controlled copies. Record the snapshot and expiry date
+without personal data. Delete a snapshot's encrypted key file with the
+snapshot. Keep the owner-only encrypted package and its separately held
+passphrase while they protect retained archives. Scheduling and automatic deletion are disabled.
+[Google Drive deletion and Trash](https://support.google.com/drive/answer/2375102)
+
 ### Public launch operation awaiting authorization
 
-The verified baseline is Production deployment `dpl_8hd7jbDR7xKTETqiLHXyHGkju92g`,
-source `994af17b525ee6b13c0b645ebc656c17769197b9`. The Ready protected candidate
-with the approved notice and callback fix is `dpl_4mCr8pfpvKHxkbDcuBDQ9Wsdjorb`.
-Its Git base and exact upload fingerprint are recorded in the
-[implementation plan](../IMPLEMENTATION_PLAN.md#55-g--protected-production-verification-2026-12-10).
-The launch authorization must identify the verified candidate to promote.
+The documented canonical baseline is protected Production deployment
+`dpl_8hd7jbDR7xKTETqiLHXyHGkju92g` from
+`994af17b525ee6b13c0b645ebc656c17769197b9`. The previous protected privacy
+candidate `dpl_4mCr8pfpvKHxkbDcuBDQ9Wsdjorb` predates the latest owner-approved
+backup disclosure. The user verified the encrypted archive, its protected key
+and the separately accessible passphrase.
 
-An owner-authorized single-domain alias now routes `italiano.ruyguerra.dev` to
-the protected baseline. All Deployments and disabled signup were verified
-before and after that change. Canonical HTTPS and both callback routes work.
-The recovery callback’s synthetic query value appeared in Vercel dashboard
-request details, even though CLI exports omitted it. Hold real callback email
-verification until the token is kept out of the request URL and a canonical
-log probe passes.
+1. Commit and synchronize the approved source. With separate authorization for
+   the protected update, run
+   `vercel deploy --prod --skip-domain --scope guerraruys-projects` using the
+   reviewed Production checkout. Keep Vercel Authentication set to All
+   Deployments and Supabase learner signup disabled. Verify the approved notice
+   and Production binding, then record the exact Git revision and the Ready
+   deployment ID.
+2. After public-launch authorization names that verified deployment, assign
+   only `italiano.ruyguerra.dev` while All Deployments protection is active.
+   Run
+   `vercel alias set "$FINAL_READY_DEPLOYMENT_URL" italiano.ruyguerra.dev --scope guerraruys-projects`.
+   Confirm the protected canonical HTTPS deployment. Activate the reviewed
+   fragment-based Production confirmation and recovery mail templates on
+   Supabase `xeewzoqpwbycllxttmue`. Verify a synthetic clean request URL in
+   Vercel logs before sending a controlled recovery message. Check the delivered
+   mail domain alignment and compatible callback before public opening.
+3. Switch Vercel Authentication to **Standard Protection** and verify that
+   the canonical site is publicly reachable and Preview deployments still
+   require authentication. Enable new learner signup on Supabase Production
+   with email confirmation and manual approval, keeping anonymous Auth signup
+   disabled.
+4. Verify public HTTPS, the approved privacy notice, catalog, a guest exercise,
+   signed-out administrator protection and a controlled learner email
+   confirmation into pending status. If the opening checks fail, disable
+   signup and restore All Deployments protection.
 
-1. After approval of the notice and the scoped callback remediation, put the
-   approved notice in `/privacy` and include the approved callback fix. Build
-   the reviewed source under separate protected-deployment authorization with
-   `vercel deploy --prod --skip-domain --scope guerraruys-projects`. Keep Vercel
-   Authentication set to All Deployments and Supabase learner signup disabled.
-   Verify the on-site notice and the Production binding. Record the new exact
-   source and Ready deployment ID. Reuse unchanged application acceptance.
-2. With authorization for the candidate and while All Deployments protection
-   is active, assign the verified candidate to `italiano.ruyguerra.dev` with
-   `vercel promote "$FINAL_READY_DEPLOYMENT_ID" --scope guerraruys-projects`.
-   Confirm that the canonical URL resolves to that candidate over HTTPS behind
-   Vercel sign-in. Verify the canonical Auth callback and transactional mail in
-   the authorized window after the callback log check and sender DNS check pass.
-3. After separate explicit public-launch authorization, switch Vercel
-   Authentication to **Standard Protection**. Verify that a signed
-   out visitor can reach the canonical site and that generated deployment URLs
-   and Preview deployments still require Vercel Authentication.
-4. On Supabase Production `xeewzoqpwbycllxttmue`, enable new account signup in
-   Authentication settings, retaining email confirmation, disabled anonymous
-   Auth signups and manual approval. Verify the controlled learner confirmation
-   and pending state. If opening checks fail, fence signup and restore All
-   Deployments protection before any further changes.
+The final authorization request should name the verified deployment ID and
+Git revision and explicitly cover canonical assignment, the compatible
+Production mail-template activation, Standard Protection, learner signup and
+the focused checks above.
 
 The authorized mail DNS change added a single non-enforcing TXT record at
 `_dmarc.auth.ruyguerra.dev`, value `v=DMARC1; p=none`, with Cloudflare's Auto TTL.
