@@ -1,5 +1,18 @@
 # Hosting environment execution record — 5.5-D–F
 
+## Ongoing environment policy
+
+LOCAL uses the repository migration baseline and can keep a smaller educational
+dataset and synthetic users. Use a disposable loopback database for mutation
+tests. STAGING `yphlaxjfmxznplaagmxf` is the isolated, protected hosted target
+for higher-risk rehearsals with synthetic or explicitly approved data.
+PRODUCTION `xeewzoqpwbycllxttmue` is authoritative for published revisions,
+accounts and learner history. Keep credentials and data isolated. Educational
+content and publication counts may diverge as the owner publishes in Production.
+Use the [ongoing release runbook](production-release.md#ongoing-schema-migrations-and-releases)
+for schema alignment, target verification, owner authorization and deployment.
+The dated inventories below are execution evidence from their respective sessions.
+
 ## Complete: essential hosted staging acceptance
 
 Staging remains protected at [staging.ruyguerra.dev](https://staging.ruyguerra.dev)

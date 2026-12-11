@@ -2,13 +2,12 @@
 
 ## Production release
 
-Use [the current release runbook](docs/production-release.md) for 5.4-B/5.5-A–D,
-content approval, environment scopes, protected preview and migration/recovery gates.
-LOCAL activation is complete; older dormant/NO-GO headings below and in the 09
-documents record their original scope. They are not hosted execution instructions.
-Never use old reset/seed or LOCAL-only package commands against hosted targets.
-The manual-only [release workflow](.github/workflows/release-checks.yml) is prepared
-for owner review; no remote CI enablement, push or deployment has been performed.
+Use the [Production release runbook](docs/production-release.md#ongoing-schema-migrations-and-releases)
+for future schema changes, backups and manual Vercel releases. The older LOCAL
+activation records and reset or seed commands apply only to their documented
+LOCAL scope. The manual [release checks](.github/workflows/release-checks.yml)
+validate source and disposable fixtures. Hosted migrations and deployments
+require explicit owner authorization.
 
 ## Teoria — lezioni Markdown nel repository
 

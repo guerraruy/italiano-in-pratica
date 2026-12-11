@@ -1,6 +1,199 @@
 # Production release packet — 5.4-B / 5.5-A–D
 
+## Ongoing schema migrations and releases
+
+Use this procedure for the running service. The setup, content transfer and
+launch records below describe initial provisioning. They retain the evidence
+and recovery details for that release. The phased 28→32→40 bootstrap and the
+pinned staging executor apply only to that reviewed setup.
+
+### Schema and data across environments
+
+The ordered SQL files in `supabase/migrations/` define the application's
+expected schema: tables and columns, constraints and foreign keys, indexes,
+functions and triggers, RLS policies and permissions. Questions, answers,
+groups, revisions, accounts, approvals, learner attempts and audit records are
+application data. The owner continues to publish educational content through
+Production administration independently of schema and code releases.
+
+| Environment | Recorded identity | Data and use |
+|---|---|---|
+| LOCAL | `italiano-in-pratica`, PostgreSQL `127.0.0.1:55322`, API `127.0.0.1:55321` | Keep the schema compatible with the migration baseline. Smaller or older educational content and synthetic accounts are expected. Guarded reset is reserved for explicitly disposable LOCAL data under the [LOCAL procedure](../README.md#disposable-local-supabase-task-14). Preserve everyday LOCAL and use a separate database for mutation tests. |
+| STAGING | Supabase `yphlaxjfmxznplaagmxf` (`eu-west-1`), `italiano-in-pratica-preview`, `staging.ruyguerra.dev` | Isolated hosted rehearsal with synthetic or explicitly approved content, distinct credentials and protected access. Use it when locks, data transformations, Auth/RLS, PostgREST or publication behavior need hosted evidence. |
+| PRODUCTION | Supabase `xeewzoqpwbycllxttmue` (`eu-central-1`), Vercel `guerraruys-projects/italiano-in-pratica-production`, `italiano.ruyguerra.dev` | Authoritative real data. Preserve published and historical revisions, protected keys, approvals, completed attempts and audit references. Change the schema by reviewed migration and manage educational data through administration. |
+
+Never synchronize Production data into LOCAL or use real learner accounts or
+history as test fixtures. Compare schemas across environments and compare data
+preservation within each target against its own pre-change state. The original
+release counts are historical evidence. Capture the current baseline before
+each release.
+
+### Inspect the baseline and prepare the change
+
+1. Inspect the affected SQL, application callers and data dependencies. In the
+   running LOCAL checkout, verify the expected loopback project and inspect its
+   ledger with the pinned CLI.
+
+   ```sh
+   npm run db:check
+   npx --no-install supabase migration list --local
+   ```
+
+2. Verify each intended hosted target against the owner-approved project ref,
+   dashboard, API origin, and direct or session pooler endpoint. The Production
+   backup uses the Frankfurt session pooler and `postgres.<project-ref>` with
+   TLS peer verification. Use an existing verified operator connection and keep
+   credentials out of commands, logs and Git. In an explicit read-only SQL
+   transaction, inspect the actual ledger versions and names, and review stored
+   `statements` wherever a history discrepancy is suspected.
+
+   ```sql
+   BEGIN READ ONLY;
+   SELECT version, name FROM supabase_migrations.schema_migrations ORDER BY version;
+   COMMIT;
+   ```
+
+   Match the ledger to the Git revision for the installed baseline. Versions
+   in the candidate checkout only are pending if they form the complete reviewed
+   suffix. A hosted-only version, a gap, or mismatched historical SQL requires
+   reconciliation. On LOCAL and each hosted target, inspect the catalog definitions,
+   validated constraints, grants and effective RLS for affected objects. For a
+   broader schema comparison, use
+   `npx --no-install supabase db diff --linked --schema public,private --workdir "$BASELINE_DB_WORKDIR"`
+   from the pinned CLI checkout. Here `BASELINE_DB_WORKDIR` is the private,
+   seed-disabled workdir for the verified target with only the installed baseline
+   migrations. The CLI uses a local Docker shadow database. Review its output and
+   check grants, policies and any app-owned objects in managed schemas directly.
+   Include documented setup such as the validated native history FK and the Auth
+   profile trigger in the expected catalog. Recheck the [recorded LOCAL ledger
+   differences](question-storage-local-history-discrepancies.md) if they affect the
+   change. Resolve unexpected drift through a separately reviewed reconciliation
+   before proceeding. Preserve the original ledger and avoid routine `migration repair`.
+   [Supabase schema diff reference](https://supabase.com/docs/reference/cli/supabase-db-diff)
+
+3. Use `npx --no-install supabase migration new descriptive_name` to create the
+   next versioned SQL file. Keep applied migrations intact. Classify the change
+   as additive, data-transforming or destructive, and review locks, constraints,
+   row volume, backfill requirements, authorization and current/next app behavior.
+   Pair the migration with compatible application code. For expand-and-contract,
+   add a nullable column or new table, release code that handles both shapes,
+   backfill if needed, and remove old structures in a later approved release
+   after callers and rollback candidates are ready.
+
+4. Apply and test on a guarded disposable LOCAL database using small synthetic
+   fixtures. The existing runner replays tracked migrations in a separate
+   loopback stack. For example, use the following selector when history is affected.
+
+   ```sh
+   node scripts/test-local.mjs integration tests/integration/history.test.ts
+   ```
+
+   For a migration that depends on existing rows, also start a disposable target
+   at the previous schema, create representative rows, apply the candidate with
+   `npx --no-install supabase migration up --local` from that verified disposable
+   workdir and check before/after invariants. A fresh replay alone cannot prove
+   an upgrade preserves existing rows. Installing into everyday LOCAL requires
+   separate explicit authorization and its binding checks. Rehearse on STAGING
+   when hosted differences materially affect the result, with separate owner
+   authorization for its writes. Run only the checks relevant to the change.
+
+### Approve, back up and apply
+
+1. Record the target, reviewed Git SHA and ordered pending files, data and lock
+   impact, focused checks, operator and window, release order, write fencing if
+   needed, and compatible rollback and recovery options. Use separate private
+   workdirs for database operations and the Vercel upload. Confirm the migration
+   files match the reviewed Git revision byte for byte, with no extra SQL files.
+   Keep the hosted database workdir seed-disabled and verify its link and route
+   before every hosted command. Obtain explicit owner authorization for the named
+   migration and deployment operations. CI and Vercel builds never migrate or seed.
+
+2. Before a Production migration, verify a recent encrypted backup, its trusted digest, Drive copy,
+   separate key access and recovery plan. High-risk or destructive changes require
+   a fresh [Google Drive backup](#take-or-retry-a-routine-backup) before the write and
+   a verified [isolated restore and recovery plan](#rehearse-or-recover) for the
+   required data and recovery path. Record which writes could be lost in recovery.
+   A successful weekly job alone is insufficient for those changes. Finish any
+   running backup and pause the weekly job during schema work. For a fresh backup,
+   run `scripts/backup-production.sh --target xeewzoqpwbycllxttmue --schema-fenced`
+   from the checkout whose **committed migrations exactly match the live ledger**.
+   Use `scripts/verify-backup.sh "$SNAPSHOT" --sha256 "$TRUSTED_SHA256" --protected-key`
+   with the new snapshot and independently recorded digest. Use the reviewed
+   candidate checkout for the migration itself. Fence other schema changes from
+   backup through cutover. `--schema-fenced` confirms the fence is in place.
+   If recovery requires a fixed data cut, fence writers and drain in-flight work
+   before taking that backup.
+
+3. If both app versions can safely serve during the change, install the migration
+   before serving the new code. For an incompatible transition, use an approved
+   maintenance window. Use Vercel All Deployments protection when the whole site
+   must be restricted, or an approved write fence scoped to the affected paths.
+   Check public, admin and alternate app URLs, pause affected Auth, direct API and
+   background writers, and verify in-flight requests have drained. A Vercel
+   traffic restriction alone leaves direct Supabase access possible. Proceed only
+   once the fence is proven. [Vercel protection scopes](https://vercel.com/docs/deployment-protection#choose-which-urls-to-protect)
+
+4. From the approved checkout with its locked CLI, set `RELEASE_DB_WORKDIR` to
+   the verified seed-disabled database workdir linked only to the approved target.
+   For a new workdir, use `npx --no-install supabase link --project-ref "$TARGET_REF" --workdir "$RELEASE_DB_WORKDIR"`
+   with the approved ref. Verify the saved link and database route against the
+   dashboard. Supply the existing database credential through the approved private
+   prompt or environment. Recheck target identity, ledger and schema immediately
+   before applying. Review the listing and dry run before issuing the final
+   command. `--skip-vault` keeps Vault out of the push.
+
+   ```sh
+   npx --no-install supabase migration list --linked --workdir "$RELEASE_DB_WORKDIR"
+   npx --no-install supabase db push --linked --skip-vault --dry-run --workdir "$RELEASE_DB_WORKDIR"
+   ```
+
+   Apply only if the dry run lists exactly the approved pending versions.
+
+   ```sh
+   npx --no-install supabase db push --linked --skip-vault --workdir "$RELEASE_DB_WORKDIR"
+   ```
+
+   Use no seed, role or include-all options. Never run `supabase db reset` against
+   Production, apply LOCAL dumps, reseed hosted data, or recreate published
+   revisions. Stop on identity mismatch, unexpected pending versions, drift,
+   incompatible state or an uncertain result.
+   [Supabase migration deployment](https://supabase.com/docs/guides/deployment/database-migrations)
+
+### Deploy, verify and recover
+
+1. Recheck the hosted ledger and affected schema immediately after the push.
+   Verify expected versions and invariants before promoting code. In the separately
+   linked Vercel checkout, verify the Production project, settings and reviewed Git
+   SHA. Upload with `vercel deploy --prod --skip-domain`. Check the Ready candidate
+   at its protected URL against Production. Then run `vercel promote "$DEPLOYMENT_ID"`
+   using the approved candidate ID and confirm the canonical alias. Build for the
+   intended backend with its scoped variables. Keep automatic Git deployments off.
+   [Vercel staged deployments](https://vercel.com/docs/cli/deploy#skip-domain)
+
+2. Use focused read-only SQL and application checks against the pre-change baseline.
+   Verify the affected public catalog and publication pointers, preserved revision
+   IDs and protected keys, and valid attempt/answer, profile/approval and audit
+   references. Check affected grants, RLS and authorization denials. Verify the
+   deployed routes/RPCs against the installed schema and check logs during the
+   agreed observation window. Use isolated synthetic accounts for write tests.
+   Any Production smoke that writes needs explicit scope. Record the results,
+   lift any fence after acceptance, and resume the weekly backup when its checkout
+   matches the installed ledger again.
+
+3. If a command fails or times out, stop promotion and keep any fence in place.
+   Re-read the ledger, catalog and affected rows to see what committed before
+   retrying or choosing a recovery. A Vercel rollback changes the app deployment
+   only. PostgreSQL schema and data stay at their current state. Restore traffic
+   to an earlier app only if it can safely read and write that state. Otherwise
+   keep affected traffic fenced and use a reviewed forward fix. Database restore
+   is a separately approved last resort using the existing encrypted Drive
+   workflow. Verify the recovery target and reconcile post-snapshot writes and
+   erasures before reopening service. [Vercel rollback](https://vercel.com/docs/instant-rollback)
+
 ## Free-tier production setup — 2026-11-30
+
+Historical setup record. For routine releases of the live service, use
+[Ongoing schema migrations and releases](#ongoing-schema-migrations-and-releases).
 
 The owner selected Supabase Free, Vercel Hobby and the existing Resend Free
 account with a $0 cost ceiling. This supersedes the earlier Pro/managed-backup
@@ -311,6 +504,10 @@ with mode 0600. The export uses it for `sslmode=verify-full` against the
 Production pooler. Refresh the local CA from Supabase if the provider rotates
 its trust chain. [Supabase SSL configuration](https://supabase.com/docs/guides/platform/ssl-enforcement)
 Keep database schema changes fenced from start to finish.
+Use the reviewed checkout at the currently installed migration baseline. A
+candidate checkout with pending files fails the backup script's exact ledger
+check. See the [release sequence](#approve-back-up-and-apply) for when to switch
+checkouts and resume scheduled backups.
 
 ```sh
 scripts/backup-production.sh --target xeewzoqpwbycllxttmue --schema-fenced
@@ -819,6 +1016,10 @@ boundary plus the reviewed 40th migration, as part of 5.5-D; do not bypass its g
 
 ## 5. Migration/data/recovery worksheet — bind before execution
 
+This worksheet records the original setup and exact-ID transfer route. Use
+[the ongoing procedure](#ongoing-schema-migrations-and-releases) for forward
+migrations on the running service.
+
 Staging already completed the reviewed 28→32→40 content-preserving setup on
 `yphlaxjfmxznplaagmxf` in Ireland. The exact transfer, repeat, recovery evidence
 and source package are recorded in [staging-connection.md](staging-connection.md).
@@ -895,8 +1096,9 @@ fabricate mirrors or delete history to obtain a green result.
 
 ## 6. Protected preview, promotion and rollback
 
-The current scope covers protected staging acceptance and production planning.
-Provisioning and production writes or deployment require separate approval.
+This section records the protected staging and first Production release gates.
+Use [the ongoing procedure](#deploy-verify-and-recover) for subsequent cutovers.
+Provisioning and Production writes or deployment require separate approval.
 Use Vercel Authentication **All Deployments** on staging, with no protection
 exceptions or public bypass links. Protect **all preview/alternate URLs**;
 give named reviewers access and verify callback behavior. No public bypass token or

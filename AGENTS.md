@@ -37,6 +37,13 @@
 - Prefer readable, maintainable code, focused components/functions, and local React state/hooks. Avoid clever abstractions, premature optimization, unnecessary dependencies, and state-management libraries without a concrete need.
 - Choose stable supported dependency versions at implementation time. Keep SQL migrations in the repository when database work is authorized; prefer the specification's minimal data model over a general-purpose CMS.
 
+## Database migrations and releases
+
+- Version tables, columns, constraints, indexes, functions, triggers, RLS and grants in `supabase/migrations/`. Add forward migrations and prefer additive changes. Preserve previously applied files and ledger entries.
+- Production is authoritative for published content, answer keys, revision history, accounts, approvals, learner results and audit records. Preserve those records and their references. Keep LOCAL, STAGING and PRODUCTION isolated. Use small synthetic fixtures on disposable databases and approved data on STAGING. Never sync Production data to LOCAL or seed, reset or overwrite a hosted database from development.
+- Before any hosted migration, verify the project and connection, compare the live ledger and schema to the reviewed Git baseline, resolve unexpected drift, and obtain explicit owner authorization. For Production, require a recent verified encrypted backup and a recovery plan, with a fresh backup and verified recovery preparation for high-risk or destructive changes.
+- Coordinate schema and Vercel changes in one manual release. Keep the serving application and the rollback candidate compatible with the installed schema, and fence writers when the change requires it. Use focused isolated tests, STAGING when hosted behavior adds confidence, and targeted post-release checks for data preservation, authorization and application compatibility. Follow the [Production migration runbook](docs/production-release.md#ongoing-schema-migrations-and-releases).
+
 ## Quiz engine and content lifecycle
 
 - Implement only single-answer `multiple-choice` and `text-input` formats initially, using stable question/option IDs and the version 1 JSON contract in specification Section 6.
