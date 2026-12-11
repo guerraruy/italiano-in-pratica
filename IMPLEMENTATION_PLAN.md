@@ -290,6 +290,90 @@ check passed all four cases against a disposable environment. The initial
 sandboxed attempt stopped during isolated stack startup and ran no browser
 checks. The build and its bundled 38-artifact check passed.
 
+**Final protected Production acceptance (5.5-G) — complete.** Owner-authorized
+`vercel deploy --prod --skip-domain --scope guerraruys-projects` built Git
+`521d2d8282af381cc6748efc19a4a47cfa5a8db9`, which matched GitHub
+`origin/main` before deployment. Vercel reports Ready Production deployment
+`dpl_2wXuFAhqfd9nsQkzXGdmxdjtDKUQ`. All 619 uploaded source files match
+the corresponding committed contents by Vercel content hash, including the
+approved notice, callback routes, both mail templates and 30 theory assets.
+The full 621-file Git export manifest has SHA-256
+`d301b811b32ff7f6cfe82c205009bf66727810136025903bfa7b54a4798db0be`.
+Vercel Authentication remains All Deployments with no bypass. The canonical
+alias still points to `dpl_8hd7jbDR7xKTETqiLHXyHGkju92g`. Production
+`xeewzoqpwbycllxttmue` remains healthy with learner and anonymous signup disabled.
+
+- The protected homepage, catalog and theory index and lesson loaded. The
+  Production catalog matched all five published groups and 17,186 questions.
+  The candidate's guest gerund exercise scored 1/1 and displayed its correction
+  without saving history. The revised Italian notice rendered on the candidate
+  and its deployed source matched the approved notice. A signed-out app
+  visitor to `/admin` went to administrator sign-in. The owner confirmed a
+  successful private Production administrator sign-in on
+  `dpl_2wXuFAhqfd9nsQkzXGdmxdjtDKUQ` and access to both the dashboard and
+  Gestione studenti.
+- Updated the Production confirmation and recovery subjects and HTML to the
+  committed Italian fragment-link templates. Exact read-back passed. Both
+  synthetic candidate links yielded GET 200 and same-origin POST 303 at their
+  callback routes, with the expected Italian invalid-link result and clean
+  callback paths in Vercel request logs. The test markers were absent from the
+  exported request logs, and the scoped candidate runtime export returned no
+  entries. Reuse earlier accepted valid/replay flows. Live canonical email
+  delivery and callback confirmation await the protected alias cutover.
+- Verified private access to the Drive archive and encrypted key package
+  and matched both provider SHA-256 digests with their trusted copies. Daily
+  scheduling is inactive. No restore was rerun.
+
+The owner explicitly authorized public launch of this Git revision and
+deployment. The approved deployment is assigned to `italiano.ruyguerra.dev`
+over HTTPS under All Deployments protection. Learner signup remains
+disabled. Both canonical synthetic confirmation and recovery callbacks
+produced GET 200 and same-origin POST 303 with clean request paths and
+the expected Italian fallback. The scoped Vercel exports contained no
+test markers. Supabase accepted one controlled recovery request for the
+verified Production administrator after the protected callback checks. The
+owner confirmed receipt and opened the link privately. It reached
+`https://italiano.ruyguerra.dev/nuova-password` and displayed the new-password
+form. The protected recovery gate passed.
+
+**Public Production cutover — 2026-12-11 (Europe/Rome).** The first public
+smoke did not receive the catalog, so signup was disabled and All Deployments
+protection was restored. On the retry, fresh signed-out canonical requests
+first saw a Vercel redirect and then consecutive catalog responses over HTTPS.
+The project is now on Standard Protection. The canonical alias remains on
+`dpl_2wXuFAhqfd9nsQkzXGdmxdjtDKUQ`. The generated deployment and the separate
+staging domain still require Vercel Authentication. Production email signup
+is enabled with mandatory confirmation. The reviewed pending-approval gate
+still applies and anonymous Supabase sign-ins remain disabled.
+
+The focused HTTPS checks passed for the homepage, four catalog categories
+with five published groups, the theory index and one lesson, all seven
+approved privacy sections, and the signup form and invalid-input check.
+A guest conjugation scored 1/1 without saving history. The signed-out admin
+page led to administrator sign-in and the admin API returned 401. The owner
+confirmed receipt and opening of the Production administrator recovery email.
+The sampled canonical Vercel callback request records contained no auth URL
+parameters or JWT signatures. The new learner email-to-pending round trip
+awaits a controlled inbox. Independent backup custody remains verified and
+the daily Google Drive LaunchAgent is inactive.
+
+**Weekly Production backup operation (5.5-G) — complete, 2026-12-11.** The
+owner approved Monday at 10:00 local time. FileVault was active. A one-time
+LaunchAgent ran the installed backup command without a terminal, refreshed
+the expired Google OAuth access token, obtained the Production database
+credential from Keychain and used local Docker. Initial failures recorded a
+nonzero exit and no success marker. The reviewed corrections provided the
+Supabase CA for hostname-verified TLS, made verification queries explicitly
+read-only, and provided the stable Node.js path and supported export schemas.
+The successful run verified the 40 Production migrations and 58 COPY
+relations, encrypted snapshot `production-20261211T001103Z`, and matched its
+SHA-256 after downloading it from private Google Drive. Launchd returned
+exit 0. Only then was the persistent agent loaded and its Monday 10:00
+calendar verified. The private log retains both failure and success evidence.
+Production application and learner data were preserved. Seven-day routine
+retention remains approved and manual. An eight-day maximum is recommended
+for one day of overlap, pending owner approval of a policy change.
+
 ## 5.5-F — Essential release closure follow-up
 
 **Complete — essential hosted staging acceptance.** The owner manually signed

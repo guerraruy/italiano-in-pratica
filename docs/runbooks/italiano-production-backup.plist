@@ -14,14 +14,16 @@
     <key>EnvironmentVariables</key>
     <dict>
         <key>PATH</key>
-        <string>/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+        <string>/absolute/path/to/node/bin:/usr/local/bin:/opt/homebrew/bin:/Applications/Docker.app/Contents/Resources/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
     </dict>
     <key>StartCalendarInterval</key>
     <dict>
+        <key>Weekday</key>
+        <integer>1</integer>
         <key>Hour</key>
-        <integer>3</integer>
+        <integer>10</integer>
         <key>Minute</key>
-        <integer>15</integer>
+        <integer>0</integer>
     </dict>
     <key>StandardOutPath</key>
     <string>/absolute/path/to/private/backup-directory/production-backup.log</string>

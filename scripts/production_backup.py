@@ -581,6 +581,9 @@ def coverage(directory):
 
 def export_production(work):
     cli = ROOT / "node_modules/.bin/supabase"
+    ca_path = LOCAL / "supabase-prod-ca-2021.crt"
+    require(ca_path.is_file(), "Install the Supabase database CA in the private backup directory (see the runbook).")
+    ca = private_file(ca_path)
     password = run(["security", "find-generic-password", "-s", f"db.{REF}.supabase.co",
                     "-a", "postgres", "-w"], "Production database Keychain access").rstrip(b"\r\n")
     require(password and b"\n" not in password, "Invalid database credential format.")
@@ -590,19 +593,21 @@ def export_production(work):
     pg = (
         "run", "--rm", "--pull=never", "--network", "bridge", "-i",
         "--mount", f"type=bind,source={pgpass},target=/run/iip-pgpass,readonly",
+        "--mount", f"type=bind,source={ca},target=/run/iip-supabase-ca.crt,readonly",
         "-e", "PGPASSFILE=/run/iip-pgpass", "-e", f"PGHOST={HOST}", "-e", f"PGUSER={USER}",
         "-e", "PGPORT=5432", "-e", "PGDATABASE=postgres", "-e", "PGSSLMODE=verify-full",
-        "-e", "PGSSLROOTCERT=/etc/ssl/certs/ca-certificates.crt", "-e", "PGCONNECT_TIMEOUT=15",
-        "-e", "PGOPTIONS=-c default_transaction_read_only=on -c timezone=UTC",
+        "-e", "PGSSLROOTCERT=/run/iip-supabase-ca.crt", "-e", "PGCONNECT_TIMEOUT=15",
     )
 
     def psql(query):
+        # Supavisor may ignore read-only options sent at connection startup.
         return docker(*pg, "--entrypoint", "psql", IMAGE,
-                      "-XAtw", "-v", "ON_ERROR_STOP=1", "-c", query).decode().splitlines()
+                      "-XqAtw", "-v", "ON_ERROR_STOP=1",
+                      "-c", "BEGIN READ ONLY", "-c", query, "-c", "COMMIT").decode().splitlines()
 
     identity = psql(
         "select current_database() || '|' || current_user || '|' || "
-        "current_setting('default_transaction_read_only') || '|' || "
+        "current_setting('transaction_read_only') || '|' || "
         "(current_setting('server_version_num')::int / 10000)::text"
     )
     require(identity == ["postgres|postgres|on|17"],
@@ -619,8 +624,7 @@ def export_production(work):
         "roles.sql": ["--role-only"],
         "schema.sql": [],
         "auth-schema.sql": ["--schema", "auth"],
-        "data.sql": ["--data-only", "--use-copy", "-x", "storage.buckets_vectors",
-                     "-x", "storage.vector_indexes"],
+        "data.sql": ["--schema", "auth,private,public", "--data-only", "--use-copy"],
         "ledger-schema.sql": ["--schema", "supabase_migrations"],
         "ledger-data.sql": ["--schema", "supabase_migrations", "--data-only", "--use-copy"],
     }

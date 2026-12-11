@@ -59,11 +59,11 @@ remains protected. [Vercel staged Production deployment](https://vercel.com/docs
 
 ### Free-tier backups and recovery
 
-Maintain one encrypted archive per day, before risky database changes, and
-before launch. Proposed cadence is seven daily copies plus the pre-release
-copy through the agreed recovery window, with a 24-hour recovery point and
-one-working-day recovery target. The owner must name the custodian and the
-independent encrypted destination and confirm access to the decryption key.
+The release proposal used daily encrypted archives. The owner subsequently
+chose the [weekly backup schedule](#weekly-backup-schedule). With successful
+weekly runs, nearly a week of changes can be lost between snapshots. Take a
+separate encrypted backup before risky database changes. The owner has
+verified independent Drive storage and access to the recovery passphrase.
 
 1. Use an explicitly bound Production operator session, with TLS peer verification,
    a private seed-disabled workdir and a credential stored in the owner's
@@ -224,7 +224,7 @@ notice revision. Public launch remains a separate authorization.
 
 ### Google Drive backup and recovery
 
-The owner operates this workflow manually. Use only `guerra.dev.it@gmail.com`
+The owner operates this workflow. Use only `guerra.dev.it@gmail.com`
 and its personal My Drive folder `Italiano-in-Pratica/Production-Backups/` with
 sharing set to **Restricted**. The scripts use the dedicated
 `italiano-production-drive` remote and verify the authenticated email through
@@ -305,6 +305,11 @@ Use the reviewed checkout with its locked Supabase CLI installed
 `public.ecr.aws/supabase/postgres:17.12.0.002`, the original public recipient
 certificate and the Production database password in the owner’s macOS Keychain
 (service `db.xeewzoqpwbycllxttmue.supabase.co`, account `postgres`).
+Download the public database CA from Supabase Production's Database Settings
+and install it as `~/Backups/Italiano-in-Pratica/supabase-prod-ca-2021.crt`
+with mode 0600. The export uses it for `sslmode=verify-full` against the
+Production pooler. Refresh the local CA from Supabase if the provider rotates
+its trust chain. [Supabase SSL configuration](https://supabase.com/docs/guides/platform/ssl-enforcement)
 Keep database schema changes fenced from start to finish.
 
 ```sh
@@ -318,7 +323,8 @@ Record the digest independently of the Drive folder. Set `SNAPSHOT` and
 script already pins the verified checksum. The export executes the reviewed
 Supabase CLI recipes with a placeholder in the recipe and a private libpq
 password file for the real connection. The Production session is pinned to
-the Frankfurt pooler with TLS verification and read-only defaults. One
+the Frankfurt pooler with TLS verification. The identity, migration ledger
+and trigger queries use explicit read-only transactions. One
 comprehensive COPY dump preserves Auth, application and learner-history
 consistency. The migration ledger is checked separately. Local plaintext is
 temporary and owner-only on the encrypted volume. The backup verifies the
@@ -335,19 +341,50 @@ it out of the selected snapshot path before retrying. Record the failure and
 apply the same expiration to the partial copy. Check quota and private sharing
 without changing sharing permissions on unrelated folders.
 
-#### Schedule draft
+#### Weekly backup schedule
 
-`docs/runbooks/italiano-production-backup.plist` is an inactive macOS LaunchAgent
-template for a daily 03:15 local run. Fill in the absolute checkout and private
-log paths before any owner-authorized installation. Before enabling it, verify a
-routine backup with the dedicated client's offline refresh token. Confirm that
-Docker and the Production database Keychain entry are accessible without a
-prompt in the owner’s session. Keep schema changes fenced whenever the job may
-run, including after wake. Pause the job before planned schema work and confirm an
-active backup has finished. The job reports status and the trusted digest in its
-private log. Recovery key access, backup verification and manual expiration are
-separate owner checks. Keep the template out of LaunchAgents until the owner
-approves scheduling.
+Enabled on 2026-12-11 after the one-time launchd run verified the encrypted
+Drive copy of `production-20261211T001103Z` and exited 0.
+
+The [LaunchAgent template](runbooks/italiano-production-backup.plist) runs the
+existing Production backup command every Monday at 10:00 in the Mac's local
+time. The installed copy is
+`~/Library/LaunchAgents/dev.ruyguerra.italiano-production-backup.plist`, with
+absolute checkout, private log and Node.js paths. Use the actual Node.js bin
+directory, since LaunchAgents do not read interactive shell initialization.
+Update that path if the installed Node.js version is removed. Edit
+`StartCalendarInterval` in the installed copy and template to change the
+schedule. `Weekday` runs from 0 (Sunday) to 6
+(Saturday), with 7 also accepted for Sunday. `Hour` is 0–23 and `Minute` is 0–59.
+Wait for any backup to finish, then validate and reload the edited plist.
+
+```sh
+label=dev.ruyguerra.italiano-production-backup
+domain="gui/$(id -u)"
+plist="$HOME/Library/LaunchAgents/$label.plist"
+plutil -lint "$plist" &&
+  launchctl bootout "$domain/$label" &&
+  launchctl bootstrap "$domain" "$plist"
+```
+
+Keep the owner logged in with Docker Desktop running. A sleeping Mac can run
+the missed job on waking. If the Mac is off or the owner is logged out, the
+job can be missed. Finish any active backup and unload the job before schema
+work. Load it after the checkout and Production migration ledger agree again.
+[Apple's launchd scheduling guide](https://developer.apple.com/library/archive/documentation/MacOSX/Conceptual/BPSystemStartup/Chapters/ScheduledJobs.html)
+
+Check the result after each expected run. Look for an exit code of 0 and a
+fresh `Google Drive upload verified for production-…` line in the private log.
+That line appears only after the Drive download and checksum checks pass.
+Use the snapshot name and trusted digest from the same run to verify
+decryption separately. A nonzero exit, an error in the latest attempt, or
+no fresh verified snapshot calls for investigation and a same-day manual
+retry as described above.
+
+```sh
+launchctl print "gui/$(id -u)/dev.ruyguerra.italiano-production-backup"
+tail -n 40 "$HOME/Backups/Italiano-in-Pratica/production-backup.log"
+```
 
 #### Rehearse or recover
 
@@ -387,48 +424,62 @@ Trash. Do not empty unrelated Trash. Remove the corresponding local snapshots
 and any other owner-controlled copies. Record the snapshot and expiry date
 without personal data. Delete a snapshot's encrypted key file with the
 snapshot. Keep the owner-only encrypted package and its separately held
-passphrase while they protect retained archives. Scheduling and automatic deletion are disabled.
+passphrase while they protect retained archives. Expiration and deletion remain
+manual. The seven-day policy provides no overlap between weekly snapshots once
+a run is delayed. An eight-day maximum would allow roughly a day to verify the
+replacement and retry a failed run. Keep applying the approved seven-day limit
+unless the owner approves an updated policy and privacy notice.
 [Google Drive deletion and Trash](https://support.google.com/drive/answer/2375102)
 
-### Public launch operation awaiting authorization
+### Public launch and rollback
 
-The documented canonical baseline is protected Production deployment
-`dpl_8hd7jbDR7xKTETqiLHXyHGkju92g` from
-`994af17b525ee6b13c0b645ebc656c17769197b9`. The previous protected privacy
-candidate `dpl_4mCr8pfpvKHxkbDcuBDQ9Wsdjorb` predates the latest owner-approved
-backup disclosure. The user verified the encrypted archive, its protected key
-and the separately accessible passphrase.
+Ready protected Production candidate
+`dpl_2wXuFAhqfd9nsQkzXGdmxdjtDKUQ` matches the synchronized Git revision
+`521d2d8282af381cc6748efc19a4a47cfa5a8db9`, including the approved backup
+disclosure. At the owner's explicit launch authorization, the canonical
+domain was assigned to this deployment under All Deployments protection.
+The prior alias pointed to `dpl_8hd7jbDR7xKTETqiLHXyHGkju92g`. The owner
+verified the encrypted archive, its protected key and the separately
+accessible passphrase. The approved fragment-based confirmation and recovery
+templates are installed in Supabase Production `xeewzoqpwbycllxttmue`.
+The owner confirmed administrator sign-in, dashboard access and Gestione
+studenti on the accepted candidate. The canonical synthetic callback and
+request-log checks passed. The owner confirmed the controlled administrator
+recovery email opened the canonical `/nuova-password` form. See the
+[implementation plan](../IMPLEMENTATION_PLAN.md#55-g--protected-production-verification-2026-12-10).
 
-1. Commit and synchronize the approved source. With separate authorization for
-   the protected update, run
-   `vercel deploy --prod --skip-domain --scope guerraruys-projects` using the
-   reviewed Production checkout. Keep Vercel Authentication set to All
-   Deployments and Supabase learner signup disabled. Verify the approved notice
-   and Production binding, then record the exact Git revision and the Ready
-   deployment ID.
-2. After public-launch authorization names that verified deployment, assign
-   only `italiano.ruyguerra.dev` while All Deployments protection is active.
-   Run
-   `vercel alias set "$FINAL_READY_DEPLOYMENT_URL" italiano.ruyguerra.dev --scope guerraruys-projects`.
-   Confirm the protected canonical HTTPS deployment. Activate the reviewed
-   fragment-based Production confirmation and recovery mail templates on
-   Supabase `xeewzoqpwbycllxttmue`. Verify a synthetic clean request URL in
-   Vercel logs before sending a controlled recovery message. Check the delivered
-   mail domain alignment and compatible callback before public opening.
-3. Switch Vercel Authentication to **Standard Protection** and verify that
+1. After public-launch authorization names that verified deployment and Git
+   revision, assign only `italiano.ruyguerra.dev` while All Deployments
+   protection is active. Run
+   `vercel alias set https://italiano-in-pratica-production-6pzzl5qjc-guerraruys-projects.vercel.app italiano.ruyguerra.dev --scope guerraruys-projects`.
+   Confirm the canonical HTTPS alias resolves to the accepted deployment and
+   still requires Vercel Authentication. Keep learner signup disabled. Check
+   both canonical fragment callbacks with synthetic values and verify clean
+   request URLs in Vercel logs. Send one controlled administrator recovery
+   message, check SPF, DKIM and DMARC alignment, and have the owner open the
+   link privately to verify it reaches the password reset form.
+2. Switch Vercel Authentication to **Standard Protection** and verify that
    the canonical site is publicly reachable and Preview deployments still
    require authentication. Enable new learner signup on Supabase Production
    with email confirmation and manual approval, keeping anonymous Auth signup
    disabled.
-4. Verify public HTTPS, the approved privacy notice, catalog, a guest exercise,
+3. Verify public HTTPS, the approved privacy notice, catalog, a guest exercise,
    signed-out administrator protection and a controlled learner email
    confirmation into pending status. If the opening checks fail, disable
    signup and restore All Deployments protection.
 
-The final authorization request should name the verified deployment ID and
-Git revision and explicitly cover canonical assignment, the compatible
-Production mail-template activation, Standard Protection, learner signup and
-the focused checks above.
+The owner authorized these operations for the exact revision and deployment.
+The first opening smoke triggered the signup and protection rollback. A retry
+passed after the edge protection change settled. The canonical domain is
+public on the approved deployment under Standard Protection. Preview and
+generated deployment URLs remain protected, and the separate staging domain
+still requires Vercel Authentication. Email signup is enabled with mandatory
+verification and manual approval. Anonymous Supabase sign-ins are disabled.
+The public catalog, theory, privacy notice, guest grading and authorization
+smokes passed. The owner verified administrator recovery email delivery and
+the reset form. The new learner email-to-pending round trip awaits a controlled
+inbox. The verified Google Drive backup was available at cutover. Backup
+scheduling was inactive at that point.
 
 The authorized mail DNS change added a single non-enforcing TXT record at
 `_dmarc.auth.ruyguerra.dev`, value `v=DMARC1; p=none`, with Cloudflare's Auto TTL.
