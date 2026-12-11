@@ -524,7 +524,7 @@ Sostituisci il complemento evidenziato con un pronome, mantenendo il significato
 3. **Li** aspettiamo davanti alla scuola.
 4. **Le** telefono dopo pranzo.
 5. **Le** ho **comprate**.
-6. **L'**ho **vista**.
+6. <strong>L'</strong>ho **vista**.
 7. **Gli** ho spiegato la regola.
 8. Vorrei **parlargli**.
 9. Conosco **lui**, non suo fratello.

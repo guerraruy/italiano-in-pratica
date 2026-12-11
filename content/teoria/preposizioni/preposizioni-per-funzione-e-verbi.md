@@ -39,7 +39,7 @@ Per approfondire: [Accademia della Crusca — Uso delle preposizioni](https://ac
 
 - Un tavolo **di** legno.
 - Una statua **di** marmo.
-- Un anello **d'**oro. _(d'oro = di + oro)_
+- Un anello <strong>d'</strong>oro. _(d'oro = di + oro)_
 - Una bottiglia **di** vetro.
 - Un vaso **di** ceramica.
 - Una camicia **di** cotone.
@@ -55,7 +55,7 @@ Per approfondire: [Accademia della Crusca — Uso delle preposizioni](https://ac
 
 ### [Contenuto / quantità] — _Di che cosa? Quanto?_
 
-- Un bicchiere **d'**acqua.
+- Un bicchiere <strong>d'</strong>acqua.
 - Una tazza **di** tè.
 - Un chilo **di** mele.
 - Un gruppo **di** studenti.
@@ -88,7 +88,7 @@ Per approfondire: [Accademia della Crusca — Uso delle preposizioni](https://ac
 | di + il                 | **del**                 | Il libro **del** professore.   |
 | di + lo                 | **dello**               | La porta **dello** studio.     |
 | di + la                 | **della**               | La macchina **della** ragazza. |
-| di + l'                 | **dell'**               | Il nome **dell'**insegnante.   |
+| di + l'                 | **dell'**               | Il nome <strong>dell'</strong>insegnante.   |
 | di + i                  | **dei**                 | I libri **dei** ragazzi.       |
 | di + gli                | **degli**               | I quaderni **degli** studenti. |
 | di + le                 | **delle**               | Le borse **delle** ragazze.    |
@@ -122,7 +122,7 @@ Per approfondire: [Accademia della Crusca — Uso delle preposizioni](https://ac
 - La lezione comincia **alle** nove.
 - Ci vediamo **a** mezzogiorno.
 - Torno **a** mezzanotte.
-- Il treno parte **all'**una. _(all' = a + l')_
+- Il treno parte <strong>all'</strong>una. _(all' = a + l')_
 - Il negozio apre **alle** otto e mezza.
 
 ### [Destinatario] — _A chi?_
@@ -162,7 +162,7 @@ Per approfondire: [Accademia della Crusca — Uso delle preposizioni](https://ac
 | a + il                  | **al**                  | Vado **al** cinema.         |
 | a + lo                  | **allo**                | Vado **allo** stadio.       |
 | a + la                  | **alla**                | Vado **alla** stazione.     |
-| a + l'                  | **all'**                | Vado **all'**università.    |
+| a + l'                  | **all'**                | Vado <strong>all'</strong>università.    |
 | a + i                   | **ai**                  | Scrivo **ai** miei amici.   |
 | a + gli                 | **agli**                | Telefono **agli** studenti. |
 | a + le                  | **alle**                | Parlo **alle** ragazze.     |
@@ -177,7 +177,7 @@ Per approfondire: [Accademia della Crusca — Uso delle preposizioni](https://ac
 - Arrivo **da** Roma.
 - Torno **dal** Brasile. _(dal = da + il)_
 - Il treno parte **da** Milano.
-- Esco **dall'**ufficio alle sei. _(dall' = da + l')_
+- Esco <strong>dall'</strong>ufficio alle sei. _(dall' = da + l')_
 - Siamo rientrati **dalla** Sicilia. _(dalla = da + la)_
 
 ### [Persona: casa o luogo di qualcuno] — _Da chi?_
@@ -193,8 +193,8 @@ Per approfondire: [Accademia della Crusca — Uso delle preposizioni](https://ac
 - Vado **dal** medico. _(dal = da + il)_
 - Vado **dal** dentista.
 - Vado **dal** parrucchiere.
-- Vado **dall'**avvocato. _(dall' = da + l')_
-- Vado **dall'**oculista.
+- Vado <strong>dall'</strong>avvocato. _(dall' = da + l')_
+- Vado <strong>dall'</strong>oculista.
 - Vado **dalla** parrucchiera. _(dalla = da + la)_
 
 ### [Durata in corso] — _Da quanto tempo?_
@@ -234,7 +234,7 @@ Per approfondire: [Accademia della Crusca — Uso delle preposizioni](https://ac
 | da + il                 | **dal**                 | Vado **dal** medico.       |
 | da + lo                 | **dallo**               | Esco **dallo** studio.     |
 | da + la                 | **dalla**               | Torno **dalla** farmacia.  |
-| da + l'                 | **dall'**               | Esco **dall'**ufficio.     |
+| da + l'                 | **dall'**               | Esco <strong>dall'</strong>ufficio.     |
 | da + i                  | **dai**                 | Vado **dai** nonni.        |
 | da + gli                | **dagli**               | Torno **dagli** amici.     |
 | da + le                 | **dalle**               | Vado **dalle** mie amiche. |
@@ -308,7 +308,7 @@ Per approfondire: [Accademia della Crusca — Uso delle preposizioni](https://ac
 | in + il                 | **nel**                 | Il libro è **nel** cassetto.       |
 | in + lo                 | **nello**               | Le chiavi sono **nello** zaino.    |
 | in + la                 | **nella**               | Sono **nella** stanza.             |
-| in + l'                 | **nell'**               | Entro **nell'**ufficio.            |
+| in + l'                 | **nell'**               | Entro <strong>nell'</strong>ufficio.            |
 | in + i                  | **nei**                 | I documenti sono **nei** cassetti. |
 | in + gli                | **negli**               | I libri sono **negli** armadi.     |
 | in + le                 | **nelle**               | Le penne sono **nelle** borse.     |
@@ -365,7 +365,7 @@ Per approfondire: [Accademia della Crusca — Uso delle preposizioni](https://ac
 | **con i**         | **coi**            | Esco **con i** colleghi. / Esco **coi** colleghi.      |
 | **con lo**        | —                  | Esco **con lo** zaino.                                 |
 | **con la**        | —                  | Parlo **con la** professoressa.                        |
-| **con l'**        | —                  | Parlo **con l'**insegnante.                            |
+| **con l'**        | —                  | Parlo <strong>con l'</strong>insegnante.                            |
 | **con gli**       | —                  | Esco **con gli** amici.                                |
 | **con le**        | —                  | Parlo **con le** studentesse.                          |
 
@@ -394,9 +394,9 @@ Per approfondire: [Accademia della Crusca — Uso delle preposizioni](https://ac
 
 - Ho letto un articolo **sulla** salute.
 - Un documentario **sulla** storia di Torino.
-- Faccio una ricerca **sull'**intelligenza artificiale.
+- Faccio una ricerca <strong>sull'</strong>intelligenza artificiale.
 - La professoressa ha preparato una lezione **sui** pronomi.
-- Ho scritto un saggio **sull'**ambiente.
+- Ho scritto un saggio <strong>sull'</strong>ambiente.
 
 ### [Approssimazione] — _Circa quanto?_
 
@@ -418,7 +418,7 @@ Per approfondire: [Accademia della Crusca — Uso delle preposizioni](https://ac
 | su + il                 | **sul**                 | Il libro è **sul** tavolo.             |
 | su + lo                 | **sullo**               | Il libro è **sullo** scaffale.         |
 | su + la                 | **sulla**               | La foto è **sulla** parete.            |
-| su + l'                 | **sull'**               | Un articolo **sull'**arte.             |
+| su + l'                 | **sull'**               | Un articolo <strong>sull'</strong>arte.             |
 | su + i                  | **sui**                 | Un libro **sui** viaggi.               |
 | su + gli                | **sugli**               | Un testo **sugli** studenti stranieri. |
 | su + le                 | **sulle**               | Le chiavi sono **sulle** mensole.      |
@@ -484,7 +484,7 @@ Per approfondire: [Accademia della Crusca — Uso delle preposizioni](https://ac
 | per + il     | **per il**  | Questo regalo è **per il** professore.    |
 | per + lo     | **per lo**  | Studio **per lo** sviluppo professionale. |
 | per + la     | **per la**  | Grazie **per la** risposta.               |
-| per + l'     | **per l'**  | Mi preparo **per l'**esame.               |
+| per + l'     | **per l'**  | Mi preparo <strong>per l'</strong>esame.               |
 | per + i      | **per i**   | Ho comprato dei libri **per i** ragazzi.  |
 | per + gli    | **per gli** | Ci sono esercizi **per gli** studenti.    |
 | per + le     | **per le**  | Un regalo **per le** amiche.              |

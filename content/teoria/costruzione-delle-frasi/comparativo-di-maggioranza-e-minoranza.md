@@ -103,7 +103,7 @@ Quando il secondo termine di paragone è preceduto da un articolo, **di** si uni
 | di + il | del | È più nuovo **del** precedente. |
 | di + lo | dello | Marco è più alto **dello** studente nuovo. |
 | di + la | della | La tua casa è più grande **della** mia. |
-| di + l' | dell' | Questo esercizio è più facile **dell'**altro. |
+| di + l' | dell' | Questo esercizio è più facile <strong>dell'</strong>altro. |
 | di + i | dei | Questi libri sono più recenti **dei** miei. |
 | di + gli | degli | I risultati sono migliori **degli** altri. |
 | di + le | delle | Queste scarpe sono meno comode **delle** precedenti. |

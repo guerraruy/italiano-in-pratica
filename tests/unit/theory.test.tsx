@@ -58,6 +58,43 @@ describe("safe Markdown", () => {
     expect(screen.getByRole("link", { name: "Interno" })).toHaveAttribute("href", "/teoria/seconda"); expect(screen.getByRole("link", { name: "Esterno" })).toHaveAttribute("rel", "noreferrer noopener");
     expect(screen.queryByRole("link", { name: "Pericoloso" })).not.toBeInTheDocument(); expect(document.querySelector("script,img")).toBeNull();
   });
+  it.each([
+    "Un anello <strong>d'</strong>oro.",
+    "Parlo <strong>con l'</strong>insegnante.",
+    "<strong>L'</strong>ho letto.",
+    "pre<strong>città  e più</strong>post / <strong>fine</strong>",
+  ])("renders the exact inline bold span in %s", markdown => {
+    const { container } = render(<TheoryMarkdown markdown={markdown} />);
+    expect(container.querySelector("p")?.innerHTML).toBe(markdown);
+  });
+  it.each([
+    "Prima <strong>aperto.",
+    "Prima chiuso</strong>.",
+    'Prima <strong class="evidenza">testo</strong>.',
+    'Prima <strong>aperto <strong class="evidenza">testo</strong>.',
+    "Prima <strong>uno\n\nDue</strong>.",
+    "| A | B |\n| - | - |\n| <strong>uno | due</strong> |",
+  ])("ignores an invalid strong pair in %s", markdown => {
+    const { container } = render(<TheoryMarkdown markdown={markdown} />);
+    expect(container.querySelector("strong")).toBeNull();
+    expect(container.textContent).not.toContain("</strong>");
+  });
+  it("keeps Markdown and URL filtering inside supported strong spans and preserves code", () => {
+    const code = "<strong>codice</strong>";
+    const markdown = [
+      'Prima <strong>*corsivo* **grassetto** [Interno](./seconda.md) [Pericoloso](javascript:alert%281%29) <em onclick="alert(1)">testo</em> <img src=x onerror=alert(1)></strong>.',
+      "`" + code + "`",
+      "```\n" + code + "\n```",
+    ].join("\n\n");
+    const { container } = render(<TheoryMarkdown markdown={markdown} />);
+    expect(screen.getByText("corsivo").parentElement?.tagName).toBe("STRONG");
+    expect(screen.getByText("grassetto").tagName).toBe("STRONG");
+    expect(screen.getByRole("link", { name: "Interno" })).toHaveAttribute("href", "/teoria/seconda");
+    expect(screen.queryByRole("link", { name: "Pericoloso" })).not.toBeInTheDocument();
+    expect(screen.getByText("testo").tagName).toBe("STRONG");
+    expect(container.querySelector("img,[onclick],[onerror]")).toBeNull();
+    expect(Array.from(container.querySelectorAll("code"), element => element.textContent)).toEqual([code, code + "\n"]);
+  });
   it.each(["javascript:alert(1)", "data:text/html,x", "vbscript:x", "//evil.example", "\\\\evil.example", "java\nscript:x", "file:///etc/passwd"])("rejects URL %s", url => expect(theoryUrl(url)).toBeUndefined());
   it.each([["seconda.md", "/teoria/seconda"], ["./seconda.md#esempi", "/teoria/seconda#esempi"], ["/teoria/seconda", "/teoria/seconda"], ["#esempi", "#esempi"]])("resolves %s", (url, expected) => expect(theoryUrl(url)).toBe(expected));
 });

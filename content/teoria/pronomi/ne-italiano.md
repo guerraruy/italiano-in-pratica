@@ -146,7 +146,7 @@ I pronomi diretti possono riprendere un elemento considerato come oggetto determ
 |---|---|---|
 | Compro **il pane**. | **Lo** compro. | Quel pane specifico. |
 | Compro **del pane**. | **Ne** compro. | Una quantità di pane. |
-| Ho letto **il libro**. | **L'**ho letto. | Il libro intero o considerato come oggetto determinato. |
+| Ho letto **il libro**. | <strong>L'</strong>ho letto. | Il libro intero o considerato come oggetto determinato. |
 | Ho letto **tre libri**. | **Ne** ho letti tre. | Tre libri di quelli di cui si parla. |
 | Capisco **il problema**. | **Lo** capisco. | Complemento oggetto diretto. |
 | Parlo **del problema**. | **Ne** parlo. | Complemento introdotto da *di*. |
