@@ -34,14 +34,14 @@ export async function prepare(client: ReadClient, input: unknown) {
     return result.data;
 }
 const dimensions = z.enum(['verb', 'tense', 'person', 'polarity', 'category', 'pronounVariant', 'subtopic']);
-export const inventoryInput = z.strictObject({ editionId: z.uuid(), dimension: dimensions, prefix: z.string().max(120).default(''), cursor: z.string().max(180000).optional() });
+export const inventoryInput = z.strictObject({ editionId: z.uuid(), dimension: dimensions, prefix: z.string().max(120).default(''), cursor: z.string().max(180000).optional(), expectedRevision: z.uuid().optional() });
 const cursorSchema = z.strictObject({ editionId: z.uuid(), dimension: dimensions, prefix: z.string().max(120), revision: z.uuid(), after: z.string() });
-const inventorySchema = z.object({ values: z.array(z.string()).max(100), nextValue: z.string().nullable(), publicationToken: z.uuid() });
+const inventorySchema = z.object({ labels: z.array(z.string().min(1)).max(100).optional(), values: z.array(z.string()).max(100), nextValue: z.string().nullable(), publicationToken: z.uuid() });
 export async function inventory(client: ReadClient, input: unknown) {
     const parsed = inventoryInput.safeParse(input);
     if (!parsed.success)
         throw new RetrievalError(400);
-    const { editionId, dimension, prefix, cursor } = parsed.data;
+    const { editionId, dimension, prefix, cursor, expectedRevision } = parsed.data;
     let after: z.infer<typeof cursorSchema> | undefined;
     if (cursor) {
         try {
@@ -52,14 +52,18 @@ export async function inventory(client: ReadClient, input: unknown) {
         }
         if (after.editionId !== editionId || after.dimension !== dimension || after.prefix !== prefix)
             throw new RetrievalError(400);
+        if (expectedRevision && after.revision !== expectedRevision)
+            throw new RetrievalError(409);
     }
-    const { data, error } = await client.rpc('qs_inventory_page', { target: editionId, dimension, prefix, after_value: after?.after, expected_revision: after?.revision });
+    const { data, error } = await client.rpc('qs_inventory_page', { target: editionId, dimension, prefix, after_value: after?.after, expected_revision: expectedRevision ?? after?.revision });
     if (error)
         throw readError(error);
     const page = inventorySchema.safeParse(data);
-    if (!page.success)
+    if (!page.success || (dimension === 'subtopic' && page.data.labels?.length !== page.data.values.length))
         throw new RetrievalError();
-    return { values: page.data.values, publicationToken: page.data.publicationToken, nextCursor: page.data.nextValue === null ? null : Buffer.from(JSON.stringify({ editionId, dimension, prefix, revision: page.data.publicationToken, after: page.data.nextValue })).toString('base64url') };
+    if (expectedRevision && page.data.publicationToken !== expectedRevision)
+        throw new RetrievalError(409);
+    return { values: page.data.values, ...(dimension === 'subtopic' ? { labels: page.data.labels } : {}), publicationToken: page.data.publicationToken, nextCursor: page.data.nextValue === null ? null : Buffer.from(JSON.stringify({ editionId, dimension, prefix, revision: page.data.publicationToken, after: page.data.nextValue })).toString('base64url') };
 }
 export async function selectedAttempt(input: {
     editionId: string;

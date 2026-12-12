@@ -15,8 +15,15 @@ const twentyRevisions = process.argv[2] === "integration" && process.argv.length
 const phased = historyPhases ? await import("./question-storage/phased.ts") : null;
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const mode = process.argv[2] ?? "all";
-const selectors = process.argv.slice(3);
+const requestedMode = process.argv[2] ?? "all";
+const preview = requestedMode === "preview";
+const mode = preview ? "e2e" : requestedMode;
+const previewArgs = process.argv.slice(3);
+if (preview && (previewArgs[0] !== "subtopics" || previewArgs.length > 3 || (previewArgs.length > 1 && previewArgs[1] !== "--verify")))
+  throw new Error("Use test:local preview subtopics [--verify [pattern]].");
+const previewVerification = preview && previewArgs[1] === "--verify";
+const previewPattern = previewVerification ? previewArgs[2] : undefined;
+const selectors = preview ? ["subtopics.spec.ts", "--workers=1", "-g", "learner setup"] : process.argv.slice(3);
 const learnerPerformance = mode === "e2e" && selectors.length === 3
   && selectors[0] === "question-storage-learner-performance" && selectors[1] === "--workers=1" && selectors[2] === "--project=phone-390";
 const adminDeadlines = mode === "integration" && selectors.length === 1
@@ -176,13 +183,26 @@ try {
     } finally { await probeDb.end(); }
   }
   if (mode !== "e2e") await npm("test:integration");
-  if (mode !== "integration") {
+  if (mode !== "integration" && (!preview || (previewVerification && !previewPattern))) {
     // This reviewed campaign runs the failing desktop flow first, then its
     // remaining viewports, under one owned database/build/cleanup scope.
     if (mode === "e2e" && selectors.length === 2 && ["question-storage-admin-transport", "question-storage-native-study-flow"].includes(selectors[0]) && selectors[1] === "--workers=1") {
       await npm("test:e2e", [...selectors, "--project=desktop-1280"]);
       await npm("test:e2e", [...selectors, "--project=phone-360", "--project=phone-390", "--project=tablet-768", "--project=reduced-motion-390"]);
     } else await npm("test:e2e", learnerPerformance ? [...selectors, "--config=playwright.performance.config.ts"] : selectors);
+  }
+  if (preview) {
+    if (previewVerification) {
+      await npm("test:e2e", [...(previewPattern ? ["subtopics.spec.ts"] : []), "independent-size.spec.ts", "direct-submission.spec.ts",
+        "--workers=1", "--project=desktop-1280", "-g", previewPattern ?? "independent size:|accessible confirmation and 12 with"]);
+    }
+    const { insertSubtopicPreview } = await import("../tests/fixtures/subtopic-preview.mjs");
+    const db = new pg.Client({ connectionString: status.DB_URL });
+    await db.connect();
+    let path;
+    try { path = await insertSubtopicPreview(db); } finally { await db.end(); }
+    console.log(`Disposable preview: http://127.0.0.1:3100${path} (Ctrl-C to stop and remove the stack).`);
+    await command(process.execPath, [resolve(root, "node_modules/next/dist/bin/next"), "start", "--hostname", "127.0.0.1", "--port", "3100"], env);
   }
 } catch (error) { console.error(error.message); process.exitCode = 1; }
 finally {

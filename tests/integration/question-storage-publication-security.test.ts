@@ -1,10 +1,58 @@
 import type { Client } from "pg";
+import { fixture as legacyFixture } from "../fixtures/question-storage-backfill";
 import { beforeAll, afterAll, expect, it } from "vitest";
 import { certCall, certify, fixture, publishInput, connect, identity } from "../fixtures/question-storage-publication";
 import { openAdminAuthFixture } from "../fixtures/admin-auth";
 let db: Client;
 beforeAll(async () => { db = await connect(); await identity(db); });
 afterAll(async () => { await db?.end(); });
+
+it("serves only published native subtopic labels to anonymous readers", async () => {
+ const { subtopicQuiz } = await import("../fixtures/subtopics");
+ const f = await fixture(db, subtopicQuiz(true), "grammar:preposizioni");
+ const sql = "select public.qs_inventory_page($1,'subtopic',$2) data";
+ await db.query("begin");
+ try {
+  await db.query("set local role anon");
+  await expect(db.query(sql, [f.groupId, ""])).rejects.toMatchObject({ code: "P0002" });
+ } finally { await db.query("rollback"); }
+ expect(await certify(db, f)).toBe("complete");
+ await certCall(db, "publish", publishInput(f));
+ await db.query("begin");
+ try {
+  await db.query("set local role anon");
+  const all = (await db.query(sql, [f.groupId, ""])).rows[0].data;
+  expect(all).toEqual({ values: ["__unassigned", "luogo", "tempo"], publicationToken: f.revisionId,
+   labels: ["Senza sottoargomento", "Preposizioni di luogo", "Preposizioni di tempo"], nextValue: null });
+  const result = (await db.query(sql, [f.groupId, "DI TEM"])).rows[0].data;
+  expect(result).toEqual({ values: ["tempo"], labels: ["Preposizioni di tempo"], publicationToken: f.revisionId, nextValue: null });
+  const second = (await db.query("select public.qs_inventory_page($1,'subtopic','','__unassigned',1,$2) data", [f.groupId, f.revisionId])).rows[0].data;
+  expect(second).toEqual({ values: ["luogo"], labels: ["Preposizioni di luogo"], publicationToken: f.revisionId, nextValue: "luogo" });
+  await expect(db.query("select display_label from private.revision_filter_values where revision_id=$1", [f.revisionId]))
+   .rejects.toMatchObject({ code: "42501" });
+ } finally { await db.query("rollback"); }
+});
+
+it('keeps legacy labels on the active publication and rejects stale inventory pages', async () => {
+    const f = await legacyFixture(db);
+    const inventory = "select public.qs_inventory_page($1,'subtopic',$2,$3,1,$4) result";
+    await db.query(`update public.edition_revisions set filters='[{"key":"subtopic","label":"Sottoargomenti",
+        "values":["uno","due"],"labels":[{"value":"due","label":"Nuova etichetta"}]}]' where id=$1`, [f.draft]);
+    expect((await db.query(inventory, [f.edition, 'nuova', null, f.revision])).rows[0].result)
+        .toEqual({ values: [], labels: [], publicationToken: f.revision, nextValue: null });
+    expect((await db.query("select public.qs_inventory_page($1,'category') result", [f.edition])).rows[0].result)
+        .toEqual({ values: ['articoli'], publicationToken: f.revision, nextValue: null });
+    const labelSearch = await db.query(inventory, [f.edition, 'COND', null, f.revision]);
+    expect(labelSearch.rows[0].result).toEqual({ values: ['due'], labels: ['Secondo'], publicationToken: f.revision, nextValue: null });
+    await db.query("update public.edition_revisions set status='published',published_at=now() where id=$1", [f.draft]);
+    await db.query("update public.quiz_editions set active_revision_id=$1 where id=$2", [f.draft, f.edition]);
+    await expect(db.query(inventory, [f.edition, '', 'due', f.revision])).rejects.toMatchObject({ code: '40001' });
+    expect((await db.query(inventory, [f.edition, '%', null, f.draft])).rows[0].result.values).toEqual([]);
+    expect((await db.query(inventory, [f.edition, '', null, f.draft])).rows[0].result)
+        .toEqual({ values: ['due'], labels: ['Nuova etichetta'], publicationToken: f.draft, nextValue: 'due' });
+    expect((await db.query(inventory, [f.edition, '', 'due', f.draft])).rows[0].result)
+        .toEqual({ values: ['uno'], labels: ['Uno'], publicationToken: f.draft, nextValue: null });
+});
 
 it("keeps every private operation/table default denied, with only narrow closed public wrappers", async () => {
  for (const role of ["anon", "authenticated", "service_role"]) {

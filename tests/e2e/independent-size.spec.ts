@@ -27,21 +27,22 @@ async function finish(page:Page,a:PublicAttempt,data=fixture.data){
     if(index<a.questions.length-1) await page.getByRole("button",{name:"Successiva",exact:true}).click();
   }
   await page.getByRole("button",{name:"Correggi il test"}).click();
-  await expect(page.getByText(`${a.questions.length} ${a.questions.length===1?"risposta corretta":"risposte corrette"} su ${a.questions.length}`,{exact:true})).toBeVisible();
+  await expect(page.getByText(`${a.questions.length} / ${a.questions.length} corrette`,{exact:true})).toBeVisible();
   await expect(page.getByText("100%",{exact:true})).toBeVisible();
 }
-test("independent size: single-subtopic twelve, keyboard/dialog interaction, corrections and signed fresh retry",async({page},info)=>{
+test("independent size: single-subtopic twelve, keyboard selection, corrections and signed fresh retry",async({page},info)=>{
   await page.goto(`/catalogo/${fixture.data.quiz.slug}/1`);
   const sizes=page.getByRole("group",{name:"Numero di domande"});await expect(sizes).toHaveCount(1);
   await expect(sizes.getByRole("radio",{name:/^24 domande/})).toBeChecked();
-  await expect(page.getByText("23 sottoargomenti selezionati · 1.770 domande disponibili",{exact:true})).toBeVisible();
+  await expect(page.getByText("24 domande su 1.770 disponibili",{exact:true})).toBeVisible();
   expect(await page.content()).not.toMatch(/acceptedAnswers|correctOptionId|Il pronome diretto maschile singolare è/);
-  const trigger=page.getByRole("button",{name:"Sottoargomenti",exact:true});await trigger.focus();await page.keyboard.press("Enter");
-  const dialog=page.getByRole("dialog");await expect(dialog.getByRole("searchbox")).toBeFocused();
-  await dialog.getByRole("button",{name:"Deseleziona tutti",exact:true}).click();await dialog.getByRole("searchbox").fill("Tema 00");
-  await dialog.getByRole("checkbox",{name:"Tema 00",exact:true}).check();await dialog.getByRole("button",{name:"Conferma selezione (1)"}).click();await expect(trigger).toBeFocused();
-  const short=sizes.getByRole("radio",{name:/^12 domande/});await short.focus();await page.keyboard.press("Space");await expect(short).toBeChecked();await expect(short).toHaveCSS("outline-width","3px");
-  await expect(page.getByText("Verranno selezionate casualmente 12 domande.",{exact:true})).toBeVisible();
+  const manual=page.getByRole("radio",{name:"Scelgo io"});await manual.focus();await page.keyboard.press("Space");
+  await page.getByText("Cerca un sottoargomento",{exact:true}).click();
+  await page.getByRole("searchbox").fill("Tema 00");
+  await page.getByRole("checkbox",{name:"Tema 00",exact:true}).check();
+  const short=sizes.getByRole("radio",{name:/^12 domande/});await short.focus();await page.keyboard.press("Space");await expect(short).toBeChecked();
+  expect(await short.evaluate(element=>getComputedStyle(element.closest("label")!).outlineStyle)).toBe("solid");
+  await expect(page.getByText("12 domande su 82 disponibili",{exact:true})).toBeVisible();
   for(const label of await sizes.locator("label").all()){const box=(await label.boundingBox())!;expect(box.height).toBeGreaterThanOrEqual(44);expect(box.x).toBeGreaterThanOrEqual(0);expect(box.x+box.width).toBeLessThanOrEqual(page.viewportSize()!.width);}
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await sizes.scrollIntoViewIfNeeded();await page.screenshot({path:info.outputPath("independent-size.png"),fullPage:true});
@@ -56,22 +57,22 @@ test("independent size: 24, 48, large All, empty selection and a smaller unassig
   page.on("dialog",dialog=>void dialog.accept());
   for(const size of [24,48,"all"] as const){
     await page.goto(`/catalogo/${fixture.data.quiz.slug}/1`);
-    await page.getByRole("radio",{name:size==="all"?"Tutte le domande — Test completo":new RegExp(`^${size} domande`)}).check();
+    if(size!==24)await page.getByText(size==="all"?"Completo":"Lungo",{exact:true}).click();
     if(size===48){
-      await page.getByRole("button",{name:"Sottoargomenti",exact:true}).click();const choices=page.getByRole("dialog");
-      await choices.getByRole("button",{name:"Deseleziona tutti",exact:true}).click();
-      for(const name of ["Tema 00","Tema 01"])await choices.getByRole("checkbox",{name,exact:true}).check();
-      await choices.getByRole("button",{name:"Conferma selezione (2)"}).click();
+      await page.getByRole("radio",{name:"Scelgo io"}).check();
+      for(const name of ["Tema 00","Tema 01"])await page.getByRole("checkbox",{name,exact:true}).check();
     }
-    if(size==="all")await expect(page.getByText("Hai selezionato 1.770 domande. Il test potrebbe richiedere molto tempo.",{exact:true})).toBeVisible();
+    if(size==="all")await expect(page.getByText("Il test potrebbe richiedere molto tempo.",{exact:true})).toBeVisible();
     const a=await begin(page);expect(a.questions).toHaveLength(size==="all"?1770:size);expect(a.attemptSize).toBe(size);
     if(size===48){expect(a.filters.subtopic).toEqual(["tema-0","tema-1"]);expect(a.questions.every(q=>["tema-0","tema-1"].includes(q.metadata?.subtopic??""))).toBe(true);}
   }
-  await page.goto(`/catalogo/${fixture.data.quiz.slug}/1`);await page.getByRole("button",{name:"Sottoargomenti",exact:true}).click();
-  const dialog=page.getByRole("dialog");await dialog.getByRole("button",{name:"Deseleziona tutti",exact:true}).click();await dialog.getByRole("button",{name:"Conferma selezione (0)"}).click();
-  await expect(page.getByRole("button",{name:"Inizia il test"})).toBeDisabled();await expect(page.locator("main").getByRole("alert")).toContainText("Seleziona almeno un sottoargomento");
-  await page.getByRole("button",{name:"Sottoargomenti",exact:true}).click();await dialog.getByRole("checkbox",{name:"Senza sottoargomento",exact:true}).check();await dialog.getByRole("button",{name:"Conferma selezione (1)"}).click();
-  await expect(page.getByRole("radio",{name:/^24 domande/})).toBeChecked();await expect(page.getByText("Verrà selezionata casualmente 1 domanda.",{exact:true})).toBeVisible();
+  await page.goto(`/catalogo/${fixture.data.quiz.slug}/1`);
+  await page.getByRole("radio",{name:"Scelgo io"}).check();
+  await expect(page.getByRole("button",{name:"Inizia il test"})).toBeDisabled();
+  await expect(page.getByText("Seleziona almeno un sottoargomento per iniziare il test.",{exact:true})).toBeVisible();
+  await page.getByRole("checkbox",{name:"Senza sottoargomento",exact:true}).check();
+  await expect(page.getByRole("radio",{name:/^24 domande/})).toBeChecked();
+  await expect(page.getByText("1 domanda su 1 disponibile",{exact:true})).toBeVisible();
   const small=await begin(page);expect(small.questions).toHaveLength(1);expect(small.questions[0].metadata?.subtopic).toBeUndefined();await finish(page,small);
 });
 test("independent size: legacy no-subtopic mixed group and single-subtopic typed group use small pools",async({page})=>{
@@ -82,8 +83,9 @@ test("independent size: legacy no-subtopic mixed group and single-subtopic typed
     const extra=await openIndependentFixture(data);
     try{
       await page.goto(`/catalogo/${extra.data.quiz.slug}/1`);
-      await expect(page.getByRole("radio",{name:/^24 domande/})).toBeChecked();
-      await expect(page.getByRole("button",{name:"Sottoargomenti",exact:true})).toHaveCount(single?1:0);
+      if(single)await expect(page.getByRole("radio",{name:/^24 domande/})).toBeChecked();
+      else await expect(page.getByRole("combobox",{name:"Numero di domande"})).toHaveValue("24");
+      await expect(page.getByRole("radio",{name:"Scelgo io"})).toHaveCount(single?1:0);
       const a=await begin(page);expect(a.questions).toHaveLength(data.questions.length);expect(a.attemptSize).toBe(24);await finish(page,a,extra.data);
     }finally{await extra.close();}
   }

@@ -16,10 +16,10 @@ test.afterAll(async () => {
     await fixture.db.query("commit");
   } finally { await fixture.close(); }
 });
-test("subtopics: responsive search, all/none, keyboard/cancel, published union, corrections and retry", async ({ page }, info) => {
-  const data = subtopicQuiz(true, 23); data.quiz.slug = `subtopic-browser-${randomUUID()}`; slugs.push(data.quiz.slug);
-  data.filters = [{ key: "subtopic", label: "Sottoargomenti", values: Array.from({ length: 22 }, (_, i) => `tema-${i}`), labels: Array.from({ length: 22 }, (_, i) => ({ value: `tema-${i}`, label: `Tema ${String(i).padStart(2, "0")}` })) }];
-  data.questions = data.questions.map((q, i) => ({ ...q, metadata: { category: "preposizioni", ...(i === 22 ? {} : { subtopic: `tema-${i}` }) } }));
+test("subtopics learner setup: responsive search, all/none, keyboard selection, published union, corrections and retry", async ({ page }, info) => {
+  const data = subtopicQuiz(true, 56); data.quiz.slug = `subtopic-browser-${randomUUID()}`; slugs.push(data.quiz.slug);
+  data.filters = [{ key: "subtopic", label: "Sottoargomenti", values: Array.from({ length: 22 }, (_, i) => `sample-topic-${i}`), labels: Array.from({ length: 22 }, (_, i) => ({ value: `sample-topic-${i}`, label: `Tema ${String(i).padStart(2, "0")}` })) }];
+  data.questions = data.questions.map((q, i) => ({ ...q, metadata: { category: "preposizioni", ...(i === 55 ? {} : { subtopic: `sample-topic-${i < 22 ? i : 2 + (i % 20)}` }) } }));
   const quiz = randomUUID(), group = randomUUID(), revision = randomUUID();
   await fixture.db.query("begin");
   try {
@@ -33,33 +33,57 @@ test("subtopics: responsive search, all/none, keyboard/cancel, published union, 
     await fixture.db.query("update edition_revisions set status='published',published_at=now() where id=$1", [revision]); await fixture.db.query("update quiz_editions set visibility='published',active_revision_id=$1 where id=$2", [revision, group]); await fixture.db.query("commit");
   } catch (e) { await fixture.db.query("rollback"); throw e; }
   await page.goto(`/catalogo/${data.quiz.slug}/1`);
-  const trigger = page.getByRole("button", { name: "Sottoargomenti", exact: true });
-  await expect(trigger).toContainText("23 sottoargomenti selezionati su 23");
-  await expect(page.getByText("Il test contiene 23 domande.", { exact: true })).toBeVisible();
+  const manual = page.getByRole("radio", { name: "Scelgo io" });
+  const startButton = page.getByRole("button", { name: "Inizia il test" });
+  await expect(page.getByRole("radio", { name: "Tutti i sottoargomenti" })).toBeChecked();
+  await expect(page.getByText("24 domande su 56 disponibili")).toBeVisible();
   expect(await page.content()).not.toMatch(/acceptedAnswers|correctOptionId|Il pronome diretto maschile singolare è/);
-  await trigger.focus(); await page.keyboard.press("Enter");
-  const dialog = page.getByRole("dialog", { name: "Seleziona i sottoargomenti" }); const search = dialog.getByRole("searchbox");
-  await expect(search).toBeFocused(); await expect(search).toHaveCSS("font-size", "16px");
-  await expect(dialog.getByRole("checkbox", { name: "Senza sottoargomento", exact: true })).toBeChecked();
-  await dialog.getByRole("button", { name: "Deseleziona tutti", exact: true }).click();
-  await search.fill("tema 00"); await dialog.getByRole("checkbox", { name: "Tema 00", exact: true }).check();
-  await search.fill("tema 01"); await dialog.getByRole("checkbox", { name: "Tema 01", exact: true }).check();
-  await search.fill("impossibile"); await expect(dialog.getByText(/Nessun sottoargomento trovato/)).toBeVisible();
-  await dialog.getByRole("button", { name: "Seleziona tutti", exact: true }).click(); await expect(dialog.getByRole("button", { name: "Conferma selezione (23)" })).toBeVisible();
-  await dialog.getByRole("button", { name: "Annulla", exact: true }).click(); await expect(trigger).toBeFocused();
-  await trigger.click(); await dialog.getByRole("button", { name: "Deseleziona tutti", exact: true }).click(); await page.keyboard.press("Escape"); await expect(trigger).toBeFocused();
-  await trigger.click();
-  const close = dialog.getByRole("button", { name: "Chiudi senza confermare" }); await close.focus(); await page.keyboard.press("Shift+Tab"); await expect(dialog.getByRole("button", { name: "Conferma selezione (23)" })).toBeFocused(); await page.keyboard.press("Tab"); await expect(close).toBeFocused();
-  for (const element of await dialog.locator("button:visible,label:has(input):visible").all()) { const box = (await element.boundingBox())!; expect(box.height).toBeGreaterThanOrEqual(44); expect(box.x).toBeGreaterThanOrEqual(0); expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width); }
+  await expect(startButton).toHaveCount(1);
+  const preparationRequests: { filters: { subtopic?: string[] } }[] = [];
+  page.on("request", request => {
+    if (new URL(request.url()).pathname === "/api/practice/prepare") preparationRequests.push(request.postDataJSON());
+  });
+  const longer = page.getByRole("radio", { name: /48 domande/ });
+  await page.getByText("Lungo", { exact: true }).click();
+  await expect(page.getByText("48 domande su 56 disponibili")).toBeVisible();
+  await manual.focus();
+  await expect(manual).toBeFocused();
+  await page.keyboard.press("Space");
+  expect(await manual.evaluate(element => getComputedStyle(element.closest("label")!).outlineStyle)).toBe("solid");
+  await expect(startButton).toBeDisabled();
+  await expect(page.getByText(/Seleziona almeno un sottoargomento/)).toBeVisible();
+  await expect(page.getByText(/Controlla i filtri/)).toHaveCount(0);
+  await expect(page.getByRole("searchbox")).toHaveCount(0);
+  await expect(page.getByRole("checkbox", { name: "Senza sottoargomento" })).toBeVisible();
+  await expect(page.getByText("sample-topic-0", { exact: true })).toHaveCount(0);
+  const first = page.getByRole("checkbox", { name: "Tema 00", exact: true });
+  await first.check();
+  await page.getByRole("button", { name: "Deseleziona tutti" }).click();
+  await expect(startButton).toBeDisabled();
+  await expect(longer).toBeChecked();
+  await page.getByText("Cerca un sottoargomento", { exact: true }).click();
+  const search = page.getByRole("searchbox");
+  await expect(search).toHaveCSS("font-size", "16px");
+  await search.fill("impossibile");
+  await expect(page.getByText(/Nessun sottoargomento trovato/)).toBeVisible();
+  await search.fill("tema 00");
+  await first.check();
+  await search.fill("tema 01");
+  await page.getByRole("checkbox", { name: "Tema 01", exact: true }).check();
+  await search.clear();
+  await expect(first).toBeChecked();
+  await expect(page.getByText("2 domande su 2 disponibili")).toBeVisible();
+  for (const element of await page.locator("main label:has(input):visible").all()) {
+    const box = (await element.boundingBox())!;
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: info.outputPath("subtopics-selector.png") });
-  await dialog.getByRole("button", { name: "Deseleziona tutti", exact: true }).click(); await dialog.getByRole("button", { name: "Conferma selezione (0)" }).click();
-  await expect(page.getByRole("button", { name: "Inizia il test" })).toBeDisabled(); await expect(page.locator("main").getByRole("alert")).toContainText("Seleziona almeno un sottoargomento");
-  await trigger.click(); await search.fill("Tema 00"); await dialog.getByRole("checkbox", { name: "Tema 00", exact: true }).check(); await search.fill("Tema 01"); await dialog.getByRole("checkbox", { name: "Tema 01", exact: true }).check(); await search.clear();
-  await expect(dialog.getByRole("checkbox", { name: "Tema 00", exact: true })).toBeChecked(); await dialog.getByRole("button", { name: "Conferma selezione (2)" }).click();
-  await expect(page.getByText("Il test contiene 2 domande.", { exact: true })).toBeVisible();
   const start = page.waitForResponse("**/api/attempts/start"); await page.getByRole("button", { name: "Inizia il test" }).click(); const attempt: PublicAttempt = await (await start).json();
-  expect(attempt.filters.subtopic).toEqual(["tema-0", "tema-1"]); expect(attempt.questions).toHaveLength(2); expect(attempt.questions.every(q => ["tema-0", "tema-1"].includes(q.metadata?.subtopic ?? ""))).toBe(true); expect(JSON.stringify(attempt)).not.toMatch(/acceptedAnswers|correctOptionId|explanation/);
+  expect(attempt.filters.subtopic).toEqual(["sample-topic-0", "sample-topic-1"]); expect(attempt.questions).toHaveLength(2); expect(attempt.questions.every(q => ["sample-topic-0", "sample-topic-1"].includes(q.metadata?.subtopic ?? ""))).toBe(true); expect(JSON.stringify(attempt)).not.toMatch(/acceptedAnswers|correctOptionId|explanation/);
+  expect(preparationRequests.every(request => request.filters.subtopic?.length !== 0)).toBe(true);
   for (const [index, question] of attempt.questions.entries()) {
     const original = data.questions.find(q => q.id === question.id)!;
     if (original.type === "text-input") await page.getByRole("textbox").fill(original.acceptedAnswers[0]);

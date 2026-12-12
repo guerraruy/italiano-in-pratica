@@ -17,7 +17,7 @@ import type { AttemptFilters, PracticeSubject, PublicAttempt } from "@/lib/attem
 import type { AttemptResult } from "@/lib/attempts/result";
 import { practiceIt as t } from "@/lib/strings/practice-it";
 
-export function Practice({ editionId, subject, categoryHref = "/", children, prepared, onStarted, onStartBusyChange }: { editionId: string; subject: PracticeSubject | null; categoryHref?: string; children?: ReactNode; prepared?: { filters: AttemptFilters; count: number; size: AttemptSize; revision?: string }; onStarted?: () => void; onStartBusyChange?: (busy: boolean) => void }) {
+export function Practice({ editionId, subject, categoryHref = "/", children, prepared, inlineStart, onStarted, onStartBusyChange }: { editionId: string; subject: PracticeSubject | null; categoryHref?: string; children?: ReactNode; inlineStart?: boolean; prepared?: { filters: AttemptFilters; count: number; size: AttemptSize; revision?: string }; onStarted?: () => void; onStartBusyChange?: (busy: boolean) => void }) {
   const [selection, setSelection] = useState<PracticeSelection>(() => practiceDefaults(subject));
   const configuration = prepared ? { filters: prepared.filters, count: prepared.count, combinationSizes: [] } : practiceConfiguration(subject, selection);
   const independent = subject?.independentSize === true;
@@ -46,7 +46,7 @@ export function Practice({ editionId, subject, categoryHref = "/", children, pre
   const unfinished = attempt !== null && result === null;
   const emptySelection = subject?.controls.some((control) => control.multiple && (selection[control.key] as string[]).length === 0);
   const invalidSelection = subject?.id === "conjugation" ? t.incompleteConjugation : independent ? t.independentSize.invalid : t.selection;
-  const selectionError = prepared ? prepared.count > 5000 ? t.attemptCapacity : "" : !subject ? t.subjectUnavailable : configuration ? actualCount > 5000 ? t.attemptCapacity : ""
+  const selectionError = prepared ? prepared.count > 5000 ? (inlineStart ? t.subtopicSetup.capacity : t.attemptCapacity) : "" : !subject ? t.subjectUnavailable : configuration ? actualCount > 5000 ? t.attemptCapacity : ""
     : emptySelection ? (subject.id === "conjugation" ? t.noConjugation : subject.controls.some(c => c.key === "subtopic") ? t.subtopics.empty : t.noTypes) : invalidSelection;
 
   function applySelection(next: PracticeSelection) {
@@ -138,6 +138,11 @@ export function Practice({ editionId, subject, categoryHref = "/", children, pre
     {children}
   </>;
   if (result) return <>{navigation}<Results attempt={attempt} result={result} busy={busy} savingAgain={savingAgain} error={error} onRetry={() => void start(true)} onSaveAgain={() => void submit(true)} /></>;
+  if (!attempt && inlineStart && prepared) return <div className="sm:shrink-0">
+    {(selectionError || error) && <p role="alert" className="mb-2 max-w-sm text-red-800">{selectionError || error}</p>}
+    <button type="button" className="action-primary w-full sm:w-auto" disabled={busy || !!selectionError}
+      onClick={() => void start()}>{busy ? t.starting : t.start}</button>
+  </div>;
   if (!attempt) return <>{navigation}<section className="mt-5 rounded-2xl border border-stone-200 bg-white p-5 sm:p-6" aria-labelledby="practice-title">
     <h2 id="practice-title" className="text-2xl font-semibold text-primary-ink">{t.configure}</h2>
     <p className="mt-2 text-stone-600">{subject?.id === "conjugation" ? t.instructionsConjugation : t.instructions}</p>

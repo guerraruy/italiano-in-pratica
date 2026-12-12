@@ -19,8 +19,11 @@ export async function getPracticeSetup(slug: string, number: number) {
   if (!edition) return null;
   const prepared = await client.rpc("qs_prepare", { target: edition.id });
   if (!prepared.error) {
-    if (!preparationSchema.safeParse(prepared.data).success) throw fail();
-    return { editionId: edition.id as string, subject: null, selective: { category: quiz.primary_category as string } };
+    const parsed = preparationSchema.safeParse(prepared.data);
+    if (!parsed.success) throw fail();
+    const { dimensions, independentSize, publicationToken } = parsed.data;
+    const subtopicRevision = independentSize && dimensions?.length === 1 && dimensions[0] === "subtopic" ? publicationToken : undefined;
+    return { editionId: edition.id as string, subject: null, selective: { category: quiz.primary_category as string, subtopicRevision } };
   }
   if (!missingReader(prepared.error)) throw fail();
   const { data: revision, error: revisionError } = await client.from("published_revisions")

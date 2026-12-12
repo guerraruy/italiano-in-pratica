@@ -1,5 +1,7 @@
 'use client';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import Link from 'next/link';
+import { SubtopicSetup } from './subtopic-setup';
 import { Practice } from './practice';
 import type { AttemptFilters } from '@/lib/attempts/public-attempt';
 import type { Preparation } from '@/lib/question-storage/retrieval';
@@ -62,25 +64,30 @@ export function SelectivePractice({ editionId, selective, categoryHref, children
     subject?: unknown;
     selective?: {
         category: string;
+        subtopicRevision?: string;
     };
     categoryHref?: string;
     children?: ReactNode;
 }) {
-    const initialized = useRef(false);
+    const topicRevision = selective?.subtopicRevision;
+    const initialized = useRef(!!topicRevision);
     const [filters, setFilters] = useState<AttemptFilters>({});
-    const [size, setSize] = useState<AttemptSize>('all');
-    const [prepared, setPrepared] = useState<Preparation | null>(null);
+    const [size, setSize] = useState<AttemptSize>(topicRevision ? 24 : 'all');
+    const [preparation, setPrepared] = useState<{ filters: AttemptFilters; size: AttemptSize; data: Preparation } | null>(null);
+    const prepared = preparation?.filters === filters && preparation.size === size ? preparation.data : null;
     const [error, setError] = useState('');
     const [started, setStarted] = useState(false);
     const [starting, setStarting] = useState(false);
     const [reload, setReload] = useState(0);
+    const empty = !!topicRevision && filters.subtopic?.length === 0;
     useEffect(() => {
+        if (empty) return;
         const controller = new AbortController();
         async function load() { try {
             const r = await fetch('/api/practice/prepare', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ editionId, filters, attemptSize: size }), signal: controller.signal });
             const data = await r.json();
             if (!r.ok) {
-                if (r.status === 400 && size !== 'all') {
+                if (!topicRevision && r.status === 400 && size !== 'all') {
                     if (!controller.signal.aborted)
                         setSize('all');
                     return;
@@ -96,7 +103,11 @@ export function SelectivePractice({ editionId, selective, categoryHref, children
                         return;
                     }
                 }
-                setPrepared(data);
+                if (topicRevision && data.publicationToken !== topicRevision) {
+                    setError(practiceIt.subtopics.publicationChanged);
+                    return;
+                }
+                setPrepared({ filters, size, data });
             }
         }
         catch {
@@ -105,7 +116,28 @@ export function SelectivePractice({ editionId, selective, categoryHref, children
         } }
         void load();
         return () => controller.abort();
-    }, [editionId, filters, size, reload]);
+    }, [editionId, filters, size, reload, empty, topicRevision]);
+    if (topicRevision) {
+        const clear = () => { setPrepared(null); setError(''); };
+        return <>
+          {!started && <Link className="mb-3 inline-flex min-h-11 items-center gap-2 font-semibold text-primary-ink hover:underline" href={categoryHref ?? '/'}>
+            <span aria-hidden="true">←</span> Torna ai gruppi
+          </Link>}
+          {children}
+          <SubtopicSetup editionId={editionId} revision={topicRevision} selected={filters.subtopic}
+            onChange={values => { clear(); setFilters(values ? { subtopic: values } : {}); }}
+            size={size} onSize={value => { clear(); setSize(value); }}
+            busy={starting} started={started} prepared={prepared}
+            error={error} onRetry={() => {
+              clear(); setReload(n => n + 1);
+            }}>
+            {prepared ? <Practice key={JSON.stringify([filters, size])} editionId={editionId} subject={null} inlineStart
+              prepared={{ filters, count: prepared.selectedCount, size, revision: prepared.publicationToken }}
+              categoryHref={categoryHref} onStarted={() => setStarted(true)} onStartBusyChange={setStarting} />
+              : <button type="button" className="action-primary w-full sm:w-auto" disabled>{practiceIt.start}</button>}
+          </SubtopicSetup>
+        </>;
+    }
     const dimensions = prepared?.dimensions ?? (selective?.category === 'conjugation' ? ['verb', 'tense', 'polarity'] : selective?.category === 'pronouns' ? ['category'] : ['subtopic']);
     return <>{children}{!started && <><fieldset disabled={starting} className="mt-5 space-y-3"><legend className="sr-only">Filtri del test</legend>{dimensions.map(d => <InventoryControl key={d} editionId={editionId} dimension={d} values={filters[d as keyof AttemptFilters]} onChange={values => { setPrepared(null); setError(''); setFilters(current => { const next = { ...current }; if (values === undefined)
             delete next[d as keyof AttemptFilters];

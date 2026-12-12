@@ -10,7 +10,7 @@ This is disabled-backend preparation. The migration and tests are authored for d
 |---|---|
 | `qs_categories_page` | anon/authenticated; at most 100 current public category IDs, keyset cursor. No group/question bank. |
 | `qs_catalog_page` | anon/authenticated; at most 50 groups, category/slug scoping and slug/number keyset cursor. Safe published headers/counts/categories only. Direct group lookup uses the slug plus number cursor and a one-row page. |
-| `qs_inventory_page` | anon/authenticated; actual values for one group/dimension, literal prefix up to 120 characters, at most 100 values. Cursor ordering is `(left(value,120) COLLATE C, H(value), value COLLATE C)` (the final value is a defensive legacy collision tie-breaker); exact values remain authoritative. |
+| `qs_inventory_page` | Actual values for one group and dimension, available to anon/authenticated. Accepts a literal ID prefix up to 120 characters and returns at most 100 values. Cursor ordering is `(left(value,120) COLLATE C, H(value), value COLLATE C)`. The final value is a defensive legacy collision tie-breaker. See the subtopic projection below. |
 | `qs_prepare` | anon/authenticated; validated filters/size, exact selectable counts, available sizes, capability/dimensions and publication token. No prompts, keys, IDs or block matrix. |
 | `qs_select_attempt` | service only; expected publication/count, complete eligibility/coverage, selected public items/settings in original source order. At most 5,000 items and response below 4 MiB. Server signing/shuffling remains separate. |
 | `qs_study_availability` | anon/authenticated; one verb in the fixed study group's current publication, available complete tenses only. |
@@ -19,6 +19,12 @@ This is disabled-backend preparation. The migration and tests are authored for d
 Catalog/inventory pages stop at both row and conservative serialized-byte budgets below 128 KiB. An individually oversized value fails explicitly rather than returning an empty advancing page or truncating text. HTTP inventory cursors bind group, dimension, prefix and revision; they encode public paging values, not secret authorization. Stale publication tokens return 409. Category cursors bind the requested category. Catalog pages reflect their own current MVCC publication snapshot; they are not an export frozen across multiple publications.
 
 Private helpers are `qs_read_revision`, `qs_candidates`, `qs_check_filters`, `qs_blocks`, `qs_choose_blocks`, `qs_selection_ids`, and `qs_public_items`. PUBLIC/anon/authenticated/service_role cannot execute them or read raw companion relations. New definer functions use qualified static SQL, empty search paths and 15-second statement budgets. Mutation/activation guards, default-deny RLS, service table restrictions and S-QS-04 grading/history grants remain unchanged.
+
+### Published subtopic labels
+
+`20261212000000_public_subtopic_labels.sql` adds a `labels` array aligned by index with `values` for the subtopic dimension. Legacy labels come from the active revision’s JSON declarations. Native labels come from that revision’s normalized declarations, joined to its generation-matched inventory by hash and exact ID. Undeclared labels use the existing readable slug fallback. Mixed pools use **Senza sottoargomento** for `__unassigned`.
+
+Subtopic search also matches a case-insensitive literal substring of the display label. This can examine all actual subtopic values for the active revision. Native inventory reads use the derived entries and their stored hashes, while legacy discovery aggregates published question metadata. Both arrays count against the page byte budget. The browser pins the initial inventory request to the preparation page’s publication and orders loaded choices by Italian label. The ID-based cursor stays stable across queries with the same revision and search.
 
 ## Explicit backend dispatch and summary handoff
 

@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { openIndependentFixture } from "../fixtures/independent-database";
 import { subtopicQuiz } from "../fixtures/subtopics";
 import type { PublicAttempt } from "@/lib/attempts/public-attempt";
+import { subtopicLabel } from "@/lib/quiz/subtopics";
 import { practiceIt as t } from "@/lib/strings/practice-it";
 let fixture: Awaited<ReturnType<typeof openIndependentFixture>>;
 test.beforeAll(async () => {
@@ -20,13 +21,16 @@ for (const size of [12, 24, 48, "all"] as const) test(`direct submission: missin
     expect(login.status()).toBe(200);
   }
   await page.goto(`/catalogo/${fixture.data.quiz.slug}/1`);
-  const subtopics = page.getByRole("group", { name: "Sottoargomenti", exact: true });
-  await expect(subtopics.getByRole("checkbox", { name: "Tutti", exact: true })).toBeChecked();
-  await subtopics.getByRole("checkbox", { name: "Tutti", exact: true }).uncheck();
-  await expect(subtopics.getByRole("checkbox")).toHaveCount(23);
-  for (const value of fixture.data.filters![0].values) await subtopics.getByRole("checkbox", { name: value, exact: true }).check();
-  await expect(subtopics.getByRole("status")).toHaveText("22 valori selezionati");
-  await page.getByRole("combobox", { name: "Numero di domande", exact: true }).selectOption(String(size));
+  const allTopics = page.getByRole("radio", { name: t.subtopics.all });
+  await expect(allTopics).toBeChecked();
+  await page.getByRole("radio", { name: t.subtopics.manual }).check();
+  const subtopics = page.getByRole("group", { name: t.subtopics.list, exact: true });
+  await expect(subtopics.getByRole("checkbox")).toHaveCount(22);
+  for (const value of fixture.data.filters![0].values) {
+    await subtopics.getByRole("checkbox", { name: subtopicLabel(value), exact: true }).check();
+  }
+  await expect(page.getByText("22 sottoargomenti selezionati", { exact: true })).toBeVisible();
+  if (size !== 24) await page.getByText(t.subtopicSetup.durations[size], { exact: true }).click();
   const pending = page.waitForResponse("**/api/attempts/start"); await page.getByRole("button", { name: t.start }).click();
   const started = await pending; expect(started.status()).toBe(201); const a: PublicAttempt = await started.json();
   expect(a.questions).toHaveLength(size === "all" ? 66 : size); expect(a.filters.subtopic).toHaveLength(22);
@@ -117,7 +121,7 @@ test("direct submission: an entirely unanswered test saves and reconstructs all 
   const learner=await fixture.identity("student");
   expect((await page.request.post("/api/auth/learner-login",{headers:{origin:"http://127.0.0.1:3100"},data:{email:learner.email,password:learner.password}})).status()).toBe(200);
   await page.goto(`/catalogo/${fixture.data.quiz.slug}/1`);
-  await page.getByRole("combobox",{name:"Numero di domande",exact:true}).selectOption("12");
+  await page.getByText(t.subtopicSetup.durations[12],{exact:true}).click();
   const pending=page.waitForResponse("**/api/attempts/start");await page.getByRole("button",{name:t.start}).click();
   const a:PublicAttempt=await(await pending).json();expect(a.questions).toHaveLength(12);
   for(let i=0;i<11;i++)await page.getByRole("button",{name:t.next,exact:true}).click();
