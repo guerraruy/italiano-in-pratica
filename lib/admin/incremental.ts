@@ -21,6 +21,21 @@ export async function getGroupWorkingSource(id: string) {
   return { group, drafts, draftId: drafts[0]?.id as string | undefined, revisionId: revisionId as string };
 }
 
+export async function getLegacyImportOverview(activeId: string | null, draftId?: string) {
+  const { client } = await requireAdmin();
+  async function facts(id: string) {
+    const [{ data, error }, { count, error: countError }] = await Promise.all([
+      client.from("edition_revisions").select("title,number,incremental_imports").eq("id", id).single(),
+      client.from("revision_questions").select("question_id", { count: "exact", head: true }).eq("revision_id", id),
+    ]);
+    if (error || countError || count === null || !data) throw new ImportError(t.unavailable, 503);
+    const batches = z.array(z.object({ count: z.number().int().positive() })).safeParse(data.incremental_imports);
+    return { title: String(data.title), number: Number(data.number), count, lastBatch: batches.success ? batches.data.at(-1)?.count : undefined };
+  }
+  const [active, draft] = await Promise.all([activeId ? facts(activeId) : null, draftId ? facts(draftId) : null]);
+  return { active, draft };
+}
+
 export async function previewIncremental(id: string, raw: string, source: unknown) {
   await requireAdmin();
   if (!importSource.safeParse(source).success) throw new ImportError(t.invalid);
@@ -56,5 +71,5 @@ export async function applyIncremental(id: string, raw: string, source: unknown,
   }
   const result = z.uuid().safeParse(data);
   if (!result.success) throw new ImportError(t.unavailable, 503);
-  return { success: true as const, id: result.data };
+  return { success: true as const, id: result.data, inserted: preview.summary.incoming, total: preview.summary.total };
 }

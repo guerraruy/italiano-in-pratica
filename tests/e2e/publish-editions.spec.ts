@@ -38,7 +38,7 @@ test("publish-editions: import, preview, edit and publish independent 30/40 pool
     const datasets: QuizImportV1[]=[];
     for(const number of [1,2]) {
       const data: QuizImportV1=JSON.parse(readFileSync(`tests/fixtures/database/edition-${number}.json`,"utf8")); data.quiz.slug=slug; data.quiz.title=`Test pubblicazione ${slug}`; datasets.push(data);
-      await page.goto("/admin/importa"); await page.getByLabel("Operazione",{exact:true}).selectOption("new-edition"); await page.getByLabel("Contenuto JSON").fill(JSON.stringify(data)); await page.getByRole("button",{name:"Valida e salva bozza"}).click();
+      await page.goto("/admin/importa?avanzate=1"); await page.getByLabel("Operazione",{exact:true}).selectOption("new-edition"); await page.getByLabel("Contenuto JSON").fill(JSON.stringify(data)); await page.getByRole("button", { name: "Anteprima dell’importazione" }).click(); await page.getByRole("button",{name:"Valida e salva bozza"}).click();
       await expect(page).toHaveURL(/\/admin\/bozze\/[a-f0-9-]+$/); await expect(page.getByRole("main")).toContainText(`Domande: ${number===1?30:40}`);
       const previewUrl=page.url(); const id=previewUrl.split("/").pop()!;
       expect((await study.request.get(`http://127.0.0.1:3100/api/admin/drafts/${id}`)).status()).toBe(401);

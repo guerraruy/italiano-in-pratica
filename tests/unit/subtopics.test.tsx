@@ -13,7 +13,7 @@ import { selectionFiltersSchema } from "@/lib/attempts/validation";
 import { VerbMultiSelector } from "@/components/verb-multi-selector";
 import { UNSUBDIVIDED } from "@/lib/quiz/subtopics";
 import { mergeIncremental } from "@/lib/admin/incremental-merge";
-import { AdminImport } from "@/components/admin-import";
+import { AdminAdvancedImport as AdminImport } from "@/components/admin-advanced-import";
 import { importReport } from "@/lib/admin/subtopic-import";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 import { issueAttempt, verifyAttempt } from "@/lib/attempts/envelope";
@@ -139,17 +139,22 @@ it("previews the complete question prompt, readable correct choice and typed alt
   expect(screen.getByText("Risposte corrette: sono andato; sono andata", { exact: true })).toBeVisible();
 });
 
-it("does not retain preview intent after native validation blocks an incomplete form", async () => {
-  const fetcher = vi.fn().mockResolvedValue({ status: 201, json: async () => ({ id: "40000000-0000-4000-8000-000000000001" }) });
+it("does not send an incomplete preview or carry its operation flag into the save", async () => {
+  const data = basicQuiz();
+  const fetcher = vi.fn().mockResolvedValueOnce({ status: 200, json: async () => ({ preview: true, data,
+    report: { category: "Articoli", group: "Gruppo 1", total: 2, subtopicCount: 0, subtopics: [] }, token: "preview-proof" }) })
+    .mockResolvedValueOnce({ status: 201, json: async () => ({ id: "40000000-0000-4000-8000-000000000001" }) });
   vi.stubGlobal("fetch", fetcher);
   const user = userEvent.setup(); render(<AdminImport />);
   await user.click(screen.getByRole("button", { name: "Anteprima dell’importazione" }));
   expect(fetcher).not.toHaveBeenCalled();
   await user.selectOptions(screen.getByLabelText("Operazione"), "new-edition");
   await user.type(screen.getByLabelText("Contenuto JSON"), "contenuto");
-  await user.click(screen.getByRole("button", { name: "Valida e salva bozza" }));
-  expect(fetcher).toHaveBeenCalledTimes(1);
-  expect(fetcher.mock.calls[0][1].headers).not.toHaveProperty("X-Import-Preview");
+  await user.click(screen.getByRole("button", { name: "Anteprima dell’importazione" }));
+  await user.click(await screen.findByRole("button", { name: "Valida e salva bozza" }));
+  expect(fetcher).toHaveBeenCalledTimes(2);
+  expect(fetcher.mock.calls[0][1].headers).toHaveProperty("X-Import-Preview", "true");
+  expect(fetcher.mock.calls[1][1].headers).not.toHaveProperty("X-Import-Preview");
 });
 
 it("compresses large signed selections within retry limits while preserving legacy, session and signature checks", () => {

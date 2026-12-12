@@ -117,12 +117,9 @@ Sample Italian labels (illustrative): `Tutti i test`, `Scegli un test`, `Gruppo 
 
 ### UJ-03: Import and publish
 
-1. In a ChatGPT conversation, request a quiz in the documented JSON contract.
-2. As an admin, import the file or paste JSON.
-3. Validate the data structure and content constraints; show errors with precise field/question references in Italian.
-4. Preview the full quiz, including the answer key, with the same core rendering used by students.
-5. Save it as a draft; edit errors if necessary; publish explicitly.
-6. The new edition appears in the public catalog without a new deployment.
+1. As an admin, choose whether to create a group or add questions to a selected group. Opening import from a group preselects it.
+2. Select a JSON v1 file. The application validates it, prepares or reuses the working draft, saves the questions and checks completeness automatically. The same page shows the persisted result and is ready for another file. Optional paste, preview and editing remain available.
+3. Review any coverage gaps and fix them in the draft. Publish explicitly when ready. The published group appears in the catalog without a new deployment.
 
 ### UJ-04: Publish several editions
 
@@ -441,7 +438,7 @@ Group management provides a separate destructive Italian action, a live authoriz
 
 ## PM3-08 — Incremental JSON Import for Existing Groups
 
-Verified, approved administrators can explicitly append new JSON v1 questions to an existing group through **Aggiungi domande da JSON**. A read-only preview distinguishes incoming structural validity, merge validity and publication readiness before confirmation. The sole editable draft is retained. On the legacy backend, when none exists, the current visible published snapshot seeds a correction draft in the same append transaction. The scalable backend instead uses the resumable hidden reference fork defined in S-QS-06 below. Ambiguous multiple drafts and archived/unavailable targets fail safely. No independent group or automatic publication is created.
+Verified, approved administrators can explicitly append new JSON v1 questions to an existing group through **Aggiungi domande da JSON**. File selection starts validation and additive draft saving. The same page shows the saved count and publication readiness separately. An optional preview remains available. The sole editable draft is retained. On the legacy backend, when none exists, the current visible published snapshot seeds a correction draft in the same append transaction. The scalable backend instead uses the resumable hidden reference fork defined in S-QS-06 below. Ambiguous multiple drafts and archived/unavailable targets fail safely. No independent group or automatic publication is created.
 
 Append preserves every existing question ID, prompt, answer, explanation and stored order, the target title/settings/selection policy, primary category, active pointer and immutable history. Incoming duplicate IDs or IDs already in the target block the entire operation; distinct IDs with coincident text are retained with a review warning. Compatible filter values are unioned without removing existing values. Structural errors block saving; merged coverage gaps warn in drafts and remain mandatory publication errors, including advertised conjugation verb × tense gaps. Explicit publication and original-revision grading are unchanged. See QUIZ_SCHEMA for field compatibility and README for the administrator workflow.
 

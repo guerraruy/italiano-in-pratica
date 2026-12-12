@@ -1,4 +1,5 @@
 "use client";
+import { useAdminUnsaved } from "./use-admin-unsaved";
 import { abuseIt } from "@/lib/strings/abuse-it";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -23,12 +24,7 @@ export function AdminEditor({ id, version, initial, itemSave, onDirty }: { id: s
   const locked = useRef(false);
   const feedback = useRef<HTMLDivElement>(null);
   useEffect(() => { if (issues.length) feedback.current?.focus(); }, [issues]);
-  useEffect(() => {
-    if (!dirty) return;
-    const unload = (e: BeforeUnloadEvent) => { e.preventDefault(); };
-    window.addEventListener("beforeunload", unload);
-    return () => window.removeEventListener("beforeunload", unload);
-  }, [dirty]);
+  useAdminUnsaved(dirty && !itemSave);
   const change = (next: QuizImportV1) => { setData(next); setDirty(true); };
   const question = data.questions[selected];
   const update = (next: ImportedQuestion) => change({ ...data, questions: data.questions.map((q, i) => i === selected ? next : q) });

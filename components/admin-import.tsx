@@ -1,114 +1,124 @@
 "use client";
-import { PromptReview } from "@/components/prompt-review";
-import { JsonFileInput } from "@/components/json-file-input";
-import type { PromptProposal } from "@/lib/quiz/prompt-normalization";
-import { abuseIt } from "@/lib/strings/abuse-it";
-import { useRef, useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
-import { importIt as t } from "@/lib/strings/import-it";
-import { AdminPreviewQuestion } from "@/components/admin-preview-question";
-import type { QuizImportV1 } from "@/lib/validation/import-schema";
-import type { importReport } from "@/lib/admin/subtopic-import";
-import { adminIt } from "@/lib/strings/admin-it";
 
-type Issue = { path: string; message: string };
-class ImportFeedback extends Error {}
-function answerText(question: QuizImportV1["questions"][number]) {
-  return question.type === "text-input" ? question.acceptedAnswers.join("; ")
-    : question.options.find(option => option.id === question.correctOptionId)?.text ?? "";
+import Link from "next/link";
+import { useState, type Dispatch, type SetStateAction } from "react";
+import { AdminBatchImport } from "./admin-batch-import";
+import { readDestination } from "@/lib/admin/run-json-import";
+import type { ImportDestination } from "@/lib/admin/scalable-import-model";
+import { primaryCategoryLabel } from "@/lib/quiz/exercise-family";
+import { addedQuestionsIt, questionCountIt, scalableImportsIt } from "@/lib/strings/scalable-imports-it";
+
+export type ImportGroupChoice = { id: string; label: string };
+const selectClass = "min-h-12 w-full min-w-0 rounded-lg border border-stone-500 bg-white p-3 text-base";
+
+type ImportProps = {
+  groups: ImportGroupChoice[];
+  initialGroup?: string;
+  initialDestination?: ImportDestination;
+  initialError?: string;
+};
+
+export function AdminImport(props: ImportProps) {
+  const [route, setRoute] = useState(props);
+  const [busy, setBusy] = useState(false);
+  const [uncertain, setUncertain] = useState(false);
+  const [unsaved, setUnsaved] = useState(false);
+  const routeChanged = route.initialGroup !== props.initialGroup;
+  if (routeChanged && !busy && !uncertain && !unsaved) setRoute(props);
+
+  return <>
+    {routeChanged && unsaved && !busy && !uncertain && <button className="action-secondary" onClick={() => {
+      if (window.confirm(scalableImportsIt.leave)) setUnsaved(false);
+    }}>Apri il gruppo richiesto</button>}
+    <ImportWorkspace key={route.initialGroup ?? "new"} {...route}
+      busy={busy} uncertain={uncertain} unsaved={unsaved} setBusy={setBusy} setUncertain={setUncertain} setUnsaved={setUnsaved} />
+  </>;
 }
-export function AdminImport() {
-  const router = useRouter();
-  const formElement = useRef<HTMLFormElement>(null);
-  const previewing = useRef(false);
-  const [simplify, setSimplify] = useState(false);
-  const [convert, setConvert] = useState(false);
-  const [preview, setPreview] = useState<{ data: QuizImportV1; report: ReturnType<typeof importReport>; token: string; proposals?: PromptProposal[]; simplified?: boolean } | null>(null);
-  const [detected, setDetected] = useState<{ label: string; count: number }[]>([]);
-  const [questionIndex, setQuestionIndex] = useState(0);
-  const locked = useRef(false);
-  const [source, setSource] = useState("paste");
-  const [pending, setPending] = useState(false);
-  const [issues, setIssues] = useState<Issue[]>([]);
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (locked.current) return;
-    locked.current = true;
-    setPending(true); setIssues([]);
-    const form = new FormData(event.currentTarget);
-    try {
-      const file = form.get("file");
-      if (source === "file" && (!(file instanceof File) || !file.size)) throw new ImportFeedback(t.invalid);
-      if (source === "file" && (file as File).size > 2097152) throw new ImportFeedback(t.tooLarge);
-      const raw = source === "file" ? file as File : String(form.get("json") ?? "");
-      const response = await fetch("/api/admin/import", { method: "POST", headers: {
-        "Content-Type": "application/json", "X-Import-Prompts": simplify ? "simplify" : "preserve", "X-Import-Action": String(form.get("action")), "X-Import-Source": source,
-        ...(previewing.current ? { "X-Import-Preview": "true" } : {}),
-        ...(convert ? { "X-Import-Category": String(form.get("destination") ?? ""), "X-Import-Convert": form.get("confirm-conversion") === "on" ? "confirmed" : "" } : {}),
-        ...(preview ? { "X-Import-Preview-Token": preview.token } : {}),
-      }, body: raw });
-      const result = await response.json();
-      if (Array.isArray(result.detectedCategories)) setDetected(result.detectedCategories);
-      if (response.status === 200 && result.preview === true) { setPreview(result); setQuestionIndex(0); return; }
-      if (response.status === 201 && typeof result.id === "string" && /^[a-f0-9-]{36}$/.test(result.id)) {
-        router.push(`/admin/bozze/${result.id}`); return;
-      }
-      if (response.status === 429) throw new ImportFeedback(abuseIt.limited);
-      if (response.status === 401 || response.status === 403) throw new ImportFeedback(response.status === 401 ? adminIt.expired : adminIt.denied);
-      if ([400, 409, 413, 422].includes(response.status) && Array.isArray(result.errors)) setIssues(result.errors);
-      else throw new ImportFeedback(t.unavailable);
-    } catch (error) { setIssues([{ path: "$", message: error instanceof ImportFeedback ? error.message : t.unavailable }]); }
-    finally { locked.current = false; previewing.current = false; setPending(false); }
+
+function ImportWorkspace({ groups, initialGroup = "", initialDestination, initialError = "", busy, uncertain, unsaved, setBusy, setUncertain, setUnsaved }: ImportProps & {
+  busy: boolean;
+  uncertain: boolean;
+  unsaved: boolean;
+  setBusy: Dispatch<SetStateAction<boolean>>;
+  setUncertain: Dispatch<SetStateAction<boolean>>;
+  setUnsaved: Dispatch<SetStateAction<boolean>>;
+}) {
+  const [operation, setOperation] = useState(initialGroup ? "append" : "new");
+  const [groupId, setGroupId] = useState(initialGroup);
+  const [destination, setDestination] = useState(initialDestination);
+  const [options, setOptions] = useState(groups);
+  const [loadingGroup, setLoadingGroup] = useState(false);
+  const [error, setError] = useState(initialError);
+  const disabled = loadingGroup || busy || uncertain;
+  const changes = destination?.active && destination.native?.overview?.changes;
+
+  function rememberGroup(id: string) {
+    const url = new URL(window.location.href);
+    if (id) url.searchParams.set("gruppo", id);
+    else url.searchParams.delete("gruppo");
+    window.history.replaceState(null, "", url);
   }
-  const control = "min-h-12 w-full min-w-0 rounded-lg border border-stone-500 bg-white p-3";
-  return <form ref={formElement} onChange={event => { if (!(event.target as Element).closest('[aria-label="Anteprima dell’importazione"]')) { setPreview(null); setDetected([]); setIssues([]); } }} onSubmit={submit} className="space-y-6" aria-busy={pending}>
-    <p>{t.introduction}</p>
-    <div className="space-y-2"><label htmlFor="import-action" className="block font-semibold">{t.action}</label>
-      <select id="import-action" name="action" required defaultValue="" disabled={pending} className={control} aria-describedby="action-hint">
-        <option value="" disabled>{t.choose}</option><option value="new-edition">{t.newEdition}</option><option value="draft-revision">{t.revision}</option>
-      </select><p id="action-hint">{t.actionHint}</p></div>
-    <div className="space-y-2"><label htmlFor="import-source" className="block font-semibold">{t.source}</label>
-      <select id="import-source" value={source} onChange={(e) => setSource(e.target.value)} disabled={pending} className={control}>
-        <option value="paste">{t.paste}</option><option value="file">{t.file}</option>
-      </select></div>
-    <section className="space-y-3 rounded-xl border border-stone-300 p-4" aria-label="Conversione facoltativa">
-      <label className="flex min-h-12 items-center gap-3"><input type="checkbox" className="h-11 w-11 shrink-0" checked={convert} disabled={pending} onChange={event => setConvert(event.target.checked)} />Converti categorie precedenti in sottoargomenti</label>
-      {convert && <>
-        <label htmlFor="import-destination" className="block font-semibold">Categoria di destinazione</label>
-        <input id="import-destination" name="destination" className={control} placeholder="preposizioni" disabled={pending} />
-        <label className="flex min-h-12 items-center gap-3"><input type="checkbox" name="confirm-conversion" className="h-11 w-11 shrink-0" disabled={pending} />Confermo che tutte le categorie originali sono sottoargomenti della categoria di destinazione</label>
-        <p>La conversione cambia solo category e aggiunge subtopic. Risposte, spiegazioni e domande restano conservate. Controlla l’anteprima prima di salvare.</p>
-      </>}
-      <label className="flex min-h-12 items-center gap-3"><input type="checkbox" className="h-11 w-11 shrink-0" checked={simplify} disabled={pending} onChange={event => setSimplify(event.target.checked)} />Propongo di semplificare le istruzioni ridondanti</label>
-      <p>I testi originali sono conservati per impostazione predefinita. Se selezioni la semplificazione, apri l’anteprima e controlla le modifiche prima di salvare. Le istruzioni ambigue restano invariate.</p>
-      <button type="button" className="action-secondary" disabled={pending} onClick={() => {
-        if (!formElement.current?.checkValidity()) { formElement.current?.reportValidity(); return; }
-        previewing.current = true; formElement.current.requestSubmit();
-      }}>Anteprima dell’importazione</button>
-    </section>
-    {source === "paste" ? <div className="space-y-2"><label htmlFor="import-json" className="block font-semibold">{t.json}</label>
-      <textarea id="import-json" name="json" required rows={12} disabled={pending} className={control} spellCheck={false} /></div>
-      : <div className="space-y-2"><label htmlFor="import-file" className="block font-semibold">{t.upload}</label>
-        <JsonFileInput id="import-file" name="file" required disabled={pending} /></div>}
-    {detected.length > 0 && <section aria-label="Categorie originali rilevate"><h2 className="font-semibold">Categorie originali rilevate</h2><ul>{detected.map(item => <li key={item.label}>{item.label}: {item.count} domande</li>)}</ul><p>Controlla che questi argomenti appartengano tutti alla categoria di destinazione prima di confermare la conversione.</p></section>}
-    {preview && <section aria-label="Anteprima dell’importazione" className="space-y-4 rounded-xl border border-primary p-4">
-      <h2 className="text-xl font-semibold">Controlla l’importazione</h2>
-      <p>Categoria: {preview.report.category} · Gruppo: {preview.report.group}</p>
-      <p>{preview.report.total} domande · {preview.report.subtopicCount} sottoargomenti</p>
-      <p>{preview.report.converted ? "Conversione confermata: le categorie originali diventano sottoargomenti." : "Nessuna conversione necessaria."}</p>
-      <ul className="max-h-64 overflow-y-auto">{preview.report.subtopics.map(item => <li key={item.value} className="break-words">{item.label}: {item.count} domande <code>({item.value})</code></li>)}</ul>
-      <PromptReview proposals={preview.proposals ?? []} applied={preview.simplified} />
-      <p>Domanda {questionIndex + 1} di {preview.data.questions.length}</p>
-      <pre className="whitespace-pre-wrap break-all">{JSON.stringify(preview.data.questions[questionIndex].metadata)}</pre>
-      <AdminPreviewQuestion key={preview.data.questions[questionIndex].id} question={preview.data.questions[questionIndex]} />
-      <p>Risposte corrette: {answerText(preview.data.questions[questionIndex])}</p>
-      <p>{preview.data.questions[questionIndex].explanation}</p>
-      <div className="flex gap-3"><button type="button" className="action-secondary" disabled={questionIndex === 0} onClick={() => setQuestionIndex(questionIndex - 1)}>Domanda precedente</button><button type="button" className="action-secondary" disabled={questionIndex === preview.data.questions.length - 1} onClick={() => setQuestionIndex(questionIndex + 1)}>Domanda successiva</button></div>
-      <p>Il salvataggio crea soltanto una bozza. La pubblicazione richiede un’azione separata.</p>
+
+  async function selectGroup(id: string) {
+    setGroupId(id); setDestination(undefined); setError(""); rememberGroup(id);
+    if (!id) return;
+    setLoadingGroup(true);
+    try { setDestination(await readDestination(id)); }
+    catch (error) { setError(error instanceof Error ? error.message : "Impossibile caricare il gruppo."); }
+    finally { setLoadingGroup(false); }
+  }
+
+  function saved(group: ImportDestination) {
+    setOperation("append"); setGroupId(group.id); setDestination(group);
+    const requested = new URLSearchParams(window.location.search).get("gruppo") ?? "";
+    if (requested === groupId) rememberGroup(group.id);
+    setOptions(previous => previous.some(option => option.id === group.id) ? previous : [
+      ...previous, { id: group.id, label: `${group.name} · Gruppo ${group.number}` },
+    ]);
+  }
+
+  function confirmDestinationChange() {
+    if (unsaved && !window.confirm(scalableImportsIt.leave)) return false;
+    setUnsaved(false);
+    return true;
+  }
+
+  return <div className="space-y-5 [overflow-wrap:anywhere]">
+    <div className="space-y-2">
+      <label htmlFor="import-action" className="block font-semibold">Operazione</label>
+      <select id="import-action" className={selectClass} value={operation} disabled={disabled} onChange={event => {
+        if (!confirmDestinationChange()) return;
+        setOperation(event.target.value); void selectGroup("");
+      }}>
+        <option value="new">Crea un nuovo gruppo</option>
+        <option value="append">Aggiungi domande a un gruppo esistente</option>
+      </select>
+    </div>
+    {operation === "append" && <div className="space-y-2">
+      <label htmlFor="import-group" className="block font-semibold">Gruppo di destinazione</label>
+      <select id="import-group" className={selectClass} value={groupId} disabled={disabled} onChange={event => { if (confirmDestinationChange()) void selectGroup(event.target.value); }}>
+        <option value="">Scegli un gruppo</option>
+        {options.map(option => <option key={option.id} value={option.id}>{option.label}</option>)}
+      </select>
+    </div>}
+    {loadingGroup && <p role="status">Caricamento del gruppo…</p>}
+    {error && <p role="alert" className="text-red-800">{error}</p>}
+    <p>Seleziona un file JSON per salvare le domande nella bozza.</p>
+    {destination && <section aria-label="Situazione del gruppo" className="space-y-2 rounded-xl border border-stone-400 p-4">
+      <h2 className="text-lg font-semibold">{destination.name} · Gruppo {destination.number}</h2>
+      <p>{primaryCategoryLabel(destination.category)}</p>
+      <p>{destination.active ? `Pubblicazione attiva: revisione ${destination.active.number} · ${questionCountIt(destination.active.count)}` : "Nessuna pubblicazione attiva."}</p>
+      {destination.draft ? <>
+        <p>Bozza{destination.draft.number === null ? "" : ` · revisione ${destination.draft.number}`} · {destination.draft.count === null ? "preparazione in corso" : `${questionCountIt(destination.draft.count)} salvate nella bozza`}</p>
+        {destination.draft.lastBatch !== null && <p>Ultimo lotto: {addedQuestionsIt(destination.draft.lastBatch)}.</p>}
+        {changes && <p>Rispetto alla pubblicazione: {addedQuestionsIt(changes.added)}, {changes.retained} {changes.retained === 1 ? "mantenuta" : "mantenute"}, {changes.modified} {changes.modified === 1 ? "modificata" : "modificate"}, {changes.removed} {changes.removed === 1 ? "rimossa" : "rimosse"}.</p>}
+      </> : <p>La prima aggiunta creerà la bozza. La pubblicazione attiva resterà invariata.</p>}
     </section>}
-    {issues.length > 0 && <div role="alert" className="space-y-2 rounded-xl border border-red-700 p-4"><ul className="space-y-2">
-      {issues.map((issue, i) => <li key={i} className="break-words"><code>{issue.path}</code>: {issue.message}</li>)}
-    </ul></div>}
-    <button type="submit" className="action-primary" disabled={pending || (simplify && !preview)}>{pending ? t.saving : t.save}</button>
-  </form>;
+    <AdminBatchImport groupId={groupId} destination={destination} disabled={loadingGroup || operation === "append" && !destination}
+      onBusy={setBusy} onUncertain={setUncertain} onUnsaved={setUnsaved} onSaved={saved} />
+    <div className="flex flex-wrap gap-3">
+      {destination?.draft && <Link href={`/admin/bozze/${destination.draft.id}`} className="action-secondary">Apri la bozza</Link>}
+      <Link href="/admin/importa?avanzate=1" className="action-secondary">Opzioni avanzate</Link>
+    </div>
+  </div>;
 }

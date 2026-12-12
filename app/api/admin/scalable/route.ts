@@ -7,10 +7,13 @@ import { boundedAdminResponse, nativeAdminAvailable } from "@/lib/admin/scalable
 import { scalableAdminOperation } from "@/lib/admin/scalable-imports";
 import { ImportError } from "@/lib/admin/import";
 import { scalableImportsIt as t } from "@/lib/strings/scalable-imports-it";
-import { ZodError } from "zod";
+import { z, ZodError } from "zod";
+import { readImportDestination } from "@/lib/admin/import-destination";
+import { primaryCategory, primaryCategoryLabel } from "@/lib/quiz/exercise-family";
+import { validateIncrementalBatch } from "@/lib/validation/incremental-batch";
 export async function POST(request: NextRequest) {
   try {
-    const { user } = await requireAdmin();
+    const { client, user } = await requireAdmin();
     if (!validAuthOrigin(request)) throw new ImportError("Origine della richiesta non valida.", 403);
     const limited = await guardAbuse(request, "admin", user.id); if (limited) return limited;
     if (request.headers.get("content-type")?.split(";")[0].trim() !== "application/json") throw new RequestInputError(415);
@@ -27,8 +30,11 @@ export async function POST(request: NextRequest) {
     try { body = JSON.parse(new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(Buffer.concat(chunks))); }
     catch { throw new RequestInputError(400); }
     const operation = request.headers.get("x-admin-operation") ?? "";
-    if (!["preview", "confirm", "edit", "settings", "incoming", "warnings"].includes(operation) && size > 16384) throw new RequestInputError(413);
-    const result = await scalableAdminOperation(operation, body);
+    if (!["preview", "append-proof", "upload-check", "confirm", "edit", "settings", "incoming", "warnings"].includes(operation) && size > 16384) throw new RequestInputError(413);
+    const result = operation === "import-destination"
+      ? await readImportDestination(z.strictObject({ groupId: z.uuid() }).parse(body).groupId)
+      : operation === "import-group" ? await readImportGroup(body, client)
+        : operation === "upload-check" ? await checkUpload(body) : await scalableAdminOperation(operation, body);
     // Receipt recovery is read-only, but a disabled native confirmation must
     // still fail closed instead of looking like an enabled transport success.
     if (["confirm", "edit", "settings"].includes(operation) && result && "replayed" in result && result.replayed === true && !await nativeAdminAvailable()) throw new ImportError(t.inactive, 409);
@@ -44,4 +50,25 @@ export async function POST(request: NextRequest) {
         : error instanceof ImportError ? error : new ImportError(t.failed, 503);
     return NextResponse.json({ success: false, errors: [{ path: failure.path, message: failure.message }] }, { status: failure.status, headers: authHeaders });
   }
+}
+
+async function checkUpload(body: unknown) {
+  const { groupId, raw } = z.strictObject({ groupId: z.uuid(), raw: z.string() }).parse(body);
+  const result = validateIncrementalBatch(raw);
+  if (!result.success) return result;
+  const destination = await readImportDestination(groupId);
+  for (const question of result.data.questions) {
+    const category = primaryCategory(question.metadata);
+    if (category !== destination.category) {
+      throw new ImportError(t.categoryMismatch(category, destination.name, category && primaryCategoryLabel(category)), 422);
+    }
+  }
+  return destination;
+}
+
+async function readImportGroup(body: unknown, client: Awaited<ReturnType<typeof requireAdmin>>["client"]) {
+  const { revisionId } = z.strictObject({ revisionId: z.uuid() }).parse(body);
+  const { data, error } = await client.from("edition_revisions").select("edition_id").eq("id", revisionId).maybeSingle();
+  if (error || !data) throw new ImportError(t.failed, 503);
+  return { groupId: z.uuid().parse(data.edition_id) };
 }

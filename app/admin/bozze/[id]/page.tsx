@@ -13,6 +13,7 @@ import { importIt as t } from "@/lib/strings/import-it";
 import { categoryLabel } from "@/lib/catalog/catalog";
 import { PRONOUN_VARIANTS } from "@/lib/quiz/metadata";
 import { adminIt } from "@/lib/strings/admin-it";
+import { getLegacyImportOverview } from "@/lib/admin/incremental";
 import { getScalableContext } from "@/lib/admin/scalable-imports";
 import { AdminPagedQuestions } from "@/components/admin-paged-questions";
 
@@ -21,9 +22,13 @@ export const metadata = { title: t.preview, robots: { index: false, follow: fals
 export default async function PreviewPage({ params }: { params: Promise<{ id: string }> }) {
   let preview;
   let scalable;
+  let overview;
   try {
-    scalable = await getScalableContext((await params).id);
-    if (!scalable) preview = await getDraftPreview((await params).id);
+    scalable = await getScalableContext((await params).id, true);
+    if (!scalable) {
+      preview = await getDraftPreview((await params).id);
+      overview = await getLegacyImportOverview(preview.activeRevisionId);
+    }
   }
   catch (error) {
     if (error instanceof AuthorizationError && error.status === 401) redirect("/accedi");
@@ -31,7 +36,7 @@ export default async function PreviewPage({ params }: { params: Promise<{ id: st
       <p role="alert">{error instanceof AuthorizationError && error.status === 403 ? adminIt.denied : t.previewFailed}</p>
       <Link href="/admin" className="action-secondary">{t.back}</Link></section>;
   }
-  if (scalable) return <AdminPagedQuestions key={`${scalable.revisionId}:${scalable.generation}:${scalable.status}`} initial={scalable} />;
+  if (scalable) return <AdminPagedQuestions key={scalable.revisionId} initial={scalable} />;
   if (!preview) return <p role="alert">{t.previewFailed}</p>;
   const { data, warnings } = preview;
   return <section className="space-y-6 [overflow-wrap:anywhere]">
@@ -40,7 +45,10 @@ export default async function PreviewPage({ params }: { params: Promise<{ id: st
     <p>{editorIt.selection}: {data.edition.settings.questionSelection === "all-questions" ? editorIt.allQuestions : editorIt.onePerSlot}</p>
     <Link href={`/admin/versioni/${preview.editionId}/revisioni`} className="action-secondary">{revisionsIt.title}</Link>
     {preview.audit.sourceRevisionId && <Link href={`/admin/revisioni/${preview.audit.sourceRevisionId}`} className="action-secondary">{revisionsIt.source}</Link>}
+    <p>{overview?.active ? `Revisione pubblicata: ${overview.active.number} · ${overview.active.count} domande` : "Nessuna pubblicazione attiva."}</p>
     <p>{t.draft} {preview.revisionNumber} · {t.questions}: {data.questions.length}</p>
+    {preview.audit.incrementalImports.at(-1) && <p>Ultimo lotto confermato: {preview.audit.incrementalImports.at(-1)?.count} domande aggiunte.</p>}
+    <Link href={`/admin/importa?gruppo=${preview.editionId}`} className="action-secondary">Aggiungi altre domande</Link>
     {data.questions.some(q => q.metadata?.subtopic !== undefined) && <section aria-label="Sottoargomenti" className="rounded-xl border border-stone-300 p-4">
       <h3 className="font-semibold">Sottoargomenti</h3><ul>{importReport(data, false).subtopics.map(item => <li key={item.value}>{item.label}: {item.count} domande</li>)}</ul>
     </section>}

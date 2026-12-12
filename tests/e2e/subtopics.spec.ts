@@ -73,7 +73,7 @@ test("subtopics: responsive search, all/none, keyboard/cancel, published union, 
 test("subtopics import: explicit conversion, normalized preview and draft-only save", async ({ page }, info) => {
   const admin = await fixture.identity(); const data = legacySubtopicQuiz(); data.quiz.slug = `subtopic-import-browser-${randomUUID()}`; slugs.push(data.quiz.slug);
   await page.goto("/accedi"); await page.getByLabel("Indirizzo email").fill(admin.email); await page.getByLabel("Password", { exact: true }).fill(admin.password); await page.getByRole("button", { name: "Accedi", exact: true }).click();
-  await page.getByRole("link", { name: "Importa JSON", exact: true }).click(); await page.getByLabel("Operazione", { exact: true }).selectOption("new-edition");
+  await page.getByRole("link", { name: "Importa JSON", exact: true }).click(); await page.getByRole("link", { name: "Opzioni avanzate" }).click(); await page.getByLabel("Operazione", { exact: true }).selectOption("new-edition");
   await page.getByLabel("Converti categorie precedenti in sottoargomenti", { exact: true }).check(); await page.getByLabel("Categoria di destinazione", { exact: true }).fill("preposizioni"); await page.getByLabel("Contenuto JSON").fill(JSON.stringify(data));
   await page.getByRole("button", { name: "Anteprima dell’importazione", exact: true }).click(); await expect(page.locator("main").getByRole("alert")).toContainText("Conferma esplicitamente");
   await page.getByLabel("Confermo che tutte le categorie originali sono sottoargomenti della categoria di destinazione", { exact: true }).check(); await page.getByRole("button", { name: "Anteprima dell’importazione", exact: true }).click();

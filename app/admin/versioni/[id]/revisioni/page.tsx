@@ -19,14 +19,14 @@ export default async function HistoryPage({ params }: { params: Promise<{ id: st
     const { client } = await requireAdmin();
     const { data, error } = await client.from("edition_revisions").select("id").eq("edition_id", (await params).id).order("number", { ascending: false }).limit(1);
     if (error) throw new Error();
-    scalable = data?.[0] ? await getScalableContext(data[0].id) : null;
+    scalable = data?.[0] ? await getScalableContext(data[0].id, true) : null;
     if (!scalable) history = await getRevisionHistory((await params).id);
   }
   catch (error) {
     if (error instanceof AuthorizationError && error.status === 401) redirect("/accedi");
     return <section className="space-y-6"><h1 className="text-3xl font-bold">{t.title}</h1><p role="alert">{error instanceof AuthorizationError && error.status === 403 ? adminIt.denied : t.failed}</p><Link href="/admin" className="action-secondary">{importIt.back}</Link></section>;
   }
-  if (scalable) return <AdminPagedQuestions key={`${scalable.revisionId}:${scalable.generation}:${scalable.status}`} initial={scalable} initialList="history" />;
+  if (scalable) return <AdminPagedQuestions key={scalable.revisionId} initial={scalable} initialList="history" />;
   if (!history) return <p role="alert">{t.failed}</p>;
   return <section className="space-y-6 [overflow-wrap:anywhere]">
     <h1 className="text-3xl font-bold">{t.title}</h1>

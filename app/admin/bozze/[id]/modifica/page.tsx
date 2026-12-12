@@ -14,13 +14,13 @@ export default async function EditorPage({ params }: { params: Promise<{ id: str
   let draft;
   let scalable;
   try {
-    scalable = await getScalableContext(id);
+    scalable = await getScalableContext(id, true);
     if (!scalable) draft = await getDraftPreview(id);
   } catch (error) {
     if (error instanceof AuthorizationError && error.status === 401) redirect("/accedi");
     return <section className="space-y-6"><h1 className="text-3xl font-bold">{t.title}</h1><p role="alert">{error instanceof AuthorizationError && error.status === 403 ? adminIt.denied : t.unavailable}</p><Link href="/admin" className="action-secondary">{adminIt.title}</Link></section>;
   }
-  if (scalable) return <AdminPagedQuestions key={`${scalable.revisionId}:${scalable.generation}:${scalable.status}`} initial={scalable} />;
+  if (scalable) return <AdminPagedQuestions key={scalable.revisionId} initial={scalable} />;
   if (!draft) return <p role="alert">{t.unavailable}</p>;
   return <section className="space-y-6 [overflow-wrap:anywhere]"><h1 className="text-3xl font-bold">{t.title}</h1>
     <h2 className="text-2xl font-bold">{draft.data.quiz.title} · {draft.data.edition.title}</h2>

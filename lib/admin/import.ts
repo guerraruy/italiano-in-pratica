@@ -1,5 +1,5 @@
 import "server-only";
-import { nativeAdminEnabled, initializeNativeAdmin } from "./scalable-transport";
+import { nativeAdminEnabled, nativeAdminAvailable, initializeNativeAdmin } from "./scalable-transport";
 import { applyPromptProposals, promptProposals, PROMPT_RULE_VERSION } from "@/lib/quiz/prompt-normalization";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { prepareSubtopicImport, type ImportConversion } from "./subtopic-import";
@@ -21,7 +21,7 @@ function previewToken(raw: string, action: unknown, source: unknown, conversion:
   if (!key || !/^[a-f0-9]{64}$/i.test(key)) throw new ImportError(t.unavailable, 503);
   return `${expires}.${createHmac("sha256", Buffer.from(key, "hex")).update("iip-import-preview-v1\0").update(JSON.stringify([raw, action, source, conversion ?? null, expires, simplify, PROMPT_RULE_VERSION])).digest("hex")}`;
 }
-async function processImport(raw: string, action: unknown, source: unknown, options: { preview?: boolean; conversion?: ImportConversion; token?: string | null; simplify?: boolean } = {}) {
+async function processImport(raw: string, action: unknown, source: unknown, options: { preview?: boolean; conversion?: ImportConversion; token?: string | null; simplify?: boolean; recover?: boolean } = {}) {
   const { client } = await requireAdmin();
   const parsedAction = importAction.safeParse(action);
   const parsedSource = importSource.safeParse(source);
@@ -42,6 +42,13 @@ async function processImport(raw: string, action: unknown, source: unknown, opti
   }
   if (options.preview) return { success: true as const, preview: true as const, data: validated.data, report: validated.report,
     warnings: validated.warnings, proposals, simplified: options.simplify ?? false, token: previewToken(raw, action, source, options.conversion, Math.floor(Date.now() / 1000) + 600, options.simplify) };
+  const intent = { document: validated.data, action: parsedAction.data,
+    origin: parsedSource.data, fingerprint: createHash("sha256").update(raw, "utf8").digest("hex") };
+  if (nativeAdminEnabled() && options.recover && intent.action === "new-edition" && await nativeAdminAvailable()) {
+    const { data: receipt, error } = await client.rpc("qs_admin_metadata", { input: { kind: "initial-import-receipt", intent } });
+    if (error && !["PGRST202", "22023"].includes(error.code)) throw new ImportError(t.unavailable, 503);
+    if (receipt) return { success: true as const, id: z.uuid().parse(receipt), warnings: validated.warnings };
+  }
   if (needsPreview) {
     const token = options.token ?? "";
     const expires = Number(token.split(".")[0]);
@@ -49,13 +56,12 @@ async function processImport(raw: string, action: unknown, source: unknown, opti
       || !timingSafeEqual(Buffer.from(token), Buffer.from(previewToken(raw, action, source, options.conversion, expires, options.simplify)))) throw new ImportError("Apri una nuova anteprima e conferma le scelte di importazione prima di salvare.", 422);
   }
   if (nativeAdminEnabled()) {
-    const created = await initializeNativeAdmin("import", { document: validated.data, action: parsedAction.data,
-      origin: parsedSource.data, fingerprint: createHash("sha256").update(raw, "utf8").digest("hex") });
+    const created = await initializeNativeAdmin("import", intent);
     return { success: true as const, id: created.revisionId, warnings: validated.warnings };
   }
   const { data, error } = await client.rpc("import_quiz_draft", {
     document: validated.data, import_action: parsedAction.data, origin: parsedSource.data,
-    fingerprint: createHash("sha256").update(raw, "utf8").digest("hex"),
+    fingerprint: intent.fingerprint,
   });
   if (error) {
     if (error.code === "23505") throw new ImportError(t.conflict, 409, "edition.number");
@@ -69,7 +75,7 @@ async function processImport(raw: string, action: unknown, source: unknown, opti
   return { success: true as const, id: id.data, warnings: validated.warnings };
 }
 
-export async function saveImport(raw: string, action: unknown, source: unknown, options: { conversion?: ImportConversion; token?: string | null; simplify?: boolean } = {}) {
+export async function saveImport(raw: string, action: unknown, source: unknown, options: { conversion?: ImportConversion; token?: string | null; simplify?: boolean; recover?: boolean } = {}) {
   const result = await processImport(raw, action, source, options);
   if (result.success && "preview" in result) throw new ImportError(t.unavailable, 503);
   return result;

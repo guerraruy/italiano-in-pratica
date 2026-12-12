@@ -58,7 +58,7 @@ test("incremental import: upload/paste, explicit preview/cancel/confirm, correct
   await expect(page.getByRole("main").getByRole("alert")).toBeFocused();
   expect(failures).toEqual([]); expect(page.url()).toContain(`/admin/versioni/${group}/gestione`);
   await page.unroute(coverageURL); page.off("download", noteDownload);
-  await page.getByRole("link", { name: "Aggiungi domande da JSON" }).click();
+  await page.goto(`/admin/versioni/${group}/aggiungi?avanzate=1`);
   const incoming = conjugationQuiz(["essere", "avere"]); incoming.questions.forEach(q => { q.id += "-new"; });
   await expect(page.locator("button").filter({ hasText: /^Carica file JSON$/ })).toBeVisible();
   await expect(page.getByText("Nessun file selezionato", { exact: true })).toBeVisible();
@@ -88,15 +88,15 @@ test("incremental import: upload/paste, explicit preview/cancel/confirm, correct
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: info.outputPath("incremental-preview.png"), fullPage: true });
   await matrix.screenshot({ path: info.outputPath("coverage-matrix.png") });
-  await confirm.click(); await expect(page.getByRole("status")).toContainText("Domande aggiunte alla bozza. Nessuna pubblicazione eseguita.");
+  await confirm.click(); await expect(page.getByText(/domande aggiunte alla bozza; totale/)).toBeVisible();
   await expect(page.getByRole("link", { name: "Torna alla gestione del gruppo", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Annulla senza modifiche", exact: true })).toHaveCount(0);
   const draft = (await fixture.db.query("select id from edition_revisions where edition_id=$1 and status='draft'", [group])).rows[0].id;
   expect((await fixture.db.query("select active_revision_id from quiz_editions where id=$1", [group])).rows[0].active_revision_id).toBe(id);
   const working = await downloadCoverage(); expect(working.report.sourceRevision).toMatchObject({ id: draft, status: "draft" });
   expect(working.report.questionCount).toBe(18); expect(working.filename).toBe(`copertura-${group}-r2-bozza.json`);
-  await page.getByRole("link", { name: "Apri l’editor della bozza" }).click(); await expect(page).toHaveURL(`/admin/bozze/${draft}/modifica`);
-  await page.goto(`/admin/versioni/${group}/aggiungi`); await page.getByLabel("JSON delle nuove domande").fill(JSON.stringify(incoming)); await page.getByRole("button", { name: "Anteprima delle aggiunte" }).click();
+  await page.getByRole("link", { name: "Esamina la bozza" }).click(); await expect(page).toHaveURL(`/admin/bozze/${draft}`);
+  await page.goto(`/admin/versioni/${group}/aggiungi?avanzate=1`); await page.getByLabel("JSON delle nuove domande").fill(JSON.stringify(incoming)); await page.getByRole("button", { name: "Anteprima delle aggiunte" }).click();
   await expect(page.getByRole("main").getByRole("alert")).toContainText("Identificatore già presente"); await expect(page.getByRole("main").getByRole("alert")).toBeFocused();
   const partial = conjugationQuiz(); partial.questions = partial.questions.slice(0, 1); partial.questions[0].id = "nuovo-imperfetto"; partial.questions[0].metadata!.tense = "imperfetto"; partial.filters[1].values = ["imperfetto"];
   await page.getByLabel("JSON delle nuove domande").fill(JSON.stringify(partial)); await page.getByRole("button", { name: "Anteprima delle aggiunte" }).click();

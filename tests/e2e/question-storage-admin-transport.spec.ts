@@ -54,16 +54,12 @@ test('native administration uses real HTTP, bounded pages and explicit certifica
   await expect(page.getByRole('heading',{name:'Validazione e pubblicazione'})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await expect(page.getByRole('button',{name:'Pubblica',exact:true})).toHaveCount(0);
-  for(let i=0;i<8;i++){
-   const next=page.getByRole('button',{name:'Verifica la pagina successiva'});
-   await next.click();await expect(next).toBeEnabled();
-   if(await page.getByText(/Validazione completata · Passo/).count())break;
-  }
-  await expect(page.getByText(/Validazione completata · Passo/)).toBeVisible();
+  await page.getByRole('button',{name:'Valida la bozza'}).click();
+  await expect(page.getByText(/^Validazione completata/)).toBeVisible();
   await page.getByLabel('Confermo la pubblicazione della revisione verificata').check();
   const publishResponse=page.waitForResponse(`**/api/admin/drafts/${draft.revisionId}/publish`);
   await page.getByRole('button',{name:'Pubblica',exact:true}).click();expect((await publishResponse).status()).toBe(200);
-  await expect(page.getByRole('button',{name:'Prepara bozza di correzione'})).toBeVisible();
+  await expect(page.getByRole('link',{name:'Prepara bozza di correzione'})).toBeVisible();
   const history=await page.request.get(`/api/admin/editions/${group.groupId}/revisions`);expect(history.status()).toBe(200);expect(await history.json()).toMatchObject({backend:'versions',cursor:null});
   const publicStart=await request.post('/api/attempts/start',{headers:{origin},data:{editionId:group.groupId,filters:{},attemptSize:'all'}});
   expect(publicStart.status()).toBe(201);

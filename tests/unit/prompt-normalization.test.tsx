@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { applyPromptProposals, promptProposals, proposePrompt } from "@/lib/quiz/prompt-normalization";
-import { AdminImport } from "@/components/admin-import";
+import { AdminAdvancedImport as AdminImport } from "@/components/admin-advanced-import";
 import { AdminPreviewQuestion } from "@/components/admin-preview-question";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 const question = { id: "stable", type: "text-input", prompt: "Completa la frase: È l’amica che ___ conosco.\nNota: Conserva l’accento.\nAltra riga." };
@@ -96,7 +96,7 @@ it("uses specialized practice presentation in admin while retaining original num
 });
 it("requires an explicit simplification choice and a new preview after that choice", async () => {
   const q = { ...question, prompt: "Completa: Vedo ___!", acceptedAnswers: ["lo"] };
-  const data = { questions: [q] };
+  const data = { edition: { number: 1 }, questions: [q] };
   const report = { category: "articoli", group: "Gruppo", total: 1, subtopicCount: 0, subtopics: [], converted: false };
   const fetcher = vi.fn().mockResolvedValue({ status: 200, json: async () => ({ preview: true, data, report, proposals: promptProposals([q]), simplified: false, token: "token" }) });
   vi.stubGlobal("fetch", fetcher);

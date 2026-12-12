@@ -10,7 +10,7 @@ afterEach(()=>vi.unstubAllGlobals());
 it("requires an explicit adoption and preserves the exact operation across uncertain responses",async()=>{
  const fetcher=vi.fn<(url: string, init: RequestInit) => Promise<never>>(async()=>{throw Error("PRIVATE_DETAIL");});vi.stubGlobal("fetch",fetcher);
  render(<AdminPagedQuestions initial={context}/>);expect(fetcher).not.toHaveBeenCalled();
- expect(screen.queryByRole("button",{name:"Verifica la pagina successiva"})).not.toBeInTheDocument();
+ expect(screen.queryByRole("button",{name:"Valida la bozza"})).not.toBeInTheDocument();
  const user=userEvent.setup();await user.click(screen.getByRole("button",{name:"Prepara la bozza"}));
  expect(await screen.findByRole("alert")).not.toHaveTextContent("PRIVATE_DETAIL");
  await waitFor(()=>expect(screen.getByRole("alert")).toHaveFocus());

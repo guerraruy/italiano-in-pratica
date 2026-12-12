@@ -8,6 +8,7 @@ vi.mock("@/lib/abuse/limits", () => ({ guardAbuse: async () => null }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 import { validateIncrementalBatch } from "@/lib/validation/incremental-batch";
 import { openAdminValue, scalableAdminOperation, scalableImport, scalableQuestionPage, sealAdminValue } from "@/lib/admin/scalable-imports";
+import { AdminBatchImport } from "@/components/admin-batch-import";
 import { AdminPagedQuestions } from "@/components/admin-paged-questions";
 import type { ScalableContext } from "@/lib/admin/scalable-import-model";
 import { basicQuiz, conjugationQuiz } from "../fixtures/import-schema";
@@ -107,34 +108,36 @@ it("preserves operation UUID and exact raw bytes after failed confirmation, incl
   const bodies: { operation: string; input: Record<string, unknown> }[] = [];
   vi.stubGlobal("fetch", vi.fn(async (_: string, init: RequestInit) => {
     const operation = (init.headers as Record<string, string>)["x-admin-operation"], input = JSON.parse(init.body as string); bodies.push({ operation, input });
-    if (operation === "page") return new Response(JSON.stringify({ items: [], cursor: null, generation: 3 }));
-    if (operation === "preview") return new Response(JSON.stringify({ success: true, token: "proof", incoming: 2, warnings: [], items: [] }));
+    if (operation === "upload-check") return new Response(JSON.stringify({ id: groupId, native: context }));
+    if (operation === "append-proof") return new Response(JSON.stringify({ success: true, token: "proof", incoming: 2, warnings: [] }));
     return new Response(JSON.stringify({ errors: [{ path: "$", message: "Errore temporaneo" }] }), { status: 429 });
   }));
-  render(<AdminPagedQuestions initial={context} />);
-  await screen.findByText("Nessuna domanda trovata.");
+  render(<AdminBatchImport groupId={groupId} disabled={false} onBusy={vi.fn()} onSaved={vi.fn()} onUncertain={vi.fn()} />);
   const userEventInstance = userEvent.setup();
-  await userEventInstance.click(screen.getByLabelText("Incolla JSON delle nuove domande"));
-  await userEventInstance.paste(intent().raw);
-  await userEventInstance.click(screen.getByRole("button", { name: "Verifica il lotto" }));
-  await userEventInstance.click(await screen.findByRole("button", { name: "Conferma aggiunta" }));
+  const raw = intent().raw;
+  const file = new File([raw], "lotto.json", { type: "application/json" });
+  Object.defineProperty(file, "arrayBuffer", { value: async () => new TextEncoder().encode(raw).buffer });
+  await userEventInstance.upload(screen.getByLabelText("File JSON"), file);
   expect(await screen.findByRole("alert")).toHaveTextContent("Troppe richieste");
-  await userEventInstance.click(screen.getByRole("button", { name: "Riprova la stessa operazione" }));
+  await userEventInstance.click(screen.getByRole("button", { name: "Riprova la stessa importazione" }));
+  await waitFor(() => expect(bodies.filter(x => x.operation === "confirm")).toHaveLength(2));
   const attempts = bodies.filter(x => x.operation === "confirm");
   expect(attempts).toHaveLength(2); expect(attempts[0].input).toEqual(attempts[1].input);
-  expect(sessionStorage.getItem(`iip-batch-operation:${groupId}:${revisionId}`)).toBe((attempts[0].input.intent as { operationId: string }).operationId);
+  expect(sessionStorage.getItem(`iip-batch-operation:${groupId}:${revisionId}`)).toBeNull();
   expect(JSON.stringify({ ...sessionStorage })).not.toContain(intent().raw);
 });
 it("shows resumable copy progress without exposing an editor for a partial fork", async () => {
   const fetcher = vi.fn<(url: string, init: RequestInit) => Promise<Response>>().mockImplementation(async () => new Response(JSON.stringify({ errors: [{ message: "Riprendi più tardi." }] }), { status: 409 }));
   vi.stubGlobal("fetch", fetcher);
   render(<AdminPagedQuestions initial={{ ...context, copyState: "copying", processed: 1, total: 3, step: 2 }} />);
-  expect(screen.getByRole("status")).toHaveTextContent("1 / 3");
+  expect(screen.getByText(/1 \/ 3 domande trasferite/)).toBeVisible();
   expect(screen.queryByLabelText("Incolla JSON delle nuove domande")).not.toBeInTheDocument();
   const u = userEvent.setup(); await u.click(screen.getByRole("button", { name: "Riprendi la preparazione" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("Riprendi più tardi");
   await u.click(screen.getByRole("button", { name: "Riprendi la preparazione" }));
-  expect(JSON.parse(String(fetcher.mock.calls[0][1].body))).toEqual(JSON.parse(String(fetcher.mock.calls[1][1].body)));
+  const copies = fetcher.mock.calls.filter(([, request]) => (request.headers as Record<string, string>)["x-admin-operation"] === "copy");
+  expect(copies).toHaveLength(2);
+  expect(JSON.parse(String(copies[0][1].body))).toEqual(JSON.parse(String(copies[1][1].body)));
 });
 it("bounds and strictly decodes administrative HTTP bodies and rejects a foreign origin before RPC work", async () => {
   const make = (body: string | Uint8Array, origin = "http://localhost") => new NextRequest("http://localhost/api/admin/scalable", {

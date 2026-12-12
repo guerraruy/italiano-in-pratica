@@ -34,10 +34,13 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     try { raw = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(Buffer.concat(chunks)); }
     catch { throw new ImportError(t.invalid); }
     const operation = request.headers.get("x-import-operation");
-    if (operation !== "preview" && operation !== "confirm") throw new ImportError(t.invalid);
+    if (operation !== "preview" && operation !== "proof" && operation !== "confirm") throw new ImportError(t.invalid);
     const id = (await params).id;
     const source = request.headers.get("x-import-source");
-    const result = operation === "preview" ? await previewIncremental(id, raw, source) : await applyIncremental(id, raw, source, request.headers.get("x-import-token"));
+    const result = operation === "confirm" ? await applyIncremental(id, raw, source, request.headers.get("x-import-token")) : await previewIncremental(id, raw, source);
+    if (operation === "proof" && result.success && "summary" in result) {
+      return NextResponse.json({ success: true, token: result.token, incoming: result.summary.incoming, warnings: result.warnings.slice(0, 20), publishable: result.publishable }, { headers: authHeaders });
+    }
     // Do not serialize internal base documents/group state. Authorized preview includes additions only.
     if (result.success && "summary" in result) return NextResponse.json({ success: true, token: result.token, summary: result.summary,
       coverage: result.coverage, filters: result.data.filters, warnings: result.warnings, similarities: result.similarities, publishable: result.publishable, additions: result.additions,

@@ -20,6 +20,16 @@ export const contextSchema = z.object({
   step: integer.nullable(), processed: integer.nullable(), total: integer.nullable(), operationId: z.uuid().nullable(), questionCount: integer.nullable(),
 });
 const base = { revisionId: z.uuid(), generation: integer };
+const overviewSchema = z.object({
+  generation: integer.nullable(), activeRevisionId: z.uuid().nullable(), status: z.enum(["draft", "published"]),
+  groupName: z.string(), category: z.string().nullable(), visibility: z.enum(["published", "unpublished", "archived"]),
+  revisionNumber: integer, draftCount: integer.nullable(),
+  publication: z.object({ number: integer, title: z.string(), count: integer }).nullable(),
+  lastBatch: z.object({ inserted: integer, generation: integer }).nullable(),
+  changes: z.object({ added: integer, retained: integer, modified: integer, removed: integer }).nullable(),
+  certification: z.enum(["none", "own", "other"]),
+  validationState: z.enum(["running", "complete", "failed"]).nullable(),
+});
 const pageQuery = z.object({ ...base, cursor: z.string().max(32768).nullable().optional(), search: z.string().max(120).default(""),
   field: z.enum(["id", "prompt"]).default("id"), filters: z.partialRecord(z.enum(["category", "verb", "tense", "person", "polarity", "pronounVariant", "subtopic"]), z.string()).default({}) }).strict();
 const mutation = z.object({ ...base, groupId: z.uuid(), activeRevisionId: z.uuid().nullable(), operationId: z.uuid(), origin: z.enum(["file", "paste"]), raw: z.string() }).strict();
@@ -58,7 +68,7 @@ async function rpc(client: Client, name: string, input: unknown) {
   }
   return data;
 }
-export async function getScalableContext(id: string): Promise<ScalableContext | null> {
+export async function getScalableContext(id: string, includeOverview = false): Promise<ScalableContext | null> {
   const { client } = await requireAdmin();
   if (!z.uuid().safeParse(id).success) throw new ImportError(t.invalid);
   const { data, error } = await client.rpc("qs_admin_context", { target: id });
@@ -67,8 +77,19 @@ export async function getScalableContext(id: string): Promise<ScalableContext | 
   const result = contextSchema.safeParse(data);
   if (!result.success) throw new ImportError(t.failed, 503);
   if (result.data.backend !== "versions" && !nativeAdminEnabled()) return null;
+  let overview;
+  if (includeOverview) {
+    const { data, error } = await client.rpc("qs_admin_metadata", { input: { kind: "import-overview", revisionId: id } });
+    if (error && !["PGRST202", "22023"].includes(error.code)) throw new ImportError(t.failed, 503);
+    if (!error) {
+      const { generation, activeRevisionId, status, ...facts } = overviewSchema.parse(data);
+      if (generation !== result.data.generation || activeRevisionId !== result.data.activeRevisionId || status !== result.data.status
+        || (facts.draftCount !== null && facts.draftCount !== result.data.questionCount)) throw new ImportError(t.conflict, 409);
+      overview = facts;
+    }
+  }
   return { ...result.data, copyState: result.data.backend === "legacy" && result.data.status === "published" ? "complete" as const : result.data.copyState,
-    transportEnabled: await nativeAdminAvailable() };
+    transportEnabled: await nativeAdminAvailable(), overview };
 }
 async function readAdminQuestionPage(input: unknown) {
   const { client, user } = await requireAdmin();
@@ -97,7 +118,7 @@ export async function scalableQuestionPage(input: unknown) {
   page.items = selected;
   return { items: page.items, generation: page.generation, cursor: page.after === null ? null : sealAdminValue("page", { actor: user.id, query, after: page.after }) };
 }
-export async function scalableImport(input: unknown, confirmToken?: string) {
+export async function scalableImport(input: unknown, confirmToken?: string, proofOnly = false) {
   const { client, user } = await requireAdmin();
   const parsed = mutation.safeParse(input); if (!parsed.success) throw new ImportError(t.invalid);
   const { raw, ...intent } = parsed.data;
@@ -127,9 +148,10 @@ export async function scalableImport(input: unknown, confirmToken?: string) {
     }
   }
   if (errors.length) return { success: false, errors: errors.slice(0, 100), warnings: [] };
+  const items = proofOnly ? [] : incomingPage(request.questions, 0).items;
   return { success: true, token: sealAdminValue("preview", binding), incoming: request.questions.length,
     warnings: [...validated.warnings, ...warnings].slice(0, 100), moreWarnings: warningAfter !== null, warningAfter,
-    items: incomingPage(request.questions, 0).items, previewCount: incomingPage(request.questions, 0).items.length };
+    items, previewCount: items.length };
 }
 export async function scalableEdit(input: unknown) {
   const { client, user } = await requireAdmin();
@@ -152,6 +174,7 @@ export async function scalableAdminOperation(operation: string, input: unknown) 
     return { ...page, items: page.items.map(item => ({ ...item, token: sealAdminValue("item", { actor: user.id, revisionId: (input as { revisionId: string }).revisionId, generation: page.generation, id: item.question.id, version: item.version }) })) };
   }
   if (operation === "preview") return scalableImport(input);
+  if (operation === "append-proof") return scalableImport(input, undefined, true);
   if (operation === "incoming" || operation === "warnings") {
     const value = z.object({ intent: mutation, token: z.string().max(32768), after: integer }).strict().parse(input);
     const { raw, ...intent } = value.intent;
@@ -197,9 +220,9 @@ export async function scalableAdminOperation(operation: string, input: unknown) 
   if (operation === "adopt") {
     const intent = z.strictObject({ revisionId: z.uuid(), generation: integer, activeRevisionId: z.uuid().nullable(), operationId: z.uuid() }).parse(input);
     await initializeNativeAdmin("adopt", intent);
-    return getScalableContext(intent.revisionId);
+    return getScalableContext(intent.revisionId, true);
   }
-  if (operation === "context") return getScalableContext(z.object({ revisionId: z.uuid() }).strict().parse(input).revisionId);
+  if (operation === "context") return getScalableContext(z.object({ revisionId: z.uuid() }).strict().parse(input).revisionId, true);
   if (operation === "metadata") {
     const { cursor, ...query } = z.object({ ...base, kind: z.enum(["definitions", "values", "coverage", "history"]), key: z.string().max(32).optional(), cursor: z.string().max(32768).nullable().optional() }).strict().parse(input);
     let after: number | null = null, afterKey: string | null = null;

@@ -121,3 +121,32 @@ saved history is **not ready**. Final activation additionally requires the
 separately approved historical transition, complete parity, broader 08 P2
 capacity/system acceptance and environment-specific 09 authorization. There is
 no real-content import, publication/deletion, hosted activation or deployment.
+
+## Guided import and publication
+
+Choose **Crea un nuovo gruppo** or select an existing group on **Importa JSON**.
+The file picker starts the import. The page stays open on the saved group and
+accepts another file. **Opzioni avanzate** retains explicit preview and full
+replacement. Editing and publication remain separate from importing.
+
+The application validates the source, prepares or reuses the working draft,
+exchanges any proofs, saves the batch, and checks coverage with sequential
+bounded requests. It displays the latest receipt and persisted total. An
+incomplete draft is saved and its coverage errors block publication. If the
+verification is interrupted, publication remains unavailable until it resumes.
+
+An uncertain native append replays the original actor-bound operation,
+generation, active pointer and content proof. An uncertain native new-group
+save checks the original import job hash and actor. Raw JSON and protected
+previews stay in browser memory. Reopened groups load their draft and receipts
+from the database.
+
+The overview and initial-import recovery require the read-only
+`20261211000000_admin_import_overview.sql` migration. It projects counts and
+receipt facts from existing data and adds no tables, writes, gate changes, or
+access to protected content. Install it through the reviewed manual release
+before relying on the full overview and initial-save recovery in a target
+workspace. The new app can still use the existing bounded operations while
+those reads are unavailable. Publication remains an explicit request against
+the sealed candidate and expected active revision. For hosted release, follow
+the [coordinated migration runbook](production-release.md#ongoing-schema-migrations-and-releases).

@@ -1,8 +1,11 @@
 "use client";
 import { AdminConjugationCoverage } from "@/components/admin-conjugation-coverage";
 import type { ConjugationCoverageComparison } from "@/lib/quiz/conjugation-coverage";
+import { useAdminUnsaved } from "./use-admin-unsaved";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { addedQuestionsIt } from "@/lib/strings/scalable-imports-it";
 import { incrementalIt as t } from "@/lib/strings/incremental-it";
 import { categoryLabel } from "@/lib/catalog/catalog";
 import { PRONOUN_VARIANTS } from "@/lib/quiz/metadata";
@@ -15,6 +18,7 @@ type Preview = { coverage?: ConjugationCoverageComparison | null; filters?: Arra
   summary: { existing: number; incoming: number; total: number; verbs: string[]; tenses: string[] };
   warnings: ValidationIssue[]; similarities: ValidationIssue[]; publishable: boolean; additions: ImportedQuestion[] };
 export function AdminIncremental({ id }: { id: string }) {
+  const router = useRouter();
   const [raw, setRaw] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
   const readVersion = useRef(0);
@@ -25,24 +29,28 @@ export function AdminIncremental({ id }: { id: string }) {
   const [preview, setPreview] = useState<Preview>();
   const [errors, setErrors] = useState<ValidationIssue[]>([]);
   const [errorStage, setErrorStage] = useState(t.confirmationFailed as string);
-  const [saved, setSaved] = useState<string>();
+  const [saved, setSaved] = useState<{ id: string; inserted: number; total: number }>();
   const [pending, setPending] = useState(false);
   const lock = useRef(false);
   const alert = useRef<HTMLDivElement>(null);
+  const paste = useRef<HTMLTextAreaElement>(null);
+  const [continueBatch, setContinueBatch] = useState(false);
   const summary = useRef<HTMLDivElement>(null);
+  useAdminUnsaved(!!raw && !saved);
+  useEffect(() => { if (!saved && continueBatch) paste.current?.focus(); }, [saved, continueBatch]);
   useEffect(() => { if (errors.length) alert.current?.focus(); }, [errors]);
   useEffect(() => { if (preview) summary.current?.focus(); }, [preview]);
   function reset() { setPreview(undefined); setErrors([]); setErrorStage(t.structureInvalid); setSaved(undefined); }
   async function loadFile(file?: File) {
     const version = ++readVersion.current;
-    reset(); setRaw(""); setFileName(file?.name); setSource("file");
-    fileReading.current = false; setReadingFile(false);
     if (!file) return;
+    reset();
+    fileReading.current = false; setReadingFile(false);
     if (file.size > 2097152) { setErrors([{ path: "$", message: t.tooLarge }]); return; }
     fileReading.current = true; setReadingFile(true);
     try {
       const text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(await file.arrayBuffer());
-      if (version === readVersion.current) setRaw(text);
+      if (version === readVersion.current) { setRaw(text); setFileName(file.name); setSource("file"); }
     } catch {
       if (version === readVersion.current) setErrors([{ path: "$", message: t.invalid }]);
     } finally {
@@ -61,29 +69,29 @@ export function AdminIncremental({ id }: { id: string }) {
       if (!response.ok || !result.success) {
         setErrorStage(result.stage === "structure" ? t.structureInvalid : result.stage === "merge" ? t.mergeInvalid : t.confirmationFailed);
         setErrors(result.errors ?? [{ path: "$", message: result.error ?? t.unavailable }]);
-        setPreview(undefined);
+        if (operation === "preview" || response.status === 409) setPreview(undefined);
       } else if (operation === "preview") setPreview(result);
-      else { setSaved(result.id); setPreview(undefined); }
-    } catch { setErrorStage(t.confirmationFailed); setErrors([{ path: "$", message: t.unavailable }]); setPreview(undefined); }
+      else { setSaved(result); setPreview(undefined); router.refresh(); }
+    } catch { setErrorStage(t.confirmationFailed); setErrors([{ path: "$", message: "Impossibile confermare il risultato. Il JSON è ancora qui. Controlla la bozza prima di riprovare." }]); }
     finally { lock.current = false; setPending(false); }
   }
   return <div className="space-y-6 [overflow-wrap:anywhere]">
     <p>{t.help}</p>
     {readingFile && <p role="status">{t.reading}</p>}
     {pending && <p role="status">Verifica e salvataggio in corso…</p>}
-    <fieldset disabled={pending || readingFile || !!saved} className="space-y-4">
+    {!saved && <fieldset disabled={pending || readingFile} className="space-y-4">
       <label className="sr-only" htmlFor="incremental-file">{t.file}</label>
       <input ref={fileInput} id="incremental-file" type="file" tabIndex={-1} accept="application/json,.json" className="sr-only" onChange={e => void loadFile(e.target.files?.[0])} />
       <button type="button" className="action-secondary" onClick={() => fileInput.current?.click()}>{t.file}</button>
       <p aria-live="polite">{fileName ?? t.noFile}</p>
       <label className="block" htmlFor="incremental-json">{t.paste}</label>
-      <textarea id="incremental-json" value={raw} rows={10} className="w-full rounded border border-stone-500 p-3" onChange={e => { readVersion.current++; fileReading.current = false; setReadingFile(false); reset(); setRaw(e.target.value); setSource("paste"); setFileName(undefined); if (fileInput.current) fileInput.current.value = ""; }} />
-      <button type="button" className="action-primary" disabled={!raw || pending || readingFile} onClick={() => void submit("preview")}>{t.preview}</button>
-    </fieldset>
+      <textarea id="incremental-json" ref={paste} value={raw} rows={10} className="w-full rounded border border-stone-500 p-3 text-base" onChange={e => { readVersion.current++; fileReading.current = false; setReadingFile(false); reset(); setRaw(e.target.value); setSource("paste"); setFileName(undefined); if (fileInput.current) fileInput.current.value = ""; }} />
+      <button type="button" className="action-primary" disabled={!raw || pending || readingFile || !!preview} onClick={() => void submit("preview")}>{t.preview}</button>
+    </fieldset>}
     {!!errors.length && <div role="alert" tabIndex={-1} ref={alert} className="rounded border border-red-700 p-4"><p className="font-bold">{errorStage}</p><ul>{errors.map((e,i) => <li key={i}>{e.path}: {e.message}</li>)}</ul></div>}
     {preview && <div ref={summary} tabIndex={-1} className="space-y-4 rounded border border-primary p-4">
       <h2 className="text-2xl font-bold">{t.title}</h2><p>Gruppo: {preview.title}</p>
-      <p>{preview.draftId ? `${t.draft}: ${preview.targetNumber} (${preview.draftId})` : `${t.noDraft} ${preview.targetNumber}`}</p>
+      <p>{preview.draftId ? `${t.draft}: revisione ${preview.targetNumber}` : `${t.noDraft} ${preview.targetNumber}`}</p>
       <dl>{(["existing", "incoming", "total"] as const).map(key => <div key={key}><dt className="font-bold">{t[key]}</dt><dd>{preview.summary[key]}</dd></div>)}</dl>
       <p>{t.verbs}: {preview.summary.verbs.join(", ") || t.none}</p><p>{t.tenses}: {preview.summary.tenses.join(", ") || t.none}</p>
       {!!preview.filters?.length && <div><h3 className="font-bold">{t.filtersPreview}</h3><ul>{preview.filters.map(f => <li key={f.key}>{f.label}: {f.values.map(v => f.key === "polarity" && (v === "affirmative" || v === "negative") ? t.polarity[v] : f.key === "category" ? categoryLabel(v) : f.key === "pronounVariant" && Object.hasOwn(PRONOUN_VARIANTS, v) ? PRONOUN_VARIANTS[v as keyof typeof PRONOUN_VARIANTS] : v).join(", ")}</li>)}</ul></div>}
@@ -102,7 +110,13 @@ export function AdminIncremental({ id }: { id: string }) {
         {q.explanation && <p>{q.explanation}</p>}
       </li>)}</ol></details>
     </div>}
-    {saved && <div role="status" className="space-y-4"><p>{t.saved}</p><Link className="action-primary" href={`/admin/bozze/${saved}/modifica`}>{t.edit}</Link></div>}
+    {saved && <div className="space-y-4">
+      <p role="status">{addedQuestionsIt(saved.inserted)} alla bozza; totale {saved.total}.</p>
+      <button className="action-primary" onClick={() => {
+        setRaw(""); setSource("paste"); setFileName(undefined); setContinueBatch(true); reset();
+      }}>Aggiungi altre domande</button>
+      <Link className="action-secondary" href={`/admin/bozze/${saved.id}`}>Esamina la bozza</Link>
+    </div>}
     {!pending && <Link className="action-secondary" href={`/admin/versioni/${id}/gestione`}>{saved ? t.back : t.cancel}</Link>}
   </div>;
 }

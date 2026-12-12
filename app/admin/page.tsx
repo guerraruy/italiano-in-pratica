@@ -54,6 +54,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           <h4 className="font-bold">{it.catalog.version} {edition.number}{edition.displayName ? ` — ${edition.displayName}` : ""} · {adminIt.visibility[edition.visibility]}</h4>
           <Link href={`/admin/versioni/${edition.id}/gestione`} className="action-secondary">{editionLifecycleIt.title}</Link>
           <p>{edition.hasDraft ? adminIt.hasDraft : adminIt.noDraft}</p>
+          {edition.visibility !== "archived" && (edition.draftId || edition.visibility === "published") &&
+            <Link href={`/admin/importa?gruppo=${edition.id}`} className="action-secondary">{edition.draftId ? "Continua la bozza" : "Aggiungi domande"}</Link>}
           <Link href={`/admin/versioni/${edition.id}/revisioni`} className="action-secondary">{revisionsIt.title}</Link>
           {edition.draftId && <Link href={`/admin/bozze/${edition.draftId}`} className="action-secondary">{importIt.preview}</Link>}
         </li>)}</ul>

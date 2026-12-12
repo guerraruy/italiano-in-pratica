@@ -28,11 +28,11 @@ test("flexible groups: edit policy, publish 24 questions, grade every question a
   data.edition.title = "Completare la frase";
   data.questions = data.questions.filter(q => q.metadata?.category === "direct-unstressed");
   data.filters[0].values = ["direct-unstressed"];
-  await page.goto("/admin/importa");
+  await page.goto("/admin/importa?avanzate=1");
   await expect(page.getByRole("option", { name: "Nuovo gruppo indipendente" })).toBeAttached();
   await page.getByLabel("Operazione", { exact: true }).selectOption("new-edition");
   await page.getByLabel("Contenuto JSON").fill(JSON.stringify(data));
-  await page.getByRole("button", { name: "Valida e salva bozza" }).click();
+  await page.getByRole("button", { name: "Anteprima dell’importazione" }).click(); await page.getByRole("button", { name: "Valida e salva bozza" }).click();
   await expect(page).toHaveURL(/\/admin\/bozze\/[a-f0-9-]+$/);
   await page.getByRole("link", { name: "Modifica bozza" }).click();
   const selection = page.getByLabel("Selezione delle domande");

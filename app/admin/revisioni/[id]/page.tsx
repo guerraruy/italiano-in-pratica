@@ -21,14 +21,14 @@ export default async function RevisionPage({ params }: { params: Promise<{ id: s
   let preview;
   let scalable;
   try {
-    scalable = await getScalableContext(id);
+    scalable = await getScalableContext(id, true);
     if (!scalable) preview = await getPublishedRevisionPreview(id);
   }
   catch (error) {
     if (error instanceof AuthorizationError && error.status === 401) redirect("/accedi");
     return <section className="space-y-6"><h1 className="text-3xl font-bold">{t.detail}</h1><p role="alert">{error instanceof AuthorizationError && error.status === 403 ? adminIt.denied : t.failed}</p><Link href="/admin" className="action-secondary">{importIt.back}</Link></section>;
   }
-  if (scalable) return <AdminPagedQuestions key={`${scalable.revisionId}:${scalable.generation}:${scalable.status}`} initial={scalable} />;
+  if (scalable) return <AdminPagedQuestions key={scalable.revisionId} initial={scalable} />;
   if (!preview) return <p role="alert">{t.failed}</p>;
   const { data, audit } = preview;
   const date = (value: string) => new Date(value).toLocaleString("it-IT", { timeZone: "Europe/Rome" });

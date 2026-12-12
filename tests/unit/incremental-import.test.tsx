@@ -1,6 +1,7 @@
 import { describe, expect, it, vi, afterEach } from "vitest";
 import { render, screen, cleanup, fireEvent, waitFor, act } from "@testing-library/react";
 vi.mock("server-only", () => ({}));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 import { mergeIncremental } from "@/lib/admin/incremental-merge";
 import { basicQuiz, conjugationQuiz, pronounQuiz, expandedPool } from "@/tests/fixtures/import-schema";
 import { AdminIncremental } from "@/components/admin-incremental";
@@ -73,7 +74,7 @@ it("Italian preview requires explicit confirmation, invalidates on edits, announ
   expect(screen.queryByText(t.saved)).not.toBeInTheDocument();
 });
 
-it("clears the previous payload and blocks preview while reading; stale file completion cannot overwrite pasted JSON", async () => {
+it("retains the previous payload and blocks preview while reading; stale file completion cannot overwrite pasted JSON", async () => {
   const fetcher = vi.fn(); vi.stubGlobal("fetch", fetcher);
   render(<AdminIncremental id="group" />);
   const textarea = screen.getByLabelText(t.paste), input = screen.getByLabelText(t.file);
@@ -82,7 +83,7 @@ it("clears the previous payload and blocks preview while reading; stale file com
   const file = new File(["new"], "aggiunte.json", { type: "application/json" });
   Object.defineProperty(file, "arrayBuffer", { value: () => new Promise<ArrayBuffer>(resolve => { finish = resolve; }) });
   fireEvent.change(input, { target: { files: [file] } });
-  expect(textarea).toHaveValue(""); expect(screen.getByRole("status")).toHaveTextContent(t.reading);
+  expect(textarea).toHaveValue("previous JSON"); expect(screen.getByRole("status")).toHaveTextContent(t.reading);
   const button = screen.getByRole("button", { name: t.preview }); expect(button).toBeDisabled();
   fireEvent.click(button); expect(fetcher).not.toHaveBeenCalled();
   // A later local edit invalidates an earlier read, including programmatic input.
@@ -102,9 +103,9 @@ it("shows saved success only after server confirmation and offers return navigat
   const confirm = screen.getByRole("button", { name: t.confirm }); fireEvent.click(confirm); fireEvent.click(confirm);
   expect(fetcher).toHaveBeenCalledTimes(2); expect(screen.queryByText(t.saved)).not.toBeInTheDocument();
   const id = "40000000-0000-4000-8000-000000000009";
-  await act(async () => { finish({ ok: true, json: async () => ({ success: true, id }) }); });
-  expect(await screen.findByText(t.saved)).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: t.edit })).toHaveAttribute("href", `/admin/bozze/${id}/modifica`);
+  await act(async () => { finish({ ok: true, json: async () => ({ success: true, id, inserted: 2, total: 4 }) }); });
+  expect(await screen.findByText("2 domande aggiunte alla bozza; totale 4.")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Esamina la bozza" })).toHaveAttribute("href", `/admin/bozze/${id}`);
   expect(screen.getByRole("link", { name: t.back })).toHaveAttribute("href", "/admin/versioni/group/gestione");
   expect(screen.queryByRole("link", { name: t.cancel })).not.toBeInTheDocument();
 });
