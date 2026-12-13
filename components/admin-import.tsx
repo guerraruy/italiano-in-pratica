@@ -1,6 +1,7 @@
 "use client";
 
-import Link from "next/link";
+import { Spinner } from "@/components/loading-indicator";
+import Link from "@/components/page-link";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { AdminBatchImport } from "./admin-batch-import";
 import { readDestination } from "@/lib/admin/run-json-import";
@@ -101,7 +102,7 @@ function ImportWorkspace({ groups, initialGroup = "", initialDestination, initia
         {options.map(option => <option key={option.id} value={option.id}>{option.label}</option>)}
       </select>
     </div>}
-    {loadingGroup && <p role="status">Caricamento del gruppo…</p>}
+    {loadingGroup && <p role="status"><Spinner />Caricamento del gruppo…</p>}
     {error && <p role="alert" className="text-red-800">{error}</p>}
     <p>Seleziona un file JSON per salvare le domande nella bozza.</p>
     {destination && <section aria-label="Situazione del gruppo" className="space-y-2 rounded-xl border border-stone-400 p-4">

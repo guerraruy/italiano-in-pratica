@@ -1,9 +1,10 @@
 "use client";
+import { Spinner } from "@/components/loading-indicator";
 import { AdminConjugationCoverage } from "@/components/admin-conjugation-coverage";
 import type { ConjugationCoverageComparison } from "@/lib/quiz/conjugation-coverage";
 import { useAdminUnsaved } from "./use-admin-unsaved";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import Link from "@/components/page-link";
+import { useFeedbackRouter } from "@/components/navigation-feedback";
 import { useEffect, useRef, useState } from "react";
 import { addedQuestionsIt } from "@/lib/strings/scalable-imports-it";
 import { incrementalIt as t } from "@/lib/strings/incremental-it";
@@ -18,7 +19,7 @@ type Preview = { coverage?: ConjugationCoverageComparison | null; filters?: Arra
   summary: { existing: number; incoming: number; total: number; verbs: string[]; tenses: string[] };
   warnings: ValidationIssue[]; similarities: ValidationIssue[]; publishable: boolean; additions: ImportedQuestion[] };
 export function AdminIncremental({ id }: { id: string }) {
-  const router = useRouter();
+  const router = useFeedbackRouter();
   const [raw, setRaw] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
   const readVersion = useRef(0);
@@ -77,8 +78,8 @@ export function AdminIncremental({ id }: { id: string }) {
   }
   return <div className="space-y-6 [overflow-wrap:anywhere]">
     <p>{t.help}</p>
-    {readingFile && <p role="status">{t.reading}</p>}
-    {pending && <p role="status">Verifica e salvataggio in corso…</p>}
+    {readingFile && <p role="status"><Spinner />{t.reading}</p>}
+    {pending && <p role="status"><Spinner />Verifica e salvataggio in corso…</p>}
     {!saved && <fieldset disabled={pending || readingFile} className="space-y-4">
       <label className="sr-only" htmlFor="incremental-file">{t.file}</label>
       <input ref={fileInput} id="incremental-file" type="file" tabIndex={-1} accept="application/json,.json" className="sr-only" onChange={e => void loadFile(e.target.files?.[0])} />

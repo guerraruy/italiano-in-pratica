@@ -43,7 +43,7 @@ describe("Italian application shell", () => {
   it("announces loading politely in Italian", () => {
     render(<Loading />);
     expect(screen.getByRole("status")).toHaveAttribute("aria-live", "polite");
-    expect(within(screen.getByRole("status")).getByRole("heading")).toHaveTextContent("Caricamento in corso");
+    expect(screen.getByRole("status")).toHaveTextContent("Caricamento in corso");
   });
 
   it("announces a safe error and lets the learner retry with the keyboard", async () => {

@@ -1,6 +1,7 @@
 "use client";
+import { Spinner } from "@/components/loading-indicator";
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useFeedbackRouter } from "@/components/navigation-feedback";
 import type { GroupDeletionPreview } from "@/lib/admin/group-deletion";
 import { groupDisplayName } from "@/lib/catalog/catalog";
 import { primaryCategoryLabel } from "@/lib/quiz/exercise-family";
@@ -8,7 +9,7 @@ import { groupDeletionIt as t } from "@/lib/strings/group-deletion-it";
 
 const destructive = "inline-flex min-h-11 items-center justify-center rounded-lg bg-red-700 px-4 py-3 font-semibold text-white hover:bg-red-800 disabled:opacity-50";
 export function AdminGroupDeletion({ id }: { id: string }) {
-  const router = useRouter();
+  const router = useFeedbackRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
@@ -74,7 +75,7 @@ export function AdminGroupDeletion({ id }: { id: string }) {
       <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
         <h2 ref={title} tabIndex={-1} id="delete-group-title" className="text-2xl font-bold text-red-800">{t.action}</h2>
         <p id="delete-group-warning">{t.warning}</p>
-        {loading && <p role="status">{t.loading}</p>}
+        {loading && <p role="status"><Spinner />{t.loading}</p>}
         {preview && <>
           <dl className="space-y-2">
             <div><dt className="font-bold">Gruppo</dt><dd>{name}</dd></div>
@@ -97,7 +98,7 @@ export function AdminGroupDeletion({ id }: { id: string }) {
           <label className="block space-y-2"><span>{t.confirm}</span><input autoComplete="off" spellCheck={false} value={confirmation} disabled={pending} onChange={(event) => setConfirmation(event.target.value)} className="min-h-12 w-full min-w-0 rounded-lg border border-stone-500 p-3 text-base" /></label>
         </>}
         {error && <p ref={alert} role="alert" tabIndex={-1}>{error}</p>}
-        {pending && <p role="status">{t.pending}</p>}
+        {pending && <p role="status"><Spinner />{t.pending}</p>}
         <div className="flex flex-wrap gap-3">
           <button type="button" className="action-secondary" disabled={pending || loading} onClick={() => dialog.current?.close()}>{t.cancel}</button>
           <button type="submit" className={destructive} disabled={pending || loading || !preview || confirmation !== "ELIMINA" || (preview.activeCopies ?? 0) > 0}>{t.action}</button>

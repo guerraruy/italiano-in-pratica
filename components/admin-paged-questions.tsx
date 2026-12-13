@@ -1,10 +1,11 @@
 "use client";
+import { Spinner } from "@/components/loading-indicator";
 import { AdminNativePublication } from "./admin-native-publication";
-import Link from "next/link";
+import Link from "@/components/page-link";
 import { useAdminUnsaved } from "./use-admin-unsaved";
 import { adminRequest as request, AdminRequestError, runAdminPages } from "@/lib/admin/scalable-admin-client";
 import { primaryCategoryLabel } from "@/lib/quiz/exercise-family";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AdminEditor } from "./admin-editor";
 import { AdminPreviewQuestion } from "./admin-preview-question";
 import type { AdminQuestionPage, ScalableContext } from "@/lib/admin/scalable-import-model";
@@ -25,6 +26,7 @@ export function AdminPagedQuestions({ initial, initialList = "coverage" }: {
   const [publishedHere, setPublishedHere] = useState(false);
 
   const [page, setPage] = useState<(Omit<AdminQuestionPage, "items"> & { items: Item[] })>();
+  const [reloadPage, setReloadPage] = useState(0);
   const [cursor, setCursor] = useState<string | null>(null);
   const [search, setSearch] = useState(""); const [confirmedSearch, setConfirmedSearch] = useState("");
   const [verb, setVerb] = useState(""); const [filters, setFilters] = useState<Record<string, string>>({});
@@ -32,13 +34,20 @@ export function AdminPagedQuestions({ initial, initialList = "coverage" }: {
   const [selected, setSelected] = useState<Item>(); const [dirty, setDirty] = useState(false);
   const [metadata, setMetadata] = useState<{ items: unknown[]; cursor: string | null }>();
   const [kind, setKind] = useState<string>(initialList); const [filterKey, setFilterKey] = useState<string>();
-  const locked = useRef(false), serial = useRef(0), alert = useRef<HTMLParagraphElement>(null);
+  const locked = useRef(false), alert = useRef<HTMLParagraphElement>(null);
   const adoption = useRef<string | null>(null);
   const editAttempt = useRef<{ value: string; id: string } | undefined>(undefined);
   const dirtyChange = useCallback((value: boolean) => setDirty(value), []);
   const editor = useRef<HTMLDivElement>(null), searchInput = useRef<HTMLInputElement>(null);
   const editButtons = useRef(new Map<string, HTMLButtonElement>());
   const returnToQuestion = useRef<string | null>(null);
+  const { revisionId, generation, copyState } = context;
+  const pageRequest = useMemo(() => ({
+    params: { revisionId, generation, cursor, search: confirmedSearch, filters },
+    copyState, reloadPage,
+  }), [revisionId, generation, cursor, confirmedSearch, filters, copyState, reloadPage]);
+  const [completedPageRequest, setCompletedPageRequest] = useState<typeof pageRequest>();
+  const loadingPage = pageRequest !== completedPageRequest;
   useAdminUnsaved(dirty || settingsDirty);
   useEffect(() => { stop.current = false; return () => { stop.current = true; }; }, []);
   useEffect(() => { if (selected) editor.current?.querySelector<HTMLTextAreaElement>("textarea")?.focus(); }, [selected]);
@@ -49,13 +58,14 @@ export function AdminPagedQuestions({ initial, initialList = "coverage" }: {
   }, [selected, busy, page]);
   useEffect(() => { if (error) alert.current?.focus(); }, [error]);
   useEffect(() => {
-    if (context.copyState !== "complete") return;
-    let active = true; const version = ++serial.current;
-    request<Omit<AdminQuestionPage, "items"> & { items: Item[] }>("page", { revisionId: context.revisionId, generation: context.generation, cursor, search: confirmedSearch, filters })
-      .then(value => { if (active && version === serial.current) setPage(value); })
-      .catch(e => { if (active) { setPage(undefined); setError(e.message); } });
+    if (pageRequest.copyState !== "complete") return;
+    let active = true;
+    request<Omit<AdminQuestionPage, "items"> & { items: Item[] }>("page", pageRequest.params)
+      .then(value => { if (active) setPage(value); })
+      .catch(e => { if (active) { setPage(undefined); setError(e.message); } })
+      .finally(() => { if (active) setCompletedPageRequest(pageRequest); });
     return () => { active = false; };
-  }, [context.revisionId, context.generation, context.copyState, cursor, confirmedSearch, filters]);
+  }, [pageRequest]);
   const leave = () => !dirty || window.confirm(t.leave);
   const blocked = busy || publicationBusy || preparing || needsRefresh;
   async function refresh(id = context.revisionId) {
@@ -142,17 +152,22 @@ export function AdminPagedQuestions({ initial, initialList = "coverage" }: {
       {draftOpen && overview && <p>{overview.validationState === "complete" ? "Bozza validata. La pubblicazione richiede conferma." :
         overview.validationState === "failed" ? "Pubblicazione bloccata. Apri la revisione per vedere cosa manca." : "Bozza da validare prima della pubblicazione."}</p>}
     </section>
-    {busy && !preparing && <p role="status">{t.loading}</p>}
+    {busy && !preparing && <p role="status"><Spinner />{t.loading}</p>}
     {error && <p ref={alert} tabIndex={-1} role="alert" className="text-red-800">{error}</p>}
     {(error || needsRefresh) && <button className="action-secondary" disabled={busy || preparing || publicationBusy} onClick={() => {
-      if (leave()) void perform(async () => { setSelected(undefined); setDirty(false); setCursor(null); await refresh(); });
+      if (leave()) void perform(async () => {
+        setSelected(undefined); setDirty(false);
+        await refresh();
+        if (cursor) setCursor(null);
+        else setReloadPage(current => current + 1);
+      });
     }}>Aggiorna i dati della bozza</button>}
     {draftOpen && <Link href={`/admin/importa?gruppo=${context.groupId}`} className="action-secondary">Aggiungi domande da JSON</Link>}
     {requiresAdoption ? <section className="space-y-3" aria-busy={busy}>
       <p>Prepara questa bozza per aggiungere o modificare domande. La bozza conserva le domande e la provenienza.</p>
       <button className="action-primary" disabled={blocked || !context.transportEnabled} onClick={() => void perform(adoptDraft)}>Prepara la bozza</button>
     </section> : preparing || context.copyState !== "complete" ? <section className="space-y-3" aria-busy={preparing}>
-      <p role="status">{t.copying}: {context.processed ?? 0} / {context.total ?? 0} domande trasferite.</p>
+      <p role="status">{preparing && <Spinner />}{t.copying}: {context.processed ?? 0} / {context.total ?? 0} domande trasferite.</p>
       {paused && <p role="status">Puoi riprendere la preparazione dall’ultimo avanzamento salvato.</p>}
       {preparing ? <button className="action-secondary" disabled={paused} onClick={() => { stop.current = true; setPaused(true); }}>Interrompi dopo questa pagina</button>
         : <button className="action-primary" disabled={blocked || !context.transportEnabled || !context.operationId || overview?.visibility === "archived"}
@@ -167,7 +182,9 @@ export function AdminPagedQuestions({ initial, initialList = "coverage" }: {
         <label htmlFor="bank-verb" className="block">Verbo esatto (facoltativo)</label><input id="bank-verb" className={control} value={verb} onChange={e => setVerb(e.target.value)} />
         <button className="action-secondary" disabled={blocked}>Cerca</button>
       </form>
-      <p role="status">{busy ? t.loading : page ? `Pagina caricata: ${questionCountIt(page.items.length)}.` : ""}</p>
+      {!busy && <p role="status">
+        {loadingPage && !publicationBusy ? <><Spinner />{t.loading}</> : page ? `Pagina caricata: ${questionCountIt(page.items.length)}.` : ""}
+      </p>}
       {!selected && <ol className="space-y-4">{page?.items.map(item => <li key={item.question.id} className="min-w-0 rounded-xl border border-stone-300 p-4">
         <p>ID: {item.question.id}</p><AdminPreviewQuestion question={item.question} position={item.position + 1} />
         <p>Risposte accettate: {answers(item.question)}</p>
@@ -198,7 +215,7 @@ export function AdminPagedQuestions({ initial, initialList = "coverage" }: {
           return <li key={i} className="space-y-2 rounded border border-stone-300 p-3">
             {row.block ? <><p className="font-semibold">{row.block[0]} · {row.block[1]} {row.block[2] ? `· ${row.block[2] === "affirmative" ? "Affermativo" : "Negativo"}` : ""}</p>
               <ul>{row.required?.map(person => <li key={person}>{person === "single" ? "Forma unica" : person}: {row.counts?.[person] ?? 0} domande{!row.counts?.[person] ? " — da completare" : person === "single" && row.counts[person] !== 1 ? " — conserva una sola domanda" : ""}</li>)}</ul></>
-              : row.title ? <><p>Revisione {row.number} · {row.title} · {row.status === "draft" ? "Bozza" : "Pubblicata"}</p>{row.id && <a className="action-secondary" href={`/admin/${row.status === "draft" ? "bozze" : "revisioni"}/${row.id}`}>Esamina revisione</a>}</>
+              : row.title ? <><p>Revisione {row.number} · {row.title} · {row.status === "draft" ? "Bozza" : "Pubblicata"}</p>{row.id && <Link prefetch={false} className="action-secondary" href={`/admin/${row.status === "draft" ? "bozze" : "revisioni"}/${row.id}`}>Esamina revisione</Link>}</>
                 : <p>{row.display_label ?? row.label ?? row.value}</p>}
             {row.filter_key && row.label && <button className="action-secondary" disabled={blocked} onClick={() => void perform(async () => { setFilterKey(row.filter_key); setKind("values"); setMetadata(await readMetadata({ revisionId: context.revisionId, generation: context.generation, kind: "values", key: row.filter_key })); })}>Mostra valori</button>}
           </li>;

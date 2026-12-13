@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef } from "react";
-import Link from "next/link";
+import Link from "@/components/page-link";
 import { privacyIt as t } from "@/lib/strings/privacy-it";
 export function ErasureCompletion({ completed }: { completed: boolean }) {
   const heading = useRef<HTMLHeadingElement>(null);

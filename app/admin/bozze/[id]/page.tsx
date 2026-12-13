@@ -2,7 +2,7 @@ import { importReport } from "@/lib/admin/subtopic-import";
 import { AdminIncrementalAudit } from "@/components/admin-incremental-audit";
 import { revisionsIt } from "@/lib/strings/revisions-it";
 import { AdminPublication } from "@/components/admin-publication";
-import Link from "next/link";
+import Link from "@/components/page-link";
 import { editorIt } from "@/lib/strings/editor-it";
 import { redirect } from "next/navigation";
 import { getDraftPreview } from "@/lib/admin/import";

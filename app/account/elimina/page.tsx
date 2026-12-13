@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/page-link";
 import { cookies } from "next/headers";
 import { getCurrentAccount } from "@/lib/auth/authorization";
 import { ERASURE_COOKIE, readReceipt } from "@/lib/privacy/receipt";

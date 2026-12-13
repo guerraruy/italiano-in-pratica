@@ -1,12 +1,13 @@
 "use client";
-import Link from "next/link";
+import { Spinner } from "@/components/loading-indicator";
+import Link from "@/components/page-link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
+import { useFeedbackRouter } from "@/components/navigation-feedback";
 import { recoveryIt as t } from "@/lib/strings/recovery-it";
 import { accountIt } from "@/lib/strings/account-it";
 import { resetPasswordInput } from "@/lib/auth/learner-validation";
 export function PasswordRecovery({ reset = false }: { reset?: boolean }) {
-  const router = useRouter(), lock = useRef(false), feedback = useRef<HTMLParagraphElement>(null);
+  const router = useFeedbackRouter(), lock = useRef(false), feedback = useRef<HTMLParagraphElement>(null);
   const [busy, setBusy] = useState(false), [message, setMessage] = useState("");
   const [invalidFields, setInvalidFields] = useState<string[]>([]);
   useEffect(() => { if (message) feedback.current?.focus(); }, [message]);
@@ -37,7 +38,7 @@ export function PasswordRecovery({ reset = false }: { reset?: boolean }) {
     </div>)}
     {reset && <p id="recovery-policy">{t.policy}</p>}
     <p id="recovery-feedback" ref={feedback} tabIndex={-1} role="status" aria-live="polite" hidden={!message}>{message}</p>
-    <button className="action-primary" disabled={busy}>{busy ? reset ? t.saving : t.sending : reset ? t.save : t.send}</button>
+    <button className="action-primary" disabled={busy}>{busy && <Spinner />}{busy ? reset ? t.saving : t.sending : reset ? t.save : t.send}</button>
     <Link className="action-secondary" href={reset ? "/password-dimenticata" : "/account/accedi"}>{reset ? t.forgot : t.back}</Link>
   </form>;
 }

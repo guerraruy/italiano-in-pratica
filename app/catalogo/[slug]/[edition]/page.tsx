@@ -5,7 +5,7 @@ import { getPracticeSetup } from "@/lib/catalog/practice";
 import { primaryCategoryLabel } from "@/lib/quiz/exercise-family";
 import { categoryHref, groupDisplayName } from "@/lib/catalog/catalog";
 import { getCatalog } from "@/lib/catalog/queries";
-import Link from "next/link";
+import Link from "@/components/page-link";
 import { getExerciseLessons } from "@/lib/theory/associations";
 import { theoryIt } from "@/lib/strings/theory-it";
 export const metadata = { title: "Dettagli del gruppo" };

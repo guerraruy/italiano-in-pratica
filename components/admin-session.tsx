@@ -1,13 +1,14 @@
 "use client";
-import Link from "next/link";
+import { Spinner } from "@/components/loading-indicator";
+import Link from "@/components/page-link";
 import { abuseIt } from "@/lib/strings/abuse-it";
 
 import { useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
+import { useFeedbackRouter } from "@/components/navigation-feedback";
 import { adminIt } from "@/lib/strings/admin-it";
 
 export function AdminSession({ logout = false, destination }: { logout?: boolean; destination?: string }) {
-  const router = useRouter();
+  const router = useFeedbackRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -47,7 +48,7 @@ export function AdminSession({ logout = false, destination }: { logout?: boolean
       </>}
       <p role="alert" hidden={!error} className="text-red-800">{error}</p>
       <button type="submit" disabled={busy} className={logout ? "action-secondary" : "action-primary"}>
-        {busy ? logout ? adminIt.signingOut : adminIt.signingIn : logout ? adminIt.signOut : adminIt.signIn}
+        {busy && <Spinner />}{busy ? logout ? adminIt.signingOut : adminIt.signingIn : logout ? adminIt.signOut : adminIt.signIn}
       </button>
       {!logout && <Link className="action-secondary" href="/password-dimenticata">Password dimenticata?</Link>}
     </form>

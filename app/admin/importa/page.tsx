@@ -8,7 +8,7 @@ import { readImportDestination } from "@/lib/admin/import-destination";
 import type { ImportDestination } from "@/lib/admin/scalable-import-model";
 import { importIt as t } from "@/lib/strings/import-it";
 import { adminIt } from "@/lib/strings/admin-it";
-import Link from "next/link";
+import Link from "@/components/page-link";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: t.title, robots: { index: false, follow: false } };

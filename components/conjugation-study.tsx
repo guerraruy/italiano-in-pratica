@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from "@/components/loading-indicator";
 import { memo, useEffect, useId, useMemo, useRef, useState } from "react";
 import { compactStudyForms, studyAnswerStatus, type StudyData, type StudySlot, type StudyTable } from "@/lib/study/conjugations";
 import { studyIt as t } from "@/lib/strings/study-it";
@@ -156,18 +157,22 @@ export function ConjugationStudy() {
   // Cache only completed reads: pending/aborted work belongs to its generation.
   const availability = useRef(new Map<string, StudyData>());
   const content = useRef(new Map<string, StudyData>());
-  const [verbs, setVerbs] = useState<string[]>([]);
+  const [inventory, setInventory] = useState<{ generation: number; verbs: string[]; failed?: boolean }>();
   const [open, setOpen] = useState(true);
   const [query, setQuery] = useState("");
   const [selectedOnly, setSelectedOnly] = useState(false);
   const [draft, setDraft] = useState<Selection>({ verbs: [], tenses: [] });
   const [active, setActive] = useState<{ selection: Selection; groups: StudyGroup[] } | null>(null);
   const [preview, setPreview] = useState<{ key: string; groups: StudyGroup[]; tenses: Record<string, string[]> } | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewError, setPreviewError] = useState("");
   const [reload, setReload] = useState(0);
   const [dirty, setDirty] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const currentInventory = inventory?.generation === reload ? inventory : undefined;
+  const verbs = currentInventory?.verbs;
+  const loading = !currentInventory || previewLoading;
+  const error = currentInventory?.failed ? t.unavailable : previewError;
 
   useEffect(() => {
     if (confirming) { confirmation.current?.showModal(); cancelConfirmation.current?.focus(); }
@@ -185,8 +190,10 @@ export function ConjugationStudy() {
           if (!response.ok) throw new Error();
           const page = await response.json(); values.push(...page.values); cursor = page.nextCursor;
         }
-        if (!controller.signal.aborted) { setVerbs(ordered(values)); setLoading(false); }
-      } catch { if (!controller.signal.aborted) { setError(t.unavailable); setLoading(false); } }
+        if (!controller.signal.aborted) setInventory({ generation: reload, verbs: ordered(values) });
+      } catch {
+        if (!controller.signal.aborted) setInventory({ generation: reload, verbs: [], failed: true });
+      }
     }
     void loadInventory();
     return () => controller.abort();
@@ -207,7 +214,7 @@ export function ConjugationStudy() {
   }, [open]);
 
   useEffect(() => {
-    if (!verbs.length) return;
+    if (!verbs?.length) return;
     const controller = new AbortController();
     const { signal } = controller;
     let current = true;
@@ -221,7 +228,7 @@ export function ConjugationStudy() {
       return data;
     }
     async function loadPreview() {
-      setLoading(true); setError("");
+      setPreviewLoading(true); setPreviewError("");
       try {
         const data = await Promise.all(ordered(draft.verbs).map(async verb => {
           const available = await read(verb, [], availability.current, verb);
@@ -231,15 +238,15 @@ export function ConjugationStudy() {
         }));
         if (current) setPreview({ key: selectionKey(draft), groups: data.map(({ verb, tables }) => ({ verb, tables })), tenses: Object.fromEntries(data.map(item => [item.verb, item.tenses])) });
       } catch {
-        if (current) { controller.abort(); availability.current.clear(); content.current.clear(); setError(t.unavailable); }
-      } finally { if (current) setLoading(false); }
+        if (current) { controller.abort(); availability.current.clear(); content.current.clear(); setPreviewError(t.unavailable); }
+      } finally { if (current) setPreviewLoading(false); }
     }
     void loadPreview();
     return () => { current = false; controller.abort(); };
   }, [draft, verbs, reload, requestStudy]);
 
   function close() { dialog.current?.close(); setOpen(false); trigger.current?.focus(); }
-  const matches = useMemo(() => verbs.filter(verb => (!selectedOnly || draft.verbs.includes(verb)) && verb.toLocaleLowerCase("it-IT").includes(query.trim().toLocaleLowerCase("it-IT"))), [verbs, draft.verbs, query, selectedOnly]);
+  const matches = useMemo(() => (verbs ?? []).filter(verb => (!selectedOnly || draft.verbs.includes(verb)) && verb.toLocaleLowerCase("it-IT").includes(query.trim().toLocaleLowerCase("it-IT"))), [verbs, draft.verbs, query, selectedOnly]);
   const ready = preview?.key === selectionKey(draft) && !loading && !error;
   const groups = ready ? preview.groups : [];
   const total = countForms(groups);
@@ -305,8 +312,10 @@ export function ConjugationStudy() {
             const missing = draft.tenses.filter(tense => !preview.tenses[verb]?.includes(tense));
             return missing.length > 0 && <p key={verb} className="text-sm text-stone-700">{verb}: non disponibili — {missing.join(", ")}.</p>;
           })}
-          {loading && <p role="status">{t.loading}</p>}
-          {error && <div role="alert"><p>{error}</p><button type="button" className="action-secondary" onClick={() => setReload(value => value + 1)}>{t.retry}</button></div>}
+          {loading && <p role="status"><Spinner />{t.loading}</p>}
+          {error && <div role="alert"><p>{error}</p><button type="button" className="action-secondary" onClick={() => {
+            setPreviewError(""); setPreviewLoading(false); setReload(value => value + 1);
+          }}>{t.retry}</button></div>}
           {draft.verbs.length > 0 && draft.tenses.length > 0 && ready && !total && <p role="status">Nessuna combinazione disponibile. Modifica la selezione.</p>}
           {ready && <p role="status" className="font-semibold">{t.summary(draft.verbs.length, draft.tenses.length, total)}</p>}
           {total >= 300 && <p className="rounded border border-amber-500 p-3">La selezione contiene {total} campi: lo studio potrebbe richiedere molto tempo. Tutte le forme saranno incluse.</p>}

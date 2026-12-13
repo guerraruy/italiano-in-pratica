@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/page-link";
 import { notFound } from "next/navigation";
 import { TheoryMarkdown } from "@/components/theory-markdown";
 import { readLesson } from "@/lib/theory/lessons";

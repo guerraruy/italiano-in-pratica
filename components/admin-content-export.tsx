@@ -1,4 +1,5 @@
 "use client";
+import { Spinner } from "@/components/loading-indicator";
 import { useEffect, useRef, useState } from "react";
 import { contentExportIt as t } from "@/lib/strings/content-export-it";
 import { adminIt } from "@/lib/strings/admin-it";
@@ -28,7 +29,7 @@ export function AdminContentExport() {
     finally { lock.current = false; setPending(false); }
   }
   return <section aria-label={t.title} className="space-y-3">
-    <button type="button" onClick={() => void download()} disabled={pending} className="action-secondary">{t.title}</button>
+    <button type="button" onClick={() => void download()} disabled={pending} className="action-secondary">{pending && <Spinner />}{t.title}</button>
     <p>{t.hint}</p>
     {pending && <p role="status">{t.pending}</p>}
     {success && <p role="status">{t.success}</p>}

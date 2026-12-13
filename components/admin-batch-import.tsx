@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from "@/components/loading-indicator";
 import { useEffect, useRef, useState } from "react";
 import { AdminRequestError } from "@/lib/admin/scalable-admin-client";
 import { checkSavedCoverage, persistJsonImport, type JsonImportJob } from "@/lib/admin/run-json-import";
@@ -112,7 +113,7 @@ export function AdminBatchImport({ groupId, destination, disabled, onBusy, onUnc
         return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(await file.arrayBuffer());
       }, "file");
     }} />
-    {busy && <p role="status">{verificationPending ? "Verifica della copertura in corso…" : "Importazione in corso…"}</p>}
+    {busy && <p role="status"><Spinner />{verificationPending ? "Verifica della copertura in corso…" : "Importazione in corso…"}</p>}
     {currentReceipt && <div className="space-y-2">
       <p role="status" tabIndex={-1} ref={resultRef}>Importazione completata: {addedQuestionsIt(currentReceipt.inserted)}. Totale nella bozza: {currentReceipt.total}.</p>
       {(currentCoverage?.status === "failed" || legacyReady === false && !currentCoverage) && <>

@@ -1,13 +1,14 @@
 "use client";
-import Link from "next/link";
+import { Spinner } from "@/components/loading-indicator";
+import Link from "@/components/page-link";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
+import { useFeedbackRouter } from "@/components/navigation-feedback";
 import { accountIt } from "@/lib/strings/account-it";
 import { learnerCredentials, registrationInput } from "@/lib/auth/learner-validation";
 
 export function LearnerSession({ register = false }: { register?: boolean }) {
-  const router = useRouter();
+  const router = useFeedbackRouter();
   const lock = useRef(false);
   const feedback = useRef<HTMLParagraphElement>(null);
   const [busy, setBusy] = useState(false);
@@ -53,7 +54,7 @@ export function LearnerSession({ register = false }: { register?: boolean }) {
       {fieldErrors[name] && <p id={`${name}-error`} className="text-red-800">{fieldErrors[name]}</p>}
     </div>)}
     <p ref={feedback} tabIndex={-1} role="alert" hidden={!error} className="text-red-800">{error}</p>
-    <button type="submit" disabled={busy} className="action-primary">{busy ? register ? accountIt.registering : accountIt.signingIn : register ? accountIt.register : accountIt.login}</button>
+    <button type="submit" disabled={busy} className="action-primary">{busy && <Spinner />}{busy ? register ? accountIt.registering : accountIt.signingIn : register ? accountIt.register : accountIt.login}</button>
     {!register && <Link className="action-secondary" href="/password-dimenticata">Password dimenticata?</Link>}
   </form>;
 }

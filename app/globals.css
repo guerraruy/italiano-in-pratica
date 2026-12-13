@@ -121,3 +121,32 @@
     max-height: calc(var(--verb-viewport-height, 100dvh) - 2rem);
   }
 }
+
+/* Only pending UI mounts a ring. Keep fast transitions free of flashes. */
+@keyframes loading-reveal {
+  from { visibility: hidden; }
+  to { visibility: visible; }
+}
+@keyframes loading-turn {
+  to { transform: rotate(1turn); }
+}
+.loading-ring {
+  display: inline-block;
+  flex: none;
+  width: 1em;
+  height: 1em;
+  margin-inline-end: 0.5em;
+  vertical-align: -0.12em;
+  border: 0.15em solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  color: var(--color-primary);
+  animation: loading-reveal 1ms step-end 150ms backwards, loading-turn 750ms linear infinite;
+}
+button .loading-ring { color: currentColor; }
+.page-loading { animation: loading-reveal 1ms step-end 150ms backwards; }
+.page-loading .loading-ring { width: 1.6em; height: 1.6em; border-width: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  .loading-ring { border-style: dotted; }
+  .loading-ring, .page-loading { animation: loading-reveal 1ms step-end 150ms backwards !important; }
+}

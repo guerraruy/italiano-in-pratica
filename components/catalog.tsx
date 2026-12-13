@@ -1,5 +1,5 @@
 import { categoryDisplay, type CategorySetting } from "@/lib/categories/display";
-import Link from "next/link";
+import Link from "@/components/page-link";
 import { catalogCategories, categoryHref, groupDisplayName, categoryGroups, type CatalogQuiz } from "@/lib/catalog/catalog";
 import { primaryCategoryLabel } from "@/lib/quiz/exercise-family";
 import { it } from "@/lib/strings/it";

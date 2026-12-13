@@ -1,3 +1,4 @@
+import { NavigationFeedback } from "@/components/navigation-feedback";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
@@ -15,7 +16,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang="it">
       <body className="min-h-dvh bg-stone-50 font-sans text-stone-900 antialiased">
-        <AppShell accountNavigation={accountNavigation}>{children}</AppShell>
+        <NavigationFeedback>
+          <AppShell accountNavigation={accountNavigation}>{children}</AppShell>
+        </NavigationFeedback>
       </body>
     </html>
   );

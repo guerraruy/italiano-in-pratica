@@ -1,9 +1,10 @@
 "use client";
+import { Spinner } from "@/components/loading-indicator";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
+import { useFeedbackRouter } from "@/components/navigation-feedback";
 import { privacyIt as t } from "@/lib/strings/privacy-it";
 export function AccountErasure({ resume = false }: { resume?: boolean }) {
-  const router = useRouter();
+  const router = useFeedbackRouter();
   const [prepared, setPrepared] = useState(resume);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -47,6 +48,6 @@ export function AccountErasure({ resume = false }: { resume?: boolean }) {
     <div className="space-y-2"><label htmlFor="erase-confirmation" className="block font-semibold">{t.confirmation}</label>
       <input id="erase-confirmation" name="confirmation" required maxLength={7} autoComplete="off" spellCheck={false} aria-describedby={error ? "erasure-error" : undefined} className="min-h-11 w-full rounded-lg border border-stone-500 px-3 py-3" /></div>
     <p id="erasure-error" ref={feedback} role="alert" tabIndex={-1} hidden={!error} className="text-red-800">{error}</p>
-    <button className="action-primary border-2 border-red-800" disabled={busy}>{busy ? t.busy : prepared ? t.resume : t.submit}</button>
+    <button className="action-primary border-2 border-red-800" disabled={busy}>{busy && <Spinner />}{busy ? t.busy : prepared ? t.resume : t.submit}</button>
   </form>;
 }

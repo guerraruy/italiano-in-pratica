@@ -1,6 +1,7 @@
 'use client';
+import { Spinner } from "@/components/loading-indicator";
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import Link from 'next/link';
+import Link from "@/components/page-link";
 import { SubtopicSetup } from './subtopic-setup';
 import { Practice } from './practice';
 import type { AttemptFilters } from '@/lib/attempts/public-attempt';
@@ -56,7 +57,7 @@ function InventoryControl({ editionId, dimension, values, onChange }: {
         if (currentGeneration === generation.current)
             setBusy(false);
     } }}>Altri valori</button>}
-    <p role="status">{busy ? 'Caricamento…' : values !== undefined ? `${values.length} valori selezionati` : ''}</p>{error && <p role="alert">{error}</p>}
+    <p role="status">{busy && <Spinner />}{busy ? 'Caricamento…' : values !== undefined ? `${values.length} valori selezionati` : ''}</p>{error && <p role="alert">{error}</p>}
   </fieldset>;
 }
 export function SelectivePractice({ editionId, selective, categoryHref, children }: {
@@ -144,7 +145,7 @@ export function SelectivePractice({ editionId, selective, categoryHref, children
         else
             Object.assign(next, { [d]: values }); return next; }); }}/>)}
     <label className="block">Numero di domande<select className="ml-2 min-h-11 rounded border border-stone-500 p-2 text-base" value={size} onChange={e => { setPrepared(null); setError(''); setSize(e.target.value === 'all' ? 'all' : Number(e.target.value) as AttemptSize); }}>{(prepared?.availableSizes ?? (['all'] as AttemptSize[])).map(s => <option key={s} value={s}>{s==='all'&&prepared?.independentSize?practiceIt.independentSize.all:practiceIt.attemptSize.labels[s]}</option>)}</select></label>
-    {prepared && <div role="status"><p>Domande disponibili: {prepared.eligibleCount}.</p><p>{prepared.selectedCount} domande nel test.</p>{prepared.independentSize&&typeof size==='number'&&prepared.selectedCount<size&&<p>{practiceIt.independentSize.small}</p>}{prepared.independentSize&&prepared.selectedCount>100&&<p className="text-amber-900">{practiceIt.independentSize.large(prepared.selectedCount)}</p>}</div>}{error && <div><p role="alert">{error}</p><button type="button" className="action-secondary mt-2" onClick={()=>{setError('');setPrepared(null);setReload(n=>n+1);}}>Riprova</button></div>}{!prepared && !error && <p role="status">Preparazione…</p>}
+    {prepared && <div role="status"><p>Domande disponibili: {prepared.eligibleCount}.</p><p>{prepared.selectedCount} domande nel test.</p>{prepared.independentSize&&typeof size==='number'&&prepared.selectedCount<size&&<p>{practiceIt.independentSize.small}</p>}{prepared.independentSize&&prepared.selectedCount>100&&<p className="text-amber-900">{practiceIt.independentSize.large(prepared.selectedCount)}</p>}</div>}{error && <div><p role="alert">{error}</p><button type="button" className="action-secondary mt-2" onClick={()=>{setError('');setPrepared(null);setReload(n=>n+1);}}>Riprova</button></div>}{!prepared && !error && <p role="status"><Spinner />Preparazione…</p>}
   </fieldset></>}
   {prepared && <Practice key={JSON.stringify([filters, size])} editionId={editionId} subject={null} prepared={{ filters, count: prepared.selectedCount, size, revision: prepared.publicationToken }} categoryHref={categoryHref} onStarted={() => setStarted(true)} onStartBusyChange={setStarting}/>}</>;
 }

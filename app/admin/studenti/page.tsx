@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/page-link";
 import { redirect } from "next/navigation";
 import { AdminStudents } from "@/components/admin-students";
 import { listStudents } from "@/lib/admin/account-approval";

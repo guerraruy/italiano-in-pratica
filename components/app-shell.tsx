@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/page-link";
 import { NavigationLink } from "@/components/navigation-link";
 import type { ReactNode } from "react";
 import { it } from "@/lib/strings/it";

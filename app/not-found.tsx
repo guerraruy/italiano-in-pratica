@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/page-link";
 import { StatePanel } from "@/components/state-panel";
 import { it } from "@/lib/strings/it";
 

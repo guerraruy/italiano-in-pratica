@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/page-link";
 import { redirect } from "next/navigation";
 import { getRevisionHistory } from "@/lib/admin/revisions";
 import { AuthorizationError } from "@/lib/auth/authorization";
@@ -20,6 +20,7 @@ export default async function HistoryPage({ params }: { params: Promise<{ id: st
     const { data, error } = await client.from("edition_revisions").select("id").eq("edition_id", (await params).id).order("number", { ascending: false }).limit(1);
     if (error) throw new Error();
     scalable = data?.[0] ? await getScalableContext(data[0].id, true) : null;
+    if (scalable?.backend === "legacy" && scalable.generation === null) scalable = null;
     if (!scalable) history = await getRevisionHistory((await params).id);
   }
   catch (error) {

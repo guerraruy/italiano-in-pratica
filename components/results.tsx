@@ -1,5 +1,6 @@
+import { Spinner } from "@/components/loading-indicator";
 import { normalizeAnswer } from "@/lib/quiz/normalization";
-import Link from "next/link";
+import Link from "@/components/page-link";
 import { Corrections } from "./corrections";
 import { ResultOverview } from "./result-overview";
 import { useEffect, useRef } from "react";
@@ -26,10 +27,10 @@ export function Results({ attempt, result, busy, savingAgain = false, error, onR
       <ResultOverview result={result} />
       {result.persistence && result.persistence !== "not-saved" && <p role="status" className="mt-4 font-medium">{t.persistence[result.persistence]}</p>}
       {result.persistence !== "saved" && <p className="mt-3 text-sm text-stone-600">{t.resultsLimits}</p>}
-      {result.persistence === "failed" && onSaveAgain && <button type="button" className="action-secondary mt-4" disabled={busy} onClick={onSaveAgain}>{savingAgain ? t.saving : t.saveAgain}</button>}
+      {result.persistence === "failed" && onSaveAgain && <button type="button" className="action-secondary mt-4" disabled={busy} onClick={onSaveAgain}>{savingAgain && <Spinner />}{savingAgain ? t.saving : t.saveAgain}</button>}
     </> : <p role="alert" className="mt-4">{t.missingResults}</p>}
     <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-      <button type="button" className="action-primary" disabled={busy || !attempt} onClick={onRetry}>{busy && !savingAgain ? t.starting : t.retry}</button>
+      <button type="button" className="action-primary" disabled={busy || !attempt} onClick={onRetry}>{busy && !savingAgain && <Spinner />}{busy && !savingAgain ? t.starting : t.retry}</button>
       <Link className="action-secondary" href="/catalogo">{t.catalog}</Link>
     </div>
     <span className="sr-only" role="status">{busy ? savingAgain ? t.saving : t.starting : ""}</span>

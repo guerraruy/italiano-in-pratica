@@ -1,4 +1,5 @@
 "use client";
+import { Spinner } from "@/components/loading-indicator";
 import { abuseIt } from "@/lib/strings/abuse-it";
 import { useEffect, useRef, useState } from "react";
 import { approvalIt as t } from "@/lib/strings/account-approval-it";
@@ -62,7 +63,7 @@ export function AdminStudents({ initial }: { initial: StudentPage }) {
           {Object.entries(t.status).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
       </label>
-      <button type="button" className="action-secondary" disabled={busy} onClick={() => void refresh()}>{busy ? t.loading : t.refresh}</button>
+      <button type="button" className="action-secondary" disabled={busy} onClick={() => void refresh()}>{busy && <Spinner />}{busy ? t.loading : t.refresh}</button>
     </div>
     <p ref={feedback} tabIndex={-1} role={error ? "alert" : "status"} className={error ? "text-red-800" : "text-primary-ink"}>{error || message}</p>
     {!page.students.length && <p>{t.empty}</p>}

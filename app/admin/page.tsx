@@ -2,7 +2,7 @@ import { AdminDashboard } from "@/components/admin-dashboard";
 import { groupDeletionIt } from "@/lib/strings/group-deletion-it";
 import { editionLifecycleIt } from "@/lib/strings/edition-lifecycle-it";
 import { publicationIt } from "@/lib/strings/publication-it";
-import Link from "next/link";
+import Link from "@/components/page-link";
 import { redirect } from "next/navigation";
 import { AdminSession } from "@/components/admin-session";
 import { getAdminCatalog } from "@/lib/admin/catalog";

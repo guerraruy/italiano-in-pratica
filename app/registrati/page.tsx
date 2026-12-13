@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/page-link";
 import { LearnerSession } from "@/components/learner-session";
 import { accountIt } from "@/lib/strings/account-it";
 export const metadata = { title: accountIt.register, robots: { index: false, follow: false } };

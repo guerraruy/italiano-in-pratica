@@ -1,9 +1,10 @@
 "use client";
+import { Spinner } from "@/components/loading-indicator";
 import { useAdminUnsaved } from "./use-admin-unsaved";
 import { abuseIt } from "@/lib/strings/abuse-it";
-import Link from "next/link";
+import Link from "@/components/page-link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
+import { useFeedbackRouter } from "@/components/navigation-feedback";
 import type { QuizImportV1, ImportedQuestion } from "@/lib/validation/import-schema";
 import { conjugationParadigm } from "@/lib/quiz/conjugation-paradigm";
 import { FILTER_KEYS, IMPERATIVE_POLARITIES, PRONOUN_VARIANTS } from "@/lib/quiz/metadata";
@@ -14,7 +15,7 @@ type Issue = { path: string; message: string };
 const control = "min-h-12 w-full min-w-0 rounded-lg border border-stone-500 bg-white p-3 text-base";
 export function AdminEditor({ id, version, initial, itemSave, onDirty }: { id: string; version: string; initial: QuizImportV1;
   itemSave?: (question: ImportedQuestion) => Promise<Issue[] | undefined>; onDirty?: (dirty: boolean) => void }) {
-  const router = useRouter();
+  const router = useFeedbackRouter();
   const [data, setData] = useState(initial);
   const [selected, setSelected] = useState(0);
   const [issues, setIssues] = useState<Issue[]>([]);
@@ -116,7 +117,7 @@ export function AdminEditor({ id, version, initial, itemSave, onDirty }: { id: s
       </section></>}
     </fieldset>
     {issues.length > 0 && <div ref={feedback} tabIndex={-1} role="alert" className="rounded-xl border border-red-700 p-4"><ul>{issues.map((issue, i) => <li key={i}><code>{issue.path}</code>: {issue.message}</li>)}</ul></div>}
-    <button className="action-primary" type="submit" disabled={pending}>{pending ? t.saving : t.save}</button>
+    <button className="action-primary" type="submit" disabled={pending}>{pending && !itemSave && <Spinner />}{pending ? t.saving : t.save}</button>
     <Link className="action-secondary" href={`/admin/bozze/${id}`} onClick={(e) => { if (dirty && !window.confirm(t.leave)) e.preventDefault(); }}>{t.back}</Link>
   </form>;
 }

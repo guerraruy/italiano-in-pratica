@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/page-link";
 import { historyGroupName } from "@/lib/history/model";
 import { listHistory } from "@/lib/history/queries";
 import { HistoryFamilyContext, HistoryNavigation, HistoryFailure, HistoryEmpty, AttemptSummary } from "@/components/history";

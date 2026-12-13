@@ -5,7 +5,7 @@ import { AdminGroupCoverageExport } from "@/components/admin-group-coverage-expo
 import { incrementalIt } from "@/lib/strings/incremental-it";
 import { AdminGroupDeletion } from "@/components/admin-group-deletion";
 import { primaryCategoryLabel } from "@/lib/quiz/exercise-family";
-import Link from "next/link";
+import Link from "@/components/page-link";
 import { redirect } from "next/navigation";
 import { AdminEditionLifecycle } from "@/components/admin-edition-lifecycle";
 import { getEditionLifecycle } from "@/lib/admin/edition-lifecycle";

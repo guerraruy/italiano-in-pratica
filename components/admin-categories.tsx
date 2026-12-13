@@ -1,4 +1,5 @@
 "use client";
+import { Spinner } from "@/components/loading-indicator";
 import { useRef, useState } from "react";
 import { categoryInputSchema, type CategoryDisplay } from "@/lib/categories/display";
 import { categoryDisplayIt as t } from "@/lib/strings/category-display-it";
@@ -45,7 +46,7 @@ function CategoryForm({ initial }: { initial: CategoryDisplay }) {
       <textarea id={`${titleId}-description`} value={description} onChange={event => setDescription(event.target.value)} maxLength={1000} disabled={busy}
         aria-describedby={`${titleId}-help`} rows={3} className="w-full min-w-0 rounded-lg border border-stone-500 p-3 text-base" />
     </label>
-    <button className="action-primary" disabled={busy}>{busy ? t.saving : t.save}</button>
+    <button className="action-primary" disabled={busy}>{busy && <Spinner />}{busy ? t.saving : t.save}</button>
     <p role="status" className="text-primary-ink">{message}</p>
     {error && <p role="alert" className="text-red-800">{error}</p>}
   </form>;

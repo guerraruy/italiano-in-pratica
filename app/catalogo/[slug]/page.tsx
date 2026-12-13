@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/page-link";
 import { notFound } from "next/navigation";
 import { CategoryVersions } from "@/components/catalog";
 import { getCatalog } from "@/lib/catalog/queries";

@@ -1,3 +1,4 @@
+import Link from "@/components/page-link";
 import "server-only";
 import type { PhrasingContent, Root, RootContent } from "mdast";
 import Markdown from "react-markdown";
@@ -55,7 +56,9 @@ export function TheoryMarkdown({ markdown }: { markdown: string }) {
   return <div className="theory-markdown">
     <Markdown remarkPlugins={[remarkGfm, remarkTheoryStrong]} skipHtml urlTransform={theoryUrl}
       components={{
-        a: ({ href, children }) => href ? <a href={href} rel={/^https?:/i.test(href) ? "noreferrer noopener" : undefined}>{children}</a> : <span>{children}</span>,
+        a: ({ href, children }) => href?.startsWith("/teoria/")
+          ? <Link href={href} prefetch={false}>{children}</Link>
+          : href ? <a href={href} rel={/^https?:/i.test(href) ? "noreferrer noopener" : undefined}>{children}</a> : <span>{children}</span>,
         img: () => null,
         table: ({ children }) => <div className="theory-table" role="region" aria-label={theoryIt.table} tabIndex={0}><table>{children}</table></div>,
       }}>{markdown}</Markdown>

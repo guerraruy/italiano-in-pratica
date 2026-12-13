@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import Link from "next/link";
+import Link from "@/components/page-link";
 import { PasswordRecovery } from "@/components/password-recovery";
 import { readRecoveryProof, RECOVERY_COOKIE } from "@/lib/auth/recovery-proof";
 import { recoveryIt as t } from "@/lib/strings/recovery-it";

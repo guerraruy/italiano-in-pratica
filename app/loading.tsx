@@ -1,10 +1,5 @@
-import { StatePanel } from "@/components/state-panel";
-import { it } from "@/lib/strings/it";
+import { RouteLoading } from "@/components/navigation-feedback";
 
 export default function Loading() {
-  return (
-    <div role="status" aria-live="polite">
-      <StatePanel title={it.loading.title} description={it.loading.description} />
-    </div>
-  );
+  return <RouteLoading />;
 }

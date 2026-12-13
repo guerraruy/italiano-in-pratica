@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/page-link";
 import { LearnerSession } from "@/components/learner-session";
 import { recoveryIt } from "@/lib/strings/recovery-it";
 import { accountIt } from "@/lib/strings/account-it";

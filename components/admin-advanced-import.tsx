@@ -1,10 +1,11 @@
 "use client";
+import { Spinner } from "@/components/loading-indicator";
 import { PromptReview } from "@/components/prompt-review";
 import { JsonFileInput } from "@/components/json-file-input";
 import type { PromptProposal } from "@/lib/quiz/prompt-normalization";
 import { abuseIt } from "@/lib/strings/abuse-it";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
+import { useFeedbackRouter } from "@/components/navigation-feedback";
 import { importIt as t } from "@/lib/strings/import-it";
 import { AdminPreviewQuestion } from "@/components/admin-preview-question";
 import type { QuizImportV1 } from "@/lib/validation/import-schema";
@@ -19,7 +20,7 @@ function answerText(question: QuizImportV1["questions"][number]) {
     : question.options.find(option => option.id === question.correctOptionId)?.text ?? "";
 }
 export function AdminAdvancedImport() {
-  const router = useRouter();
+  const router = useFeedbackRouter();
   const [dirty, setDirty] = useState(false);
   const [uncertain, setUncertain] = useState(false);
   const [action, setAction] = useState("");
@@ -136,6 +137,6 @@ export function AdminAdvancedImport() {
       {issues.map((issue, i) => <li key={i} className="break-words"><code>{issue.path}</code>: {issue.message}</li>)}
     </ul></div>}
     {uncertain && <p role="status">Il salvataggio potrebbe essere riuscito. Riprova con lo stesso JSON e le stesse scelte oppure controlla il gruppo nell’amministrazione.</p>}
-    <button type="submit" className="action-primary" disabled={pending || (!!preview && action === "draft-revision" && !replacement)}>{pending ? t.saving : !preview ? "Anteprima dell’importazione" : t.save}</button>
+    <button type="submit" className="action-primary" disabled={pending || (!!preview && action === "draft-revision" && !replacement)}>{pending && <Spinner />}{pending ? t.saving : !preview ? "Anteprima dell’importazione" : t.save}</button>
   </form>;
 }

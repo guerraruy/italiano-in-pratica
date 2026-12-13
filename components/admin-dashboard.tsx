@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/page-link";
 import { useRef, useState } from "react";
 import type { getAdminCatalog } from "@/lib/admin/catalog";
 import { primaryCategoryLabel } from "@/lib/quiz/exercise-family";

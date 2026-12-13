@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/page-link";
 import { catalogCategoryPage } from "@/lib/catalog/pages";
 import { getPublicCategorySettings } from "@/lib/categories/read";
 import { Catalog } from "@/components/catalog";

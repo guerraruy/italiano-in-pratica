@@ -1,12 +1,13 @@
 "use client";
+import { Spinner } from "@/components/loading-indicator";
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useFeedbackRouter } from "@/components/navigation-feedback";
 import { editionLifecycleIt as t } from "@/lib/strings/edition-lifecycle-it";
 import { adminIt } from "@/lib/strings/admin-it";
 
 type Props = { id: string; number: number; visibility: "published" | "unpublished" | "archived"; displayName?: string | null; version: string; activeRevisionId: string | null };
 export function AdminEditionLifecycle({ id, number, visibility, version, activeRevisionId, displayName }: Props) {
-  const router = useRouter();
+  const router = useFeedbackRouter();
   const lock = useRef(false);
   const copyOperation = useRef<string | null>(null);
   const copyStorageKey = `iip-group-copy:${id}:${version}`;
@@ -44,7 +45,7 @@ export function AdminEditionLifecycle({ id, number, visibility, version, activeR
   }
   return <div className="space-y-6">
     {errors.length > 0 && <div ref={alert} role="alert" tabIndex={-1}><ul>{errors.map((issue, i) => <li key={i}><code>{issue.path}</code>: {issue.message}</li>)}</ul></div>}
-    {pending && <p role="status">{t.pending}</p>}
+    {pending && <p role="status"><Spinner />{t.pending}</p>}
     <form aria-label={t.groupName} className="space-y-4 rounded-xl border border-stone-300 p-4" onSubmit={(event) => { event.preventDefault(); void submit("rename", event.currentTarget); }}>
       <h2 className="text-xl font-bold">{t.groupName}</h2>
       <p>{t.nameHelp}</p>

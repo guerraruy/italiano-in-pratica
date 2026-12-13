@@ -1,11 +1,11 @@
 "use client";
 
 import { useRef } from "react";
-import { useRouter } from "next/navigation";
+import { useFeedbackRouter } from "@/components/navigation-feedback";
 import { practiceIt as t } from "@/lib/strings/practice-it";
 
 export function AbandonAttempt({ href, disabled, onAbandon }: { href: string; disabled: boolean; onAbandon: () => void }) {
-  const router = useRouter();
+  const router = useFeedbackRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const cancel = useRef<HTMLButtonElement>(null);

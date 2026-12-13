@@ -1,5 +1,6 @@
 'use client';
 
+import { Spinner } from "@/components/loading-indicator";
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import { ATTEMPT_SIZES, type AttemptSize } from '@/lib/quiz/attempt-size';
 import { LARGE_ATTEMPT_THRESHOLD } from '@/lib/quiz/independent-size';
@@ -88,7 +89,7 @@ function TopicPicker({ editionId, selected, onChange, revision }: {
         </label>)}
       </div>
     </div>
-    {busy && <p role="status" className="py-2">{t.subtopicSetup.loading}</p>}
+    {busy && <p role="status" className="py-2"><Spinner />{t.subtopicSetup.loading}</p>}
     {error && <div className="mt-2">
       <p role="alert">{error}</p>
       {error !== t.subtopics.publicationChanged && <button type="button" className="action-secondary mt-2"
@@ -144,7 +145,7 @@ export function SubtopicSetup({ editionId, revision, selected, onChange, size, o
             {size !== 'all' && prepared.selectedCount < size && <p className="mt-1 text-sm text-stone-600">{t.subtopicSetup.small}</p>}
             {prepared.selectedCount > LARGE_ATTEMPT_THRESHOLD && <p className="mt-1 text-sm text-amber-900">{t.subtopicSetup.large}</p>}
           </>}
-          {!prepared && !error && selected?.length !== 0 && t.subtopicSetup.preparing}
+          {!prepared && !error && selected?.length !== 0 && <><Spinner />{t.subtopicSetup.preparing}</>}
         </div>
         {error && <div>
           <p role="alert">{error}</p>

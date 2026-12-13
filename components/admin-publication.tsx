@@ -1,12 +1,13 @@
 "use client";
+import { Spinner } from "@/components/loading-indicator";
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useFeedbackRouter } from "@/components/navigation-feedback";
 import { publicationIt as t } from "@/lib/strings/publication-it";
 import { adminIt } from "@/lib/strings/admin-it";
 
 type Issue = { path: string; message: string };
 export function AdminPublication({ id, version, activeRevisionId }: { id: string; version: string; activeRevisionId: string | null }) {
-  const router = useRouter();
+  const router = useFeedbackRouter();
   const lock = useRef(false);
   const alert = useRef<HTMLDivElement>(null);
   const [confirmed, setConfirmed] = useState(false);
@@ -34,7 +35,7 @@ export function AdminPublication({ id, version, activeRevisionId }: { id: string
       <p>{t.failed}</p><ul>{errors.map((issue, i) => <li key={i}><code>{issue.path}</code>: {issue.message}</li>)}</ul>
     </div>}
     <label className="flex min-h-11 cursor-pointer items-center gap-3"><input type="checkbox" checked={confirmed} disabled={pending} onChange={(e) => setConfirmed(e.target.checked)} className="h-11 w-11 shrink-0" />{t.confirm}</label>
-    <button type="submit" className="action-primary" disabled={!confirmed || pending}>{pending ? t.pending : t.action}</button>
+    <button type="submit" className="action-primary" disabled={!confirmed || pending}>{pending && <Spinner />}{pending ? t.pending : t.action}</button>
     {pending && <p role="status">{t.pending}</p>}
   </form>;
 }

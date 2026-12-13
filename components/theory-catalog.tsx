@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/page-link";
 import { buildTheoryNavigation } from "@/lib/theory/navigation";
 import { TheoryNavigation } from "./theory-navigation";
 import type { Lesson } from "@/lib/theory/lessons";

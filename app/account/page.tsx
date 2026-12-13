@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/page-link";
 import { redirect } from "next/navigation";
 import { getCurrentAccount } from "@/lib/auth/authorization";
 import { AdminSession } from "@/components/admin-session";

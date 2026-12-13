@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/page-link";
 import { privacyIt as t } from "@/lib/strings/privacy-it";
 
 export const metadata = { title: t.title };

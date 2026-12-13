@@ -1,6 +1,6 @@
 import { getPublicCategorySettings } from "@/lib/categories/read";
 import { categoryDisplay } from "@/lib/categories/display";
-import Link from "next/link";
+import Link from "@/components/page-link";
 import { notFound } from "next/navigation";
 import { CategoryVersions } from "@/components/catalog";
 import { decodeCategoryParam } from "@/lib/catalog/catalog";

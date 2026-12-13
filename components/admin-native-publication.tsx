@@ -1,8 +1,9 @@
 "use client";
 
-import Link from "next/link";
+import { Spinner } from "@/components/loading-indicator";
+import Link from "@/components/page-link";
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useFeedbackRouter } from "@/components/navigation-feedback";
 import { adminRequest, AdminRequestError, runAdminPages } from "@/lib/admin/scalable-admin-client";
 import type { CertificationStatus, ScalableContext } from "@/lib/admin/scalable-import-model";
 import { validationMessage } from "@/lib/strings/admin-validation-it";
@@ -15,7 +16,7 @@ export function AdminNativePublication({ context, disabled = false, onDirty, onB
   context: ScalableContext; disabled?: boolean; onDirty?: (value: boolean) => void; onBusy?: (value: boolean) => void;
   refresh?: () => Promise<ScalableContext>;
 }) {
-  const router = useRouter();
+  const router = useFeedbackRouter();
   const lock = useRef(false), stop = useRef(false);
   const operation = useRef<string | null>(null);
   const settingsIntent = useRef<{ value: string; id: string } | null>(null);
@@ -94,13 +95,13 @@ export function AdminNativePublication({ context, disabled = false, onDirty, onB
         operation.current ??= crypto.randomUUID();
         const result = await adminRequest<{ revisionId: string }>("recover", { groupId: context.groupId, sourceId: revisionId, activeRevisionId, operationId: operation.current });
         router.push(`/admin/bozze/${result.revisionId}`);
-      })}>Recupera questa revisione in una nuova bozza</button>}
+      })}>{pending && <Spinner />}Recupera questa revisione in una nuova bozza</button>}
   </section>;
   if (context.copyState !== "complete") return null;
   const ready = status?.status === "complete" && !settingsDirty;
   const blocked = status?.status === "failed";
   return <section className="space-y-3 rounded-xl border border-stone-400 p-4" aria-busy={pending} aria-label="Validazione e pubblicazione">
-    <h2 className="text-xl font-bold">Validazione e pubblicazione</h2>
+    <h2 className="text-xl font-bold">{pending && <Spinner />}Validazione e pubblicazione</h2>
     {error && <p role="alert" tabIndex={-1} ref={errorRef}>{error}</p>}
     {published ? <p role="status" tabIndex={-1} ref={resultRef}>Revisione pubblicata. I nuovi tentativi useranno questa revisione.</p> : <>
       {status ? <p role="status" tabIndex={-1} ref={resultRef}>

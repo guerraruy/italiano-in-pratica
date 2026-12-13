@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/page-link";
 import { AdminSession } from "@/components/admin-session";
 import { adminIt } from "@/lib/strings/admin-it";
 import { it } from "@/lib/strings/it";

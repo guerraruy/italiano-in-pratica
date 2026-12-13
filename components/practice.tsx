@@ -1,10 +1,11 @@
 "use client";
+import { Spinner } from "@/components/loading-indicator";
 import { ATTEMPT_SIZES, availableAttemptSizes, defaultAttemptSize, type AttemptSize } from "@/lib/quiz/attempt-size";
 import { independentAttemptCount, LARGE_ATTEMPT_THRESHOLD } from "@/lib/quiz/independent-size";
 import { abuseIt } from "@/lib/strings/abuse-it";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/components/page-link";
 import { AbandonAttempt } from "@/components/abandon-attempt";
 import { it } from "@/lib/strings/it";
 import { practiceConfiguration, practiceDefaults, type PracticeSelection } from "@/lib/catalog/practice-configuration";
@@ -141,7 +142,8 @@ export function Practice({ editionId, subject, categoryHref = "/", children, pre
   if (!attempt && inlineStart && prepared) return <div className="sm:shrink-0">
     {(selectionError || error) && <p role="alert" className="mb-2 max-w-sm text-red-800">{selectionError || error}</p>}
     <button type="button" className="action-primary w-full sm:w-auto" disabled={busy || !!selectionError}
-      onClick={() => void start()}>{busy ? t.starting : t.start}</button>
+      onClick={() => void start()}>{busy && <Spinner />}{busy ? t.starting : t.start}</button>
+    <span className="sr-only" role="status">{busy ? t.starting : ""}</span>
   </div>;
   if (!attempt) return <>{navigation}<section className="mt-5 rounded-2xl border border-stone-200 bg-white p-5 sm:p-6" aria-labelledby="practice-title">
     <h2 id="practice-title" className="text-2xl font-semibold text-primary-ink">{t.configure}</h2>
@@ -185,7 +187,7 @@ export function Practice({ editionId, subject, categoryHref = "/", children, pre
       </div>}
       {configuration && <p role="status" className="mt-4 font-medium">{subject?.id === "conjugation" ? t.attemptSize.expected(actualCount) : t.expected(actualCount)}</p>}
       {(selectionError || error) && <p id="selection-error" role="alert" className="mt-4 font-medium text-red-800">{selectionError || error}</p>}
-      <button className="action-primary mt-5 w-full sm:w-auto" type="submit" disabled={busy || !!selectionError} aria-describedby={selectionError ? "selection-error" : undefined}>{busy ? t.starting : t.start}</button>
+      <button className="action-primary mt-5 w-full sm:w-auto" type="submit" disabled={busy || !!selectionError} aria-describedby={selectionError ? "selection-error" : undefined}>{busy && <Spinner />}{busy ? t.starting : t.start}</button>
       <span className="sr-only" role="status">{busy ? t.starting : ""}</span>
     </form>
   </section></>;
@@ -226,7 +228,7 @@ export function Practice({ editionId, subject, categoryHref = "/", children, pre
       }}>{t.previous}</button>
       {index < attempt.questions.length - 1
         ? <button type="button" className="action-primary flex-1" disabled={busy} onClick={advance}>{t.next}</button>
-        : <button ref={submitButton} type="button" className="action-primary flex-1" disabled={busy || expired} onClick={requestSubmission}>{busy ? t.submitting : t.submit}</button>}
+        : <button ref={submitButton} type="button" className="action-primary flex-1" disabled={busy || expired} onClick={requestSubmission}>{busy && <Spinner />}{busy ? t.submitting : t.submit}</button>}
     </div>
     <dialog ref={incompleteDialog} aria-labelledby="incomplete-title" aria-describedby="incomplete-description"
       className="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-xl border border-stone-300 bg-white p-5 text-stone-900 backdrop:bg-black/60 [overflow-wrap:anywhere]"

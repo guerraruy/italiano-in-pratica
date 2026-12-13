@@ -1,4 +1,5 @@
 "use client";
+import { Spinner } from "@/components/loading-indicator";
 import { useEffect, useRef, useState } from "react";
 import { coverageIt as t } from "@/lib/strings/coverage-it";
 import { adminIt } from "@/lib/strings/admin-it";
@@ -47,7 +48,7 @@ export function AdminCoverageExport({ id, category, sources }: { id: string; cat
         {sources?.map(value => <option key={value} value={value}>{value === "published" ? t.published : t.draft}</option>)}
       </select>
     </label>}
-    <button type="button" onClick={() => void download()} disabled={pending} className="action-secondary">{t.export}</button>
+    <button type="button" onClick={() => void download()} disabled={pending} className="action-secondary">{pending && <Spinner />}{t.export}</button>
     {pending && <p role="status">{t.downloading}</p>}
     {error && <p ref={alert} role="alert" tabIndex={-1}>{error}</p>}
     <p>{t.exportHint}</p>

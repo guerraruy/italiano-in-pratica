@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/page-link";
 import { redirect } from "next/navigation";
 import { getDraftPreview } from "@/lib/admin/import";
 import { AuthorizationError } from "@/lib/auth/authorization";
