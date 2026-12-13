@@ -136,6 +136,8 @@ test("account-approval: rejection cancellation, stale conflict, errors and unaut
   await page.getByRole("dialog").getByRole("button", { name: "Conferma" }).click();
   await expect(page.getByRole("main").getByRole("alert")).toContainText("Lo stato è cambiato");
   expect((await fixture.db.query("select id from public.account_approval_events where applicant_id=$1", [stale.id])).rows).toEqual([]);
+  const accountMenu = page.getByRole("banner").getByRole("button", { name: "Menu", exact: true });
+  if (await accountMenu.isVisible()) await accountMenu.click();
   await page.getByRole("navigation").getByRole("link", { name: "Amministrazione", exact: true }).click();
   await page.getByRole("button", { name: "Altro", exact: true }).click();
   await page.getByRole("button", { name: "Esci", exact: true }).click();

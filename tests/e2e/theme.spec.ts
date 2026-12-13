@@ -28,7 +28,10 @@ test("theme: responsive catalog, blue hover/focus, reduced motion and compact sp
   await expect(brand).toHaveCSS("outline-color", "rgb(37, 99, 235)");
   await expect(brand).toHaveCSS("outline-width", "3px");
   await page.screenshot({ path: info.outputPath("brand-keyboard-focus.png"), fullPage: true });
-  for (let index = 0; index < 7; index++) await page.keyboard.press("Tab");
+  const header = page.getByRole("banner");
+  const stops = await header.locator("nav a:visible, nav button:visible").count();
+  expect(stops).toBe(width < 704 ? 4 : 6);
+  for (let index = 0; index <= stops; index++) await page.keyboard.press("Tab");
   await expect(brand).toHaveCSS("outline-style", "none");
   await expect(card).toBeFocused();
   await expect(card).toHaveCSS("outline-color", "rgb(37, 99, 235)");

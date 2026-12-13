@@ -4,6 +4,8 @@ export const it = {
   description: "Esercitati, impara, migliora. Pratica la grammatica italiana.",
   navigation: "Navigazione principale",
   exercises: "Esercizi",
+  conjugations: "Coniugazioni",
+  menu: "Menu",
   skipToContent: "Vai al contenuto",
   backHome: "Torna alla pagina iniziale",
   catalog: {

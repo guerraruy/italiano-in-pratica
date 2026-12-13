@@ -84,7 +84,10 @@ test("registration: captured Italian verification, pending session, refresh, pub
     { method: "POST", cleanUrl: true, tokenInHeaders: false, tokenInBody: true },
   ]);
   await expect(page.getByText(accountIt.status.pending, { exact: true })).toBeVisible();
+  const accountMenu = page.getByRole("banner").getByRole("button", { name: "Menu", exact: true });
+  if (await accountMenu.isVisible()) await accountMenu.click();
   await expect(page.getByRole("navigation").getByRole("link", { name: "Il mio account" })).toBeVisible();
+  if (await accountMenu.isVisible()) await page.keyboard.press("Escape");
   expect((await page.request.get("/api/admin/quizzes")).status()).toBe(403);
   await bounds(page); await page.screenshot({ path: info.outputPath("pending.png"), fullPage: true });
   const cookies = (await context.cookies()).filter(c => /^sb-.+-auth-token(?:\.\d+)?$/.test(c.name));

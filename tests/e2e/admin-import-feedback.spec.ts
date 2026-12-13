@@ -99,6 +99,8 @@ test("checks the selected destination before writes and scopes the file feedback
 
     await page.getByText("Incolla JSON", { exact: true }).click();
     await expect(page.getByLabel("Contenuto JSON")).toHaveValue(JSON.stringify(extension));
+    const accountMenu = page.getByRole("banner").getByRole("button", { name: "Menu", exact: true });
+    if (await accountMenu.isVisible()) await accountMenu.click();
     const adminLink = page.getByRole("link", { name: "Amministrazione" });
     page.once("dialog", dialog => dialog.dismiss());
     await adminLink.click();
@@ -106,6 +108,7 @@ test("checks the selected destination before writes and scopes the file feedback
     await expect(page.getByLabel("Contenuto JSON")).toHaveValue(JSON.stringify(extension));
 
     await page.evaluate(() => { document.documentElement.dataset.importFeedbackSession = "same-document"; });
+    if (await accountMenu.isVisible() && !await adminLink.isVisible()) await accountMenu.click();
     page.once("dialog", dialog => dialog.accept());
     await adminLink.click();
     const groupLink = (name: string, action: string) => page.getByRole("article").filter({ has: page.getByRole("heading", { name, exact: true }) })
@@ -121,6 +124,7 @@ test("checks the selected destination before writes and scopes the file feedback
     expect(await snapshot(working.groupId)).toEqual({ active_revision_id: null, drafts: [working.id], memberships: 2 });
     expect(writes).toEqual([]);
 
+    if (await accountMenu.isVisible() && !await adminLink.isVisible()) await accountMenu.click();
     page.once("dialog", dialog => dialog.accept());
     await adminLink.click();
     await groupLink("Coniugazioni di prova", "Aggiungi domande").click();

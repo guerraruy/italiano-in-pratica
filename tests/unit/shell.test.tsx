@@ -20,13 +20,39 @@ describe("Italian application shell", () => {
     expect(within(header).getAllByRole("link")).toHaveLength(5);
     const navigation = screen.getByRole("navigation");
     expect(within(navigation).getAllByRole("link")).toHaveLength(4);
-    expect(within(navigation).getAllByRole("link").map(link => link.textContent)).toEqual(["Esercizi", "Studia le coniugazioni", "Teoria", "Amministrazione"]);
+    const labels = ["Esercizi", "Studia le coniugazioni", "Teoria", "Amministrazione"];
+    within(navigation).getAllByRole("link").forEach((link, index) => expect(link).toHaveAccessibleName(labels[index]));
     expect(within(navigation).getByRole("link", { name: "Esercizi" })).toHaveAttribute("href", "/");
     expect(within(navigation).getByRole("link", { name: "Teoria" })).toHaveAttribute("href", "/teoria");
     expect(within(navigation).getByRole("link", { name: "Amministrazione" })).toHaveAttribute("href", "/admin");
     expect(within(header).queryByRole("link", { name: "Pagina iniziale" })).not.toBeInTheDocument();
     expect(within(header).queryByRole("link", { name: "Catalogo" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(within(navigation).getByRole("button", { name: "Menu" })).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("uses one account disclosure and closes on Escape, outside interaction and navigation", async () => {
+    const user = userEvent.setup();
+    render(<AppShell><button type="button">Prova</button></AppShell>);
+    const menu = screen.getByRole("button", { name: "Menu" });
+    const admin = screen.getByRole("link", { name: "Amministrazione" });
+    expect(document.getElementById(menu.getAttribute("aria-controls")!)).toContainElement(admin);
+    await user.click(menu);
+    expect(menu).toHaveAttribute("aria-expanded", "true");
+    await user.tab();
+    expect(admin).toHaveFocus();
+    await user.keyboard("{Escape}");
+    expect(menu).toHaveFocus();
+    expect(menu).toHaveAttribute("aria-expanded", "false");
+    await user.click(menu);
+    await user.click(screen.getByText("Prova"));
+    expect(menu).toHaveAttribute("aria-expanded", "false");
+    await user.click(menu);
+    await user.tab({ shift: true });
+    expect(menu).toHaveAttribute("aria-expanded", "false");
+    await user.click(menu);
+    admin.addEventListener("click", event => event.preventDefault(), { once: true });
+    await user.click(admin);
+    expect(menu).toHaveAttribute("aria-expanded", "false");
   });
 
   it.each([
@@ -37,7 +63,8 @@ describe("Italian application shell", () => {
     route.pathname = pathname;
     render(<AppShell>Contenuto</AppShell>);
     const current = screen.getAllByRole("link").filter(link => link.getAttribute("aria-current") === "page");
-    expect(current.map(link => link.textContent)).toEqual(label ? [label] : []);
+    expect(current).toHaveLength(label ? 1 : 0);
+    if (label) expect(current[0]).toHaveAccessibleName(label);
   });
 
   it("announces loading politely in Italian", () => {

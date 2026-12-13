@@ -54,12 +54,6 @@
   .action-secondary:enabled:hover, a.action-secondary:hover, .action-secondary:focus-visible {
     @apply border-primary bg-primary-soft;
   }
-  .nav-link, .brand-link { transition: color 180ms, background-color 180ms; }
-  .nav-link:hover, .brand-link:hover, .nav-link:focus-visible, .brand-link:focus-visible {
-    @apply text-primary-ink underline underline-offset-4;
-  }
-  .nav-link:hover, .nav-link:focus-visible { @apply bg-primary-soft; }
-  .nav-link[aria-current="page"] { @apply bg-primary-soft text-primary-ink underline underline-offset-4; }
   .category-row:hover, .category-row:focus-visible { @apply bg-primary-soft text-primary-ink; }
   .catalog-card {
     @apply border border-stone-300;

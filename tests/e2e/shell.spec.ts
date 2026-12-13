@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 async function expectResponsiveControls(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  for (const control of await page.locator("a, button").all()) {
+  for (const control of await page.locator("a:visible, button:visible").all()) {
     const box = await control.boundingBox();
     expect(box).not.toBeNull();
     if (!box) continue;
@@ -24,6 +24,17 @@ test("shell: Italian branding, semantics and responsive catalog entry", async ({
   await expect(page.getByRole("navigation", { name: "Navigazione principale" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Scegli un esercizio");
   const header = page.getByRole("banner");
+  const menu = header.getByRole("button", { name: "Menu", exact: true });
+  const mobile = page.viewportSize()!.width < 704;
+  if (mobile) {
+    await expect(menu).toHaveAttribute("aria-expanded", "false");
+    await expect(header.getByRole("link")).toHaveCount(4);
+    await expectResponsiveControls(page);
+    await menu.click();
+    await expect(menu).toHaveAttribute("aria-expanded", "true");
+  } else {
+    await expect(menu).toBeHidden();
+  }
   await expect(header.getByRole("link")).toHaveCount(7);
   await expect(header.getByRole("link", { name: "Italiano in Pratica" })).toHaveAttribute("href", "/");
   await expect(page.getByRole("navigation").getByRole("link")).toHaveCount(6);
@@ -33,7 +44,19 @@ test("shell: Italian branding, semantics and responsive catalog entry", async ({
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
   await expect(page.getByRole("main")).toHaveCount(1);
   await expectResponsiveControls(page);
+  if (mobile) {
+    const theory = await header.getByRole("link", { name: "Teoria", exact: true }).boundingBox();
+    const utilities = await header.getByRole("link", { name: "Amministrazione", exact: true }).boundingBox();
+    expect(utilities!.y).toBeGreaterThanOrEqual(theory!.y + theory!.height);
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeFocused();
+    await expect(menu).toHaveAttribute("aria-expanded", "false");
+    await menu.click();
+    await page.getByRole("heading", { level: 1 }).click({ position: { x: 2, y: 8 } });
+    await expect(menu).toHaveAttribute("aria-expanded", "false");
+  }
   if (testInfo.project.name === "reduced-motion-390") {
+    await expect(header.getByRole("link", { name: "Esercizi" })).toHaveCSS("transition-duration", "0s");
     expect(await page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches)).toBe(true);
     expect(await page.locator("main").evaluate((element) => getComputedStyle(element).animationName)).toBe("none");
   }
@@ -42,7 +65,7 @@ test("shell: Italian branding, semantics and responsive catalog entry", async ({
   await testInfo.attach("home", { path: screenshotPath, contentType: "image/png" });
 });
 
-test("shell: keyboard skip link reaches main content with visible focus", async ({ page }) => {
+test("shell: keyboard skip link and mobile menu retain visible focus", async ({ page }) => {
   await page.goto("/");
   await page.keyboard.press("Tab");
   const skip = page.getByRole("link", { name: "Vai al contenuto" });
@@ -51,15 +74,36 @@ test("shell: keyboard skip link reaches main content with visible focus", async 
   expect(await skip.evaluate((element) => getComputedStyle(element).outlineStyle)).toBe("solid");
   await page.keyboard.press("Tab");
   await expect(page.getByRole("banner").getByRole("link", { name: "Italiano in Pratica" })).toBeFocused();
+  const menu = page.getByRole("navigation").getByRole("button", { name: "Menu", exact: true });
+  const mobile = await menu.isVisible();
   for (const label of ["Esercizi", "Studia le coniugazioni", "Teoria", "Amministrazione"]) {
+    if (label === "Amministrazione" && mobile) {
+      await page.keyboard.press("Tab");
+      await expect(menu).toBeFocused();
+      await page.keyboard.press("Enter");
+    }
     await page.keyboard.press("Tab");
     const link = page.getByRole("navigation").getByRole("link", { name: label, exact: true });
     await expect(link).toBeFocused();
     expect(await link.evaluate(element => getComputedStyle(element).outlineStyle)).toBe("solid");
   }
+  if (mobile) {
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeFocused();
+  }
   for (let index = 0; index < 5; index++) await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("main")).toBeFocused();
+  if (mobile) {
+    await page.goto("/account/accedi");
+    await menu.press("Enter");
+    const signIn = page.getByRole("navigation").getByRole("link", { name: "Accedi", exact: true });
+    await expect(signIn).toHaveAttribute("aria-current", "page");
+    await signIn.press("Enter");
+    await expect(menu).toHaveAttribute("aria-expanded", "false");
+    await expect(menu).toBeFocused();
+    await expect(menu).toHaveCSS("outline-width", "3px");
+  }
 });
 
 test("shell: Italian not-found state returns home", async ({ page }, testInfo) => {
