@@ -34,7 +34,9 @@ test("edition-lifecycle: independent editable copy, collisions, withdraw/archive
   const editionId=(await fixture.db.query("select edition_id from edition_revisions where id=$1",[id])).rows[0].edition_id;
   const snapshot=async()=>(await fixture.db.query("select to_jsonb(r) item from edition_revisions r where id=$1",[id])).rows;
   const original=await snapshot();
-  const quiz=page.getByRole("heading",{name:data.quiz.title,exact:true}).locator("..");await quiz.getByRole("link",{name:"Gestisci gruppo"}).click();await expect(page).toHaveURL(`/admin/versioni/${editionId}/gestione`);
+  const quiz = page.getByRole("article").filter({ has: page.getByRole("heading", { name: data.quiz.title, exact: true }) });
+  await quiz.getByRole("button", { name: /Altre azioni/ }).click();
+  await quiz.getByRole("link",{name:"Gestisci gruppo"}).click();await expect(page).toHaveURL(`/admin/versioni/${editionId}/gestione`);
   await bounds(page);expect(await page.getByLabel("Titolo del nuovo gruppo").evaluate(e=>getComputedStyle(e).fontSize)).toBe("16px");
   await page.screenshot({path:info.outputPath("edition-lifecycle.png"),fullPage:true});
   await page.getByLabel("Nome pubblico", { exact: true }).fill("Identificare il pronome");

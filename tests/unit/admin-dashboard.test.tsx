@@ -1,0 +1,72 @@
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { expect, it, vi } from "vitest";
+import { AdminDashboard } from "@/components/admin-dashboard";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({}) }));
+
+const published = { number: 1, id: "p", visibility: "published" as const, displayName: null, hasDraft: false, draftId: null };
+const quizzes = [
+  { id: "q", title: "Quantità", category: "grammar:Nomi e aggettivi", editions: [
+    published, { ...published, number: 2, id: "d", displayName: "Ripasso", hasDraft: true, draftId: "draft" },
+    { ...published, number: 3, id: "a", visibility: "archived" as const, hasDraft: true, draftId: "prior" },
+    { ...published, number: 4, id: "u", visibility: "unpublished" as const },
+  ] },
+  { id: "empty", title: "Articoli", category: "grammar:articoli", editions: [] },
+];
+
+it("keeps visibility and draft status independent and routes to the exact group", async () => {
+  const user = userEvent.setup();
+  render(<AdminDashboard quizzes={quizzes}/>);
+  const [first, second, archived, inactive] = screen.getAllByRole("article").map(node => within(node));
+  expect(first.getByRole("link", { name: "Aggiungi domande" })).toHaveAttribute("href", "/admin/importa?gruppo=p");
+  expect(second.getByText("Pubblicato")).toBeVisible();
+  expect(second.getByText("Bozza")).toBeVisible();
+  expect(second.getByRole("link", { name: "Continua la bozza" })).toHaveAttribute("href", "/admin/importa?gruppo=d");
+  expect(archived.getByText("Archiviato")).toBeVisible();
+  expect(inactive.getByText("Non pubblicato")).toBeVisible();
+  for (const row of [archived, inactive]) expect(row.queryByRole("link")).toBeNull();
+  const button = second.getByRole("button", { name: /Altre azioni/ });
+  await user.click(button);
+  expect(second.getByRole("link", { name: "Gestisci gruppo" })).toHaveAttribute("href", "/admin/versioni/d/gestione");
+  expect(second.getByRole("link", { name: "Cronologia delle revisioni" })).toHaveAttribute("href", "/admin/versioni/d/revisioni");
+  expect(second.getByRole("link", { name: "Anteprima della bozza" })).toHaveAttribute("href", "/admin/bozze/draft");
+  await user.tab();
+  await user.keyboard("{Escape}");
+  expect(button).toHaveFocus();
+  expect(button).toHaveAttribute("aria-expanded", "false");
+  await user.click(archived.getByRole("button"));
+  expect(archived.getByRole("link", { name: "Anteprima della bozza" })).toHaveAttribute("href", "/admin/bozze/prior");
+  await user.click(screen.getByRole("searchbox"));
+  expect(archived.getByRole("button")).toHaveAttribute("aria-expanded", "false");
+});
+
+it("filters locally by title, category, number and display name, including empty states", async () => {
+  const user = userEvent.setup();
+  render(<AdminDashboard quizzes={quizzes}/>);
+  expect(screen.getByText("Nessun gruppo disponibile.")).toBeVisible();
+  expect(screen.getByRole("button", { name: "Tutti 4" })).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "Con bozza 2" }));
+  expect(screen.getAllByRole("article")).toHaveLength(2);
+  const search = screen.getByRole("searchbox");
+  await user.type(search, "quantita nomi gruppo 2 ripasso");
+  expect(screen.getAllByRole("article")).toHaveLength(1);
+  expect(screen.getByRole("link", { name: "Continua la bozza" })).toHaveAttribute("href", "/admin/importa?gruppo=d");
+  await user.type(search, " xyz");
+  expect(screen.getByText("Nessun risultato.")).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "Azzera filtri" }));
+  expect(screen.getAllByRole("article")).toHaveLength(5);
+  expect(search).toHaveValue("");
+  expect(screen.getByRole("button", { name: "Tutti 4" })).toHaveFocus();
+});
+
+it("retains protected export guidance and sign-out inside Altro", async () => {
+  const user = userEvent.setup();
+  render(<AdminDashboard quizzes={[]}/>);
+  expect(screen.getByText("Non ci sono ancora test.")).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Esci" })).toBeNull();
+  await user.click(screen.getByRole("button", { name: "Altro" }));
+  expect(screen.getByRole("button", { name: "Esci" })).toBeVisible();
+  expect(screen.getByRole("button", { name: "Esporta contenuti pubblicati" })).toBeVisible();
+  expect(screen.getByText(/ZIP è riservato/)).toBeVisible();
+});

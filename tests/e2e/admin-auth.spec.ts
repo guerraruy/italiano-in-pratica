@@ -66,6 +66,7 @@ test("admin-auth: guest denial, Italian login, private dashboard, cookie refresh
   const updatedCookie = (await context.cookies()).find((cookie) => cookie.name === authCookie!.name)!;
   const updated = JSON.parse(Buffer.from(updatedCookie.value.slice(7), "base64url").toString());
   expect(updated.expires_at).toBeGreaterThan(Date.now() / 1000);
+  await page.getByRole("button", { name: "Altro", exact: true }).click();
   await page.getByRole("button", { name: "Esci", exact: true }).click();
   await expect(page).toHaveURL("/accedi");
   expect((await page.request.get("/api/admin/quizzes")).status()).toBe(401);

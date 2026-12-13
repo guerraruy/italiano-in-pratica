@@ -38,7 +38,9 @@ test("corrections: publish changed keys without rebuilding; old attempts and ins
     const started=study.waitForResponse("**/api/attempts/start"); await study.getByRole("button",{name:"Inizia il test"}).click(); const attempt:PublicAttempt=await(await started).json(); expect(attempt.revisionId).toBe(id);
     expect(JSON.stringify(attempt)).not.toMatch(/correctOptionId|acceptedAnswers|explanation/);
     // Follow the dashboard's actual edition history link.
-    await page.reload(); const quiz=page.getByRole("heading",{name:data.quiz.title,exact:true}).locator(".."); await quiz.getByRole("link",{name:"Cronologia delle revisioni"}).click(); await expect(page).toHaveURL(`/admin/versioni/${editionId}/revisioni`);
+    await page.reload(); const quiz = page.getByRole("article").filter({ has: page.getByRole("heading", { name: data.quiz.title, exact: true }) });
+    await quiz.getByRole("button", { name: /Altre azioni/ }).click();
+    await quiz.getByRole("link",{name:"Cronologia delle revisioni"}).click(); await expect(page).toHaveURL(`/admin/versioni/${editionId}/revisioni`);
     await page.getByRole("link",{name:"Ispeziona revisione"}).click(); await expect(page).toHaveURL(`/admin/revisioni/${id}`);
     await expect(page.getByRole("main")).toContainText(data.questions[0].explanation!); await expect(page.getByRole("main")).toContainText("Pubblicata · attuale"); await bounds(page);
     await page.screenshot({path:info.outputPath("published-history-detail.png"),fullPage:true});

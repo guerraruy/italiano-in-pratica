@@ -10,6 +10,7 @@ test.afterAll(async () => { if (fixture) await fixture.close(); });
 test("published-content export: authenticated ZIP download, manifest/persisted keys, mobile controls, safe failure and expired session", async ({ page, browser }, info) => {
   await page.goto("/admin"); await page.getByLabel("Indirizzo email").fill(admin.email); await page.getByLabel("Password", { exact: true }).fill(admin.password);
   await page.getByRole("button", { name: "Accedi", exact: true }).click(); await expect(page).toHaveURL("/admin");
+  await page.getByRole("button", { name: "Altro", exact: true }).click();
   const button = page.getByRole("button", { name: "Esporta contenuti pubblicati", exact: true });
   await expect(button).toBeVisible(); await page.keyboard.press("Tab"); await button.focus();
   expect(await button.evaluate(e => getComputedStyle(e).outlineStyle)).toBe("solid");
