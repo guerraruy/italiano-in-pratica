@@ -11,8 +11,13 @@ type Fixture = { questions: { id: string; acceptedAnswers?: string[]; correctOpt
 
 async function chooseVersion(page: Page, category: string, version: number, stored: number) {
   await page.goto("/catalogo");
-  await page.getByRole("link", { name: category, exact: true }).click();
-  await expect(page.locator("main h1")).toHaveText(category);
+  if (category === "Articoli") {
+    await page.goto("/catalogo/categorie/grammar%3Aarticoli");
+    await expect(page.locator("main h1")).toHaveText(category);
+  } else {
+    await page.getByRole("button", { name: `${category} 2 gruppi`, exact: true }).click();
+    await expect(page).toHaveURL("/");
+  }
   const link = page.locator(`main a[href="/catalogo/${category === "Articoli" ? "articoli" : category === "Coniugazione dei verbi" ? "ripasso-sintetico" : "pronomi"}/${version}"]`);
   await expect(link).toContainText(`${stored} domande disponibili`);
   await link.click();
@@ -71,9 +76,14 @@ test("category regression: clicking every available card resolves the actual cat
     ["Articoli", "grammar%3Aarticoli", "articoli", 1],
   ] as const) {
     await page.goto("/catalogo");
-    const card = page.getByRole("link", { name: label, exact: true });
-    await expect(card).toHaveAttribute("href", `/catalogo/categorie/${categoryPath}`);
-    await card.click();
+    if (versions === 1) {
+      await page.getByRole("link", { name: `${label} Prepara il test` }).click();
+      await expect(page).toHaveURL(`/catalogo/${editionPath}/1`);
+    } else {
+      await page.getByRole("button", { name: `${label} ${versions} gruppi` }).click();
+      await expect(page.locator(`main a[href^='/catalogo/${editionPath}/']`)).toHaveCount(versions);
+    }
+    await page.goto(`/catalogo/categorie/${categoryPath}`);
     await expect(page).toHaveURL(new RegExp(`/catalogo/categorie/${categoryPath}$`));
     await expect(page.locator("main h1")).toHaveText(label); // HTTP 200 alone misses streamed not-found pages.
     const editionLinks = page.locator(`main a[href^='/catalogo/${editionPath}/']`);

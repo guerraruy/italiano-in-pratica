@@ -1,39 +1,87 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { Catalog, CategoryVersions, QuizDescription } from "@/components/catalog";
 import { catalogCategories, categoryHref, decodeCategoryParam, type CatalogQuiz } from "@/lib/catalog/catalog";
 import HomePage from "@/app/page";
 import CatalogPage from "@/app/catalogo/page";
 import { getCatalog } from "@/lib/catalog/queries";
+import { categoryPage, catalogCategoryPage } from "@/lib/catalog/pages";
 import { permanentRedirect } from "next/navigation";
-vi.mock("@/lib/catalog/pages", () => ({ catalogCategoryPage: vi.fn(async () => null) }));
+vi.mock("@/lib/catalog/pages", () => ({ categoryPage: vi.fn(), catalogCategoryPage: vi.fn() }));
 vi.mock("@/lib/categories/read", () => ({ getPublicCategorySettings: vi.fn(async () => []) }));
 vi.mock("@/lib/catalog/queries", () => ({ getCatalog: vi.fn() }));
-vi.mock("next/navigation", () => ({ permanentRedirect: vi.fn(() => { throw new Error("redirect"); }) }));
+vi.mock("next/navigation", () => ({ unstable_rethrow: vi.fn(), permanentRedirect: vi.fn(() => { throw new Error("redirect"); }) }));
 const quiz: CatalogQuiz = { slug: "ripasso", title: "Coniugazione dei verbi", description: "Un passo alla volta.", level: "B1", topic: null, primaryCategory: "conjugation", categories: [], editions: [
   { number: 1, title: "Versione 1", questionCount: 30, categories: [] },
   { number: 2, title: "Versione 2", questionCount: 40, categories: [] },
 ] };
 describe("category-first catalog", () => {
   it("renders the root from the existing server catalog data without an intermediate action", async () => {
-    vi.mocked(getCatalog).mockResolvedValue([quiz]);
-    render(await HomePage());
-    expect(getCatalog).toHaveBeenCalledExactlyOnceWith();
+    vi.mocked(categoryPage).mockResolvedValueOnce({ quizzes: [quiz], next: null });
+    render(await HomePage({}));
+    expect(categoryPage).toHaveBeenCalledExactlyOnceWith();
+    expect(catalogCategoryPage).not.toHaveBeenCalled();
+    expect(getCatalog).not.toHaveBeenCalled();
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Scegli un esercizio");
-    expect(screen.getByText("Seleziona un argomento e inizia a esercitarti.")).toBeInTheDocument();
-    expect(screen.getAllByRole("link")).toHaveLength(1);
-    expect(screen.getByRole("link", { name: "Coniugazione dei verbi" })).toHaveAttribute("href", "/catalogo/categorie/conjugation");
-    expect(screen.queryByRole("link", { name: "Catalogo" })).not.toBeInTheDocument();
+    expect(screen.getByText("1 argomento")).toBeInTheDocument();
+    const row = screen.getByRole("button", { name: "Coniugazione dei verbi 2 gruppi" });
+    expect(row).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    fireEvent.click(row);
+    expect(row).toHaveAttribute("aria-expanded", "true");
+    const groups = screen.getAllByRole("link");
+    expect(groups.map(g => g.getAttribute("href"))).toEqual(["/catalogo/ripasso/1", "/catalogo/ripasso/2"]);
+    expect(groups[1]).toHaveTextContent("40 domande disponibili");
+    groups[0].focus();
+    fireEvent.keyDown(groups[0], { key: "Escape" });
+    expect(row).toHaveFocus();
+    expect(row).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
+  it("links straight to the only nonempty group, retaining the group number", () => {
+    render(<Catalog quizzes={[{ ...quiz, editions: [{ ...quiz.editions[0], questionCount: 0 }, quiz.editions[1]] }]} />);
+    expect(screen.getByRole("link", { name: "Coniugazione dei verbi Prepara il test" })).toHaveAttribute("href", "/catalogo/ripasso/2");
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+  it("never infers a sole group from partial results and only resolves the selected category", async () => {
+    const partial = { quizzes: [{ ...quiz, editions: [quiz.editions[0]] }], next: "next" };
+    vi.mocked(categoryPage).mockResolvedValueOnce(partial).mockResolvedValueOnce(partial);
+    vi.mocked(catalogCategoryPage).mockResolvedValueOnce({ ids: ["conjugation", "pronouns"], next: "page2" });
+    render(await HomePage({}));
+    const row = screen.getByRole("button", { name: "Coniugazione dei verbi Vedi gruppi" });
+    expect(screen.getByRole("link", { name: "Altre categorie" })).toHaveAttribute("href", "?cursor=page2");
+    expect(screen.queryByText("2 argomenti")).not.toBeInTheDocument();
+    fireEvent.click(row);
+    expect(await screen.findByRole("link", { name: "Altri gruppi" })).toHaveAttribute("href", "/catalogo/categorie/conjugation?cursor=next");
+    expect(categoryPage).toHaveBeenLastCalledWith("conjugation");
+    expect(categoryPage).toHaveBeenCalledTimes(2);
+    expect(getCatalog).not.toHaveBeenCalled();
+  });
+  it("recovers from a failed lookup without losing the category cursor", async () => {
+    vi.mocked(catalogCategoryPage).mockResolvedValueOnce({ ids: ["conjugation"], next: null });
+    vi.mocked(categoryPage).mockRejectedValueOnce(Error("private")).mockResolvedValueOnce({ quizzes: [quiz], next: null });
+    render(await HomePage({ searchParams: Promise.resolve({ cursor: "second" }) }));
+    expect(catalogCategoryPage).toHaveBeenCalledWith("second");
+    expect(categoryPage).not.toHaveBeenCalled();
+    const row = screen.getByRole("button");
+    fireEvent.click(row);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Impossibile caricare i gruppi");
+    expect(screen.queryByText("private")).not.toBeInTheDocument();
+    await waitFor(() => expect(row).toHaveAttribute("aria-busy", "false"));
+    fireEvent.click(row);
+    expect(await screen.findByRole("link", { name: /Gruppo 2/ })).toHaveAttribute("href", "/catalogo/ripasso/2");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Prima pagina" })).toHaveAttribute("href", "/");
   });
   it("keeps the catalog empty state at the root", async () => {
-    vi.mocked(getCatalog).mockResolvedValue([]);
-    render(await HomePage());
+    vi.mocked(categoryPage).mockResolvedValueOnce({ quizzes: [], next: null });
+    render(await HomePage({}));
     expect(screen.getByRole("status")).toHaveTextContent("Non ci sono ancora test pubblicati.");
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
   it("lets catalog failures reach the shared route error boundary", async () => {
-    vi.mocked(getCatalog).mockRejectedValue(new Error("Non è stato possibile caricare la pagina."));
-    await expect(HomePage()).rejects.toThrow("Non è stato possibile caricare la pagina.");
+    vi.mocked(categoryPage).mockRejectedValueOnce(new Error("Non è stato possibile caricare la pagina."));
+    await expect(HomePage({})).rejects.toThrow("Non è stato possibile caricare la pagina.");
   });
   it("permanently redirects the legacy catalog index without another data read", () => {
     expect(() => CatalogPage()).toThrow("redirect");
@@ -52,17 +100,17 @@ describe("category-first catalog", () => {
     render(<Catalog quizzes={[quiz, { ...quiz, slug: "pronomi", primaryCategory: "pronouns" }]} />);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Scegli un esercizio");
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Coniugazione dei verbi" })).toHaveAttribute("href", "/catalogo/categorie/conjugation");
-    expect(screen.getByRole("link", { name: "Pronomi personali — forme semplici" })).toHaveAttribute("href", "/catalogo/categorie/pronouns");
+    expect(screen.getByRole("button", { name: "Coniugazione dei verbi 2 gruppi" })).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByRole("button", { name: "Pronomi personali — forme semplici 2 gruppi" })).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByText("Tutti", { exact: true })).not.toBeInTheDocument();
   });
   it.each([false, true])("sorts displayed Italian names and omits descriptions (paged=%s)", paged => {
     const ids = ["conjugation", "pronouns", "grammar:articoli", "grammar:èssere", "grammar:zeta"];
     const settings = [{ category_id: "conjugation", title: "Àltri verbi", description: "Descrizione configurata", updated_at: "2026-11-25T12:00:00Z" }];
     render(<Catalog quizzes={ids.map(primaryCategory => ({ ...quiz, primaryCategory }))} categoryIds={paged ? ids : undefined} settings={settings} />);
-    const links = screen.getAllByRole("link");
-    expect(links.map(link => link.textContent)).toEqual(["Àltri verbi", "Articoli", "èssere", "Pronomi personali — forme semplici", "zeta"]);
-    expect(links.map(link => link.getAttribute("href"))).toEqual([ids[0], ids[2], ids[3], ids[1], ids[4]].map(categoryHref));
+    const links = screen.getAllByRole("button");
+    expect(links.map(link => link.textContent?.replace(/ 2 gruppi$/, ""))).toEqual(["Àltri verbi", "Articoli", "èssere", "Pronomi personali — forme semplici", "zeta"]);
+    for (const link of links) expect(link).toHaveAttribute("aria-expanded", "false");
     for (const link of links) {
       expect(link).not.toHaveAttribute("aria-describedby");
       expect(link.querySelector("p")).toBeNull();
@@ -90,7 +138,7 @@ describe("category-first catalog", () => {
   });
   it("renders imported generic category names as inert plain text", () => {
     const { container } = render(<Catalog quizzes={[{ ...quiz, primaryCategory: "grammar:<script>alert(1)</script>" }]} />);
-    expect(screen.getByRole("link", { name: "<script>alert(1)</script>" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "<script>alert(1)</script> 2 gruppi" })).toBeInTheDocument();
     expect(container.querySelector("script")).toBeNull();
   });
 });

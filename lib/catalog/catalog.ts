@@ -41,3 +41,11 @@ export function categoryGroups(quizzes: CatalogQuiz[]) {
   return labelled.map((group) => ({ ...group, name: labelled.filter((other) => other.name === group.name).length > 1
     ? `${group.name} · ${group.quiz.slug}` : group.name }));
 }
+
+/** Only return public navigation fields across the client boundary. */
+export function quickGroups(quizzes: CatalogQuiz[], next: string | null = null) {
+  const groups = categoryGroups(quizzes).filter(group => group.edition.questionCount > 0)
+    .map(({ href, name, edition }) => ({ href, name, count: edition.questionCount }));
+  return { groups, next };
+}
+export type QuickGroups = ReturnType<typeof quickGroups>;

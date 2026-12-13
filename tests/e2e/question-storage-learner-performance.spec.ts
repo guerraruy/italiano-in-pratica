@@ -206,8 +206,8 @@ test("serial percentiles, handler RSS, bounded writer overlap and one shaped lea
     cdp.on("Network.loadingFinished", e => { const r = requests.get(e.requestId); if (r) { r.completedMs = (e.timestamp - r.started) * 1000; r.wireBytes = e.encodedDataLength; } });
     cdp.on("Network.loadingFailed", e => { const r = requests.get(e.requestId); if (r) r.failure = e.canceled ? "cancelled" : "failed"; });
     const usable: Record<string, number> = {};
-    let began = performance.now(); await page.goto("/"); await expect(page.getByRole("link", { name: "Coniugazioni verbali", exact: true })).toBeVisible(); usable.catalogMs = performance.now() - began;
-    await page.getByRole("link", { name: "Coniugazioni verbali", exact: true }).click();
+    let began = performance.now(); await page.goto("/"); await expect(page.getByRole("button", { name: /^Coniugazioni verbali / })).toBeVisible(); usable.catalogMs = performance.now() - began;
+    await page.getByRole("button", { name: /^Coniugazioni verbali / }).click();
     began = performance.now(); await page.locator('a[href="/catalogo/ripasso-sintetico/1"]').click();
     await expect(page.getByRole("button", { name: "Inizia il test", exact: true })).toBeEnabled(); usable.preparationMs = performance.now() - began;
     for (const [dimension, value] of [["Verbi", "andare"], ["Tempi verbali", "presente"]]) {

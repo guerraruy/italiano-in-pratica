@@ -55,7 +55,7 @@ test("practice: anonymous six-question typed attempt, keyboard, direct submissio
   });
   page.on("request", (request) => { if (request.url().endsWith("/submit")) submissions.push(request.postDataJSON()); });
   await page.goto("/catalogo");
-  await page.getByRole("link", { name: "Coniugazione dei verbi", exact: true }).click();
+  await page.getByRole("button", { name: /^Coniugazione dei verbi / }).click();
   await page.getByRole("link", { name: /Coniugazione dei verbi · Gruppo 1.*30 domande/ }).click();
   await expect(page.getByRole("button", { name: "Inizia il test" })).toBeVisible();
   await layout(page);

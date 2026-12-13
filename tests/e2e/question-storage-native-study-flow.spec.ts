@@ -34,7 +34,7 @@ test("native conjugation discovery, six-person preparation, trusted correction a
     expect((await auth.db.query("select count(*)::int n from public.revision_questions where revision_id=$1", [current])).rows[0].n).toBe(0);
     const captured: Promise<string>[] = [];
     page.on("response", r => { if (/html|x-component|json/.test(r.headers()["content-type"] ?? "")) captured.push(r.text().catch(() => "")); });
-    await page.goto("/"); await page.getByRole("link", { name: "Coniugazioni verbali", exact: true }).click();
+    await page.goto("/"); await page.getByRole("button", { name: /^Coniugazioni verbali / }).click();
     await page.locator('a[href="/catalogo/ripasso-sintetico/1"]').click();
     await expect(page.getByRole("button", { name: "Inizia il test", exact: true })).toBeEnabled();
     await filter(page, "Verbi", "andare"); await filter(page, "Tempi verbali", "presente");

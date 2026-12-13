@@ -3,11 +3,11 @@ import { expect, test } from "@playwright/test";
 test("theme: responsive catalog, blue hover/focus, reduced motion and compact spacing", async ({ page }, info) => {
   await page.goto("/");
   const grid = page.locator(".category-list");
-  const card = grid.getByRole("link").first();
+  const card = grid.locator(".category-row").first();
   await expect(card).toBeVisible();
   const width = page.viewportSize()!.width;
-  const listWidth = (await grid.boundingBox())!.width;
-  const boxes = await grid.getByRole("link").evaluateAll(els => els.map(el => ({ height: el.getBoundingClientRect().height, width: el.getBoundingClientRect().width })));
+  const listWidth = await grid.evaluate(el => el.clientWidth);
+  const boxes = await grid.locator(".category-row").evaluateAll(els => els.map(el => ({ height: el.getBoundingClientRect().height, width: el.getBoundingClientRect().width })));
   expect(boxes.length).toBeGreaterThanOrEqual(3);
   for (const box of boxes) {
     expect(box.height).toBeGreaterThanOrEqual(44);
@@ -47,7 +47,9 @@ test("theme: responsive catalog, blue hover/focus, reduced motion and compact sp
   }
   await card.focus();
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/catalogo\/categorie\//);
+  await expect(page).toHaveURL("/catalogo/articoli/1");
+  await expect(page.getByRole("button", { name: "Inizia il test" })).toBeEnabled();
+  await page.goto("/catalogo/categorie/grammar%3Aarticoli");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Articoli");
   const redirect = await page.request.get("/catalogo", { maxRedirects: 0 });
   expect(redirect.status()).toBe(308);

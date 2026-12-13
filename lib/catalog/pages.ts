@@ -15,7 +15,7 @@ export async function catalogCategoryPage(cursor?: string) {
     if(page.nextValue===after)throw readError({});
     return {ids:page.values,next:page.nextValue?Buffer.from(JSON.stringify({after:page.nextValue})).toString('base64url'):null};
 }
-export async function categoryPage(category: string, cursor?: string) {
+export async function categoryPage(category?: string, cursor?: string) {
     const client = await createClient();
     let after: {
         slug: string;
@@ -35,7 +35,7 @@ export async function categoryPage(category: string, cursor?: string) {
     const { data, error } = await client.rpc('qs_catalog_page', { category, after_slug: after?.slug ?? '', after_number: after?.number ?? 0 });
     if (error) {
         if (missingReader(error))
-            return { quizzes: (await getCatalog()).filter(q => q.primaryCategory === category), next: null };
+            return { quizzes: (await getCatalog()).filter(q => category === undefined || q.primaryCategory === category), next: null };
         throw readError(error);
     }
     const page = z.object({ groups: z.array(groupSchema).max(50), next: z.object({ slug: z.string(), number: z.number().int() }).nullable() }).parse(data);

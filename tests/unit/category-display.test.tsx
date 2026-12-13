@@ -33,7 +33,7 @@ describe("category-display", () => {
   it("displays configured inert text without changing category/group routes or content", () => {
     const before = JSON.stringify(quiz);
     const { container } = render(<Catalog quizzes={[quiz]} settings={[{ ...setting, title: "<script>nuovo</script>" }]} />);
-    expect(screen.getByRole("link", { name: "<script>nuovo</script>" })).toHaveAttribute("href", "/catalogo/categorie/conjugation");
+    expect(screen.getByRole("link", { name: "<script>nuovo</script> Prepara il test" })).toHaveAttribute("href", "/catalogo/ripasso/1");
     expect(container.querySelector("script")).toBeNull();
     expect(container.querySelector(".category-list")).toHaveClass("divide-y");
     expect(container.querySelector(".category-row")).toHaveClass("w-full", "min-h-12");

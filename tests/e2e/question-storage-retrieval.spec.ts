@@ -19,10 +19,10 @@ test('selective catalog and paged preparation keep keys absent through trusted s
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1, name: 'Scegli un esercizio' })).toBeVisible();
     await layout(page);
-    const category=page.locator('main a[href="/catalogo/categorie/conjugation"]');
-    await expect(category).toHaveAccessibleName('Coniugazioni verbali');
+    const category=page.getByRole('button', { name: /^Coniugazioni verbali / });
+    await expect(category).toHaveAccessibleName('Coniugazioni verbali 2 gruppi');
     await category.click();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Coniugazioni verbali');
+    await expect(category).toHaveAttribute('aria-expanded', 'true');
     await page.getByRole('link', { name: /Gruppo 1.*30 domande/ }).click();
     await expect(page.getByRole('button', { name: 'Inizia il test' })).toBeEnabled();
     const verbs = page.getByRole('group', { name: 'Verbi', exact: true });

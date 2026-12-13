@@ -35,11 +35,11 @@ test("category-display: secure editing, live public copy, stable routing and com
     await page.screenshot({ path: info.outputPath("category-admin.png"), fullPage: true });
     await context.clearCookies();
     await page.goto("/");
-    const link = page.getByRole("link", { name: "Coniugazioni da praticare", exact: true });
-    await expect(link).toHaveAttribute("href", "/catalogo/categorie/conjugation");
+    const link = page.getByRole("button", { name: /^Coniugazioni da praticare / });
+    await expect(link).toHaveAttribute("aria-expanded", "false");
     await expect(link).not.toHaveAttribute("aria-describedby");
     await expect(page.getByText(/Una descrizione italiana/)).toHaveCount(0);
-    await expect(page.getByRole("link", { name: "Articoli", exact: true })).toHaveAttribute("href", "/catalogo/categorie/grammar%3Aarticoli");
+    await expect(page.getByRole("link", { name: "Articoli Prepara il test", exact: true })).toHaveAttribute("href", "/catalogo/articoli/1");
     for (const card of await page.locator(".category-list .category-row").all()) {
       const sizes = await card.evaluate(element => {
         const style = getComputedStyle(element); const box = element.getBoundingClientRect();
@@ -52,7 +52,11 @@ test("category-display: secure editing, live public copy, stable routing and com
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: info.outputPath("category-catalog.png"), fullPage: true });
-    await link.click(); await expect(page.getByRole("heading", { level: 1 })).toHaveText("Coniugazioni da praticare");
+    await link.click();
+    await expect(link).toHaveAttribute("aria-expanded", "true");
+    await expect(page.getByRole("link", { name: /Gruppo 1/ }).first()).toHaveAttribute("href", "/catalogo/ripasso-sintetico/1");
+    await page.goto("/catalogo/categorie/conjugation");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Coniugazioni da praticare");
     await expect(page.getByRole("link", { name: /Gruppo 1/ }).first()).toHaveAttribute("href", "/catalogo/ripasso-sintetico/1");
     await page.goto("/catalogo/ripasso-sintetico/1"); await expect(page.getByRole("button", { name: "Inizia il test", exact: true })).toBeVisible();
     const html = await (await page.request.get("/")).text();

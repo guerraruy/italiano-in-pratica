@@ -7,7 +7,10 @@ export const it = {
   skipToContent: "Vai al contenuto",
   backHome: "Torna alla pagina iniziale",
   catalog: {
-    title: "Scegli un esercizio", description: "Seleziona un argomento e inizia a esercitarti.",
+    title: "Scegli un esercizio",
+    subject: "argomento", subjects: "argomenti", groups: "gruppi", moreGroups: "Altri gruppi",
+    viewGroups: "Vedi gruppi", availableQuestion: "1 domanda disponibile",
+    groupsError: "Impossibile caricare i gruppi. Seleziona di nuovo l’argomento per riprovare.",
     categoryDescriptions: {
       "grammar:articoli": "Esercizi sugli articoli italiani.",
       conjugation: "Allenati con i tempi e le forme verbali.",
