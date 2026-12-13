@@ -3,11 +3,11 @@ import { Spinner } from "@/components/loading-indicator";
 import Link from "@/components/page-link";
 import { abuseIt } from "@/lib/strings/abuse-it";
 
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { useFeedbackRouter } from "@/components/navigation-feedback";
 import { adminIt } from "@/lib/strings/admin-it";
 
-export function AdminSession({ logout = false, destination }: { logout?: boolean; destination?: string }) {
+export function AdminSession({ logout = false, destination, logoutIcon }: { logout?: boolean; destination?: string; logoutIcon?: ReactNode }) {
   const router = useFeedbackRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -35,7 +35,7 @@ export function AdminSession({ logout = false, destination }: { logout?: boolean
     finally { setBusy(false); }
   }
   return (
-    <form onSubmit={submit} className="max-w-md space-y-5" aria-busy={busy}>
+    <form onSubmit={submit} className={logoutIcon ? "flex max-w-md flex-wrap items-center justify-end gap-3" : "max-w-md space-y-5"} aria-busy={busy}>
       {!logout && <>
         <div className="space-y-2">
           <label htmlFor="admin-email" className="block font-semibold">{adminIt.email}</label>
@@ -47,8 +47,8 @@ export function AdminSession({ logout = false, destination }: { logout?: boolean
         </div>
       </>}
       <p role="alert" hidden={!error} className="text-red-800">{error}</p>
-      <button type="submit" disabled={busy} className={logout ? "action-secondary" : "action-primary"}>
-        {busy && <Spinner />}{busy ? logout ? adminIt.signingOut : adminIt.signingIn : logout ? adminIt.signOut : adminIt.signIn}
+      <button type="submit" disabled={busy} className={logoutIcon ? "action-secondary gap-2 px-3.5 py-2 text-slate-700" : logout ? "action-secondary" : "action-primary"}>
+        {busy ? <Spinner /> : logout && logoutIcon}{busy ? logout ? adminIt.signingOut : adminIt.signingIn : logout ? adminIt.signOut : adminIt.signIn}
       </button>
       {!logout && <Link className="action-secondary" href="/password-dimenticata">Password dimenticata?</Link>}
     </form>
