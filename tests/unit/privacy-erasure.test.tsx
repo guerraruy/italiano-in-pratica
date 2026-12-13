@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 vi.mock("server-only", () => ({}));
@@ -25,12 +25,28 @@ beforeEach(() => {
 });
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 describe("privacy erasure boundaries", () => {
-  it("publishes approved contact, retention targets, limitations and Italian review status", () => {
+  it("publishes the approved contact, processing grounds and retention terms in the relevant sections", () => {
     render(<PrivacyPage />);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(t.title);
     expect(screen.getByRole("link", { name: t.email })).toHaveAttribute("href", `mailto:${t.email}`);
     expect(screen.getAllByText(/Ruy Guerra/).length).toBeGreaterThan(0);
-    for (const text of [/30 giorni/, /90 giorni dalla verifica/, /90 giorni dal rifiuto/, /12 mesi/, /non è automatizzata/, /revisione giuridica/]) expect(screen.getByText(text)).toBeVisible();
+    const section = (name: RegExp) => within(screen.getByRole("region", { name }));
+    const grounds = section(/Finalità e basi giuridiche/);
+    expect(grounds.getByText(/articolo 6, paragrafo 1, lettera b\), del GDPR/)).toBeVisible();
+    expect(grounds.getByText(/lettera f\), sulla base del legittimo interesse/)).toBeVisible();
+
+    const retention = section(/Conservazione/);
+    expect(retention.getByText(/verifica manualmente le registrazioni non confermate dopo 30 giorni dalla registrazione/)).toBeVisible();
+    expect(retention.getByText(/confermate ma in attesa dopo 90 giorni dalla verifica/)).toBeVisible();
+    expect(retention.getByText(/rifiutate dopo 90 giorni dal rifiuto/)).toBeVisible();
+    expect(retention.getByText(/revisione entro 12 mesi dalla sospensione/)).toBeVisible();
+    expect(retention.getByText(/non esegue cancellazioni periodiche automatiche/)).toBeVisible();
+
+    const providers = section(/Fornitori e trasferimenti/);
+    expect(providers.getByText(/contenuto delle email e i relativi registri per 30 giorni/)).toBeVisible();
+    const backups = section(/Copie di sicurezza/);
+    expect(backups.getByText(/fino a sette giorni per le copie ordinarie/)).toBeVisible();
+    expect(backups.getByText(/fino a 30 giorni dall’apertura al pubblico per la copia precedente al lancio/)).toBeVisible();
     expect(document.body.textContent).not.toMatch(/GDPR.certificat|Partita IVA|DPO|sede legale/);
   });
   it("binds receipts to exact request/identity, rejects tampering and expiration", () => {
