@@ -140,7 +140,7 @@ describe("multi-verb study selection", () => {
       expect(within(dialog).getByRole("button", { name: "Inizia lo studio" })).toBeDisabled();
       await user.click(await within(dialog).findByLabelText("andare", { exact: true }));
       const search = within(dialog).getByLabelText("Cerca un verbo");
-      await user.type(search, "POT"); await user.click(within(dialog).getByRole("button", { name: "Seleziona i risultati" }));
+      await user.type(search, "POT"); await user.click(within(dialog).getByRole("checkbox", { name: /^(Tutti|Risultati) \(/ }));
       await user.clear(search); expect(within(dialog).getByLabelText("andare", { exact: true })).toBeChecked();
       expect(within(dialog).getByLabelText("potere", { exact: true })).toBeChecked();
       expect(within(dialog).getByLabelText("applaudire", { exact: true })).not.toBeChecked();
@@ -181,9 +181,12 @@ describe("multi-verb study selection", () => {
       const dialog = await screen.findByRole("dialog"); const view = within(dialog);
       await user.click(await view.findByLabelText("andare", { exact: true }));
       await user.click(await view.findByLabelText("presente", { exact: true }));
+      expect(view.getByRole("checkbox", { name: /^Tutti / })).toBePartiallyChecked();
       await user.type(view.getByLabelText("Cerca un verbo"), "appla");
-      await user.click(view.getByRole("button", { name: "Seleziona i risultati" }));
-      await user.click(view.getByRole("button", { name: "Deseleziona i risultati" }));
+      expect(view.getByRole("checkbox", { name: /^Risultati / })).not.toBeChecked();
+      await user.click(view.getByRole("checkbox", { name: /^(Tutti|Risultati) \(/ }));
+      expect(view.getByRole("checkbox", { name: /^Risultati / })).toBeChecked();
+      await user.click(view.getByRole("checkbox", { name: /^Risultati \(/ }));
       await user.clear(view.getByLabelText("Cerca un verbo"));
       expect(view.getByLabelText("andare", { exact: true })).toBeChecked(); expect(view.getByLabelText("presente", { exact: true })).toBeChecked();
       await user.click(view.getByRole("button", { name: "Solo selezionati" }));
@@ -198,7 +201,7 @@ describe("multi-verb study selection", () => {
       await user.click(selectedOnly);
       expect(selectedOnly).toHaveAttribute("aria-pressed", "false");
       expect(view.getByLabelText("potere", { exact: true })).not.toBeChecked();
-      await user.click(view.getByRole("button", { name: "Seleziona i risultati" }));
+      await user.click(view.getByRole("checkbox", { name: /^(Tutti|Risultati) \(/ }));
       expect(view.getByText("2 selezionati")).toBeInTheDocument();
       await user.click(within(view.getByRole("group", { name: "Verbi" })).getByRole("button", { name: /^Deseleziona tutti$/ }));
       expect(view.getByText("0 selezionati")).toBeInTheDocument();
@@ -262,7 +265,7 @@ describe("multi-verb study selection", () => {
     try {
       render(<ConjugationStudy />); const dialog = await screen.findByRole("dialog"); const view = within(dialog);
       await view.findByLabelText("verbo-50", { exact: true });
-      await user.click(view.getByRole("button", { name: "Seleziona i risultati" }));
+      await user.click(view.getByRole("checkbox", { name: /^(Tutti|Risultati) \(/ }));
       await user.click(await view.findByLabelText("presente", { exact: true }));
       await view.findByText("51 verbi · 1 tempo · 306 forme");
       expect(view.getByText(/La selezione contiene 306 campi/)).toBeInTheDocument();
@@ -338,7 +341,7 @@ describe("study preview request concurrency", () => {
       await waitFor(() => expect(transport.pending).toHaveLength(2));
       await act(async () => transport.pending[1].finish());
       await dialog.findByText("1 verbo · 1 tempo · 6 forme");
-      await user.click(dialog.getByRole("button", { name: "Seleziona i risultati" }));
+      await user.click(dialog.getByRole("checkbox", { name: /^(Tutti|Risultati) \(/ }));
       await waitFor(() => expect(transport.active).toBe(4));
       const initial = transport.pending.slice(2);
       expect(initial).toHaveLength(4);
@@ -380,7 +383,7 @@ describe("study preview request concurrency", () => {
     try {
       const dialog = within(await screen.findByRole("dialog"));
       await dialog.findByLabelText("verbo-7", { exact: true });
-      await user.click(dialog.getByRole("button", { name: "Seleziona i risultati" }));
+      await user.click(dialog.getByRole("checkbox", { name: /^(Tutti|Risultati) \(/ }));
       await waitFor(() => expect(transport.active).toBe(4));
       const count = transport.pending.length;
       transport.unmount();

@@ -1,9 +1,11 @@
 "use client";
 
 import { Spinner } from "@/components/loading-indicator";
-import { memo, useEffect, useId, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { compactStudyForms, studyAnswerStatus, type StudyData, type StudySlot, type StudyTable } from "@/lib/study/conjugations";
 import { studyIt as t } from "@/lib/strings/study-it";
+
+import s from "./study-picker.module.css";
 
 type Selection = { verbs: string[]; tenses: string[] };
 export type StudyGroup = { verb: string; tables: StudyTable[] };
@@ -144,6 +146,60 @@ export const StudySession = memo(function StudySession({ groups, onDirty }: { gr
   </form>;
 });
 
+const compactQuery = "(max-width: 46rem)";
+function onWidthChange(notify: () => void) {
+  const media = window.matchMedia?.(compactQuery);
+  media?.addEventListener("change", notify);
+  return () => media?.removeEventListener("change", notify);
+}
+const isCompact = () => window.matchMedia?.(compactQuery).matches ?? false;
+const serverCompact = () => false;
+
+// Group only known labels. Keep unfamiliar published values available verbatim.
+const modes = [
+  ["Indicativo", ["presente", "passato prossimo", "imperfetto", "trapassato prossimo", "passato remoto", "trapassato remoto", "futuro", "futuro semplice", "futuro anteriore"]],
+  ["Congiuntivo", ["congiuntivo presente", "congiuntivo passato", "congiuntivo imperfetto", "congiuntivo trapassato"]],
+  ["Condizionale", ["condizionale", "condizionale presente", "condizionale semplice", "condizionale passato"]],
+  ["Imperativo", ["imperativo"]],
+  ["Forme implicite", ["infinito", "gerundio", "gerundio presente", "gerundio passato", "participio presente", "participio passato"]],
+] as const;
+const knownTenses = new Set<string>(modes.flatMap(([, labels]) => [...labels]));
+
+function TenseGroups({ tenses, selected, toggle }: { tenses: string[]; selected: string[]; toggle: (tense: string) => void }) {
+  const available = new Set(tenses);
+  const groups = modes.map(([name, labels]) => ({ name: String(name), values: labels.filter(tense => available.has(tense)) as string[] }));
+  groups.push({ name: "Altri tempi", values: tenses.filter(tense => !knownTenses.has(tense)) });
+  return groups.map(({ name, values }) => values.length > 0 && <div key={name} className={s.group}>
+    <div className={s.groupTitle}>
+      <h4>{name}</h4>
+      <span>{values.filter(value => selected.includes(value)).length} / {values.length}</span>
+    </div>
+    {values.map(tense => {
+      const label = tense.replace(/^(congiuntivo|condizionale) /u, "");
+      return <label className={s.row} key={tense}>
+        <input type="checkbox" aria-label={tense} checked={selected.includes(tense)} onChange={() => toggle(tense)} />
+        {label.charAt(0).toLocaleUpperCase("it-IT") + label.slice(1)}
+      </label>;
+    })}
+  </div>);
+}
+
+function Counter({ count }: { count: number }) {
+  return <span className={s.count} aria-live="polite">
+    <span aria-hidden="true">{count}</span><span className="sr-only">{selectedCount(count)}</span>
+  </span>;
+}
+
+const paths = {
+  search: "M21 21l-5-5 M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0",
+  arrow: "M4 12h16m-7-7 7 7-7 7",
+  close: "M6 6l12 12M6 18L18 6",
+  settings: "M3 6h4m4 0h10M3 12h10m4 0h4M3 18h3m4 0h11M11 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0M17 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0M10 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0",
+};
+function PickerIcon({ icon }: { icon: keyof typeof paths }) {
+  return <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round"><path d={paths[icon]} /></svg>;
+}
+
 export function ConjugationStudy() {
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -254,6 +310,24 @@ export function ConjugationStudy() {
   const changed = !active || selectionKey(active.selection) !== selectionKey(draft);
   const warn = Boolean(active && dirty && changed);
   const toggle = (key: keyof Selection, value: string) => { if (key === "verbs" && selectedOnly && draft.verbs.includes(value)) search.current?.focus(); setDraft(current => ({ ...current, [key]: current[key].includes(value) ? current[key].filter(item => item !== value) : [...current[key], value] })); };
+  const compact = useSyncExternalStore(onWidthChange, isCompact, serverCompact);
+  const [pane, setPane] = useState<keyof Selection>("verbs");
+  const tenseTab = useRef<HTMLButtonElement>(null);
+  const matchSet = useMemo(() => new Set(matches), [matches]);
+  const selectedVerbs = useMemo(() => new Set(draft.verbs), [draft.verbs]);
+  const matchCount = matches.filter(verb => selectedVerbs.has(verb)).length;
+  const allMatched = matches.length > 0 && matchCount === matches.length;
+  const allTenses = tenses.length > 0 && draft.tenses.length === tenses.length;
+  const chips = ordered(draft.verbs).slice(0, compact ? 1 : 3);
+  const missing = ready ? draft.verbs.flatMap(verb => {
+    const unavailable = draft.tenses.filter(tense => !preview.tenses[verb]?.includes(tense));
+    return unavailable.length ? [`${verb}: non disponibili — ${unavailable.join(", ")}.`] : [];
+  }) : [];
+  const clearVerbs = <button type="button" className={s.link} disabled={!draft.verbs.length} aria-label="Deseleziona tutti"
+    onClick={() => { setDraft(current => ({ ...current, verbs: [] })); search.current?.focus(); }}>
+    {compact ? "Azzera" : "Deseleziona tutti"}
+  </button>;
+  const incomplete = !draft.verbs.length || !draft.tenses.length;
   function applySelection() {
     if (applying.current || !ready || !total) return;
     applying.current = true;
@@ -270,63 +344,100 @@ export function ConjugationStudy() {
       <p className="mt-1 break-words text-sm">{ordered(active.selection.verbs).join(", ")} · {ordered(active.selection.tenses).join(", ")}</p>
     </div>}
     <button ref={trigger} type="button" className="action-secondary" aria-haspopup="dialog" aria-expanded={open} onClick={() => {
-      setDraft(active?.selection ?? draft); setQuery(""); setSelectedOnly(false); applying.current = false; setOpen(true);
+      setPane("verbs"); setDraft(active?.selection ?? draft); setQuery(""); setSelectedOnly(false); applying.current = false; setOpen(true);
     }}>{active ? "Modifica selezione" : "Scegli verbi e tempi"}</button>
     <dialog ref={dialog} aria-labelledby={`${id}-title`} aria-describedby={`${id}-help`}
-      className="fixed inset-x-0 top-[var(--study-top,0px)] m-auto my-2 h-[calc(var(--study-height,100dvh)-1rem)] max-h-[calc(var(--study-height,100dvh)-1rem)] w-[calc(100%-1rem)] max-w-3xl overflow-hidden rounded-xl border border-stone-300 bg-white text-stone-900 shadow-xl backdrop:bg-black/60 sm:my-auto sm:h-fit sm:max-h-[min(50rem,calc(var(--study-height,100dvh)-2rem))]"
+      className={s.dialog}
       onCancel={event => { event.preventDefault(); close(); }} onKeyDown={event => {
         if (event.key === "Enter" && event.target instanceof HTMLInputElement) event.preventDefault();
         if (event.key !== "Tab") return;
-        const controls = dialog.current?.querySelectorAll<HTMLElement>("button:not(:disabled), input:not(:disabled)");
+        const controls = Array.from(dialog.current?.querySelectorAll<HTMLElement>("button:not(:disabled), input:not(:disabled)") ?? []).filter(node => !node.closest("[hidden]"));
         const first = controls?.[0], last = controls?.[controls.length - 1];
         if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
         else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
       }}>
-      <div className="flex h-full max-h-[inherit] min-h-0 flex-col">
-        <div className="flex items-center justify-between gap-2 border-b border-stone-200 p-4"><h2 id={`${id}-title`} className="text-xl font-semibold text-primary-ink">Scegli verbi e tempi</h2><button type="button" className="action-secondary px-3" aria-label="Chiudi selezione" onClick={close}>×</button></div>
-        <div className="min-h-0 space-y-6 overflow-y-auto overscroll-contain p-4">
-          <p id={`${id}-help`} className="text-sm">Seleziona i verbi e i tempi. Sono incluse solo le combinazioni disponibili negli esercizi pubblicati.</p>
-          <fieldset aria-label="Verbi" className="min-w-0"><legend className="mb-3 w-full"><span className="flex items-baseline justify-between gap-3"><span className="font-semibold">Verbi</span><span aria-live="polite" className="shrink-0 text-sm text-stone-600">{selectedCount(draft.verbs.length)}</span></span></legend>
-            <label htmlFor={`${id}-search`} className="block">{t.search}</label><input ref={search} id={`${id}-search`} type="search" value={query} onChange={event => setQuery(event.target.value)} className="mt-1 min-h-11 w-full rounded-lg border border-stone-500 px-3 text-base" />
-            <div className="my-4 space-y-3">
-              <div role="group" aria-label="Azioni sui risultati" className="grid grid-cols-2 gap-2">
-                <button type="button" className="action-secondary px-2 text-sm" onClick={() => setDraft(current => ({ ...current, verbs: ordered([...current.verbs, ...matches]) }))}>Seleziona i risultati</button>
-                <button type="button" className="action-secondary px-2 text-sm" onClick={() => setDraft(current => ({ ...current, verbs: current.verbs.filter(verb => !matches.includes(verb)) }))}>Deseleziona i risultati</button>
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-stone-200 pt-3">
-                <button type="button" className="action-secondary px-2 text-sm" onClick={() => setDraft(current => ({ ...current, verbs: [] }))}>Deseleziona tutti</button>
-                <button type="button" className={`action-secondary px-2 text-sm ${selectedOnly ? "border-primary-ink bg-primary-soft font-semibold ring-2 ring-primary-ink" : ""}`} aria-pressed={selectedOnly} onClick={() => setSelectedOnly(value => !value)}><span aria-hidden="true">{selectedOnly ? "✓ " : ""}</span>Solo selezionati</button>
-              </div>
+      <header className={s.header}>
+        <h2 className={s.title} id={`${id}-title`}><PickerIcon icon="settings" />Scegli verbi e tempi</h2>
+        <button type="button" className={s.close} aria-label="Chiudi selezione" onClick={close}><PickerIcon icon="close" /></button>
+      </header>
+      <p className="sr-only" id={`${id}-help`}>Sono incluse solo le combinazioni disponibili negli esercizi pubblicati.</p>
+      {compact && <div className={s.tabs} role="group" aria-label="Sezione">
+        <button type="button" className={s.tab} aria-pressed={pane === "verbs"} onClick={() => setPane("verbs")}>Verbi <Counter count={draft.verbs.length} /></button>
+        <button ref={tenseTab} type="button" className={s.tab} aria-pressed={pane === "tenses"} onClick={() => setPane("tenses")}>Tempi <Counter count={draft.tenses.length} /></button>
+      </div>}
+      <div className={s.body}>
+        <section role="group" aria-label="Verbi" className={s.panel} hidden={compact && pane !== "verbs"}>
+          <div className={s.toolbar}>
+            {!compact && <div className={s.bar}><h3>Verbi <Counter count={draft.verbs.length} /></h3>{clearVerbs}</div>}
+            <label className={s.search}>
+              <PickerIcon icon="search" /><span className="sr-only">{t.search}</span>
+              <input ref={search} type="search" placeholder={t.search} value={query} onChange={event => setQuery(event.target.value)} />
+            </label>
+            {!!chips.length && <div className={s.chipRow} role="group" aria-label="Verbi selezionati">
+              {chips.map(verb => <button key={verb} type="button" className={s.chip} aria-label={`Rimuovi ${verb}`}
+                onClick={() => { toggle("verbs", verb); search.current?.focus(); }}><span>{verb} ×</span></button>)}
+              {draft.verbs.length > chips.length && <button type="button" className={s.more} aria-label="Mostra tutti i verbi selezionati"
+                onClick={() => { setSelectedOnly(true); setQuery(""); search.current?.focus(); }}><span>+{draft.verbs.length - chips.length}</span></button>}
+              {compact && clearVerbs}
+            </div>}
+            <div className={s.bar}>
+              <label className={s.bulk}>
+                <input type="checkbox" checked={allMatched} disabled={!matches.length}
+                  ref={node => { if (node) node.indeterminate = matchCount > 0 && !allMatched; }}
+                  onChange={() => setDraft(current => ({ ...current, verbs: allMatched
+                    ? current.verbs.filter(verb => !matchSet.has(verb))
+                    : ordered([...current.verbs, ...matches]) }))} />
+                {query.trim() || selectedOnly ? "Risultati" : "Tutti"} ({matches.length})
+              </label>
+              <button type="button" className={s.link} aria-pressed={selectedOnly} onClick={() => setSelectedOnly(value => !value)}>
+                {selectedOnly && <span aria-hidden="true">✓</span>}Solo selezionati
+              </button>
             </div>
-            <div className="max-h-52 overflow-y-auto rounded-lg border border-stone-300 p-2" role="group" aria-label="Verbi disponibili">
-              {matches.map(verb => <label key={verb} className="flex min-h-11 cursor-pointer items-center gap-3 rounded px-2 py-2 hover:bg-primary-soft focus-within:bg-primary-soft"><input type="checkbox" className="h-5 w-5 shrink-0" checked={draft.verbs.includes(verb)} onChange={() => toggle("verbs", verb)} /><span className="min-w-0 break-words">{verb}</span></label>)}
-              {!matches.length && <p role="status" className="p-2 text-sm text-stone-700">{selectedOnly ? "Nessun verbo selezionato corrisponde alla ricerca." : t.noVerbs}</p>}
-            </div>
-            <div className="mt-2 flex max-h-28 flex-wrap gap-2 overflow-y-auto p-1" aria-label="Verbi selezionati">{ordered(draft.verbs).map(verb => <button key={verb} type="button" className="action-secondary px-3 py-2 text-sm" aria-label={`Rimuovi ${verb}`} onClick={() => { toggle("verbs", verb); search.current?.focus(); }}>{verb} ×</button>)}</div>
-          </fieldset>
-          <fieldset aria-label={t.tenses} className="min-w-0 border-t border-stone-200 pt-4"><legend className="w-full"><span className="flex items-baseline justify-between gap-3"><span className="font-semibold">{t.tenses}</span><span aria-live="polite" className="shrink-0 text-sm text-stone-600">{selectedCount(draft.tenses.length)}</span></span></legend>
-            <div className="mb-4 grid grid-cols-2 gap-2"><button type="button" className="action-secondary px-2 text-sm" onClick={() => { setDraft(current => ({ ...current, tenses })); }}>Seleziona tutti</button><button type="button" className="action-secondary px-2 text-sm" onClick={() => { setDraft(current => ({ ...current, tenses: [] })); }}>Deseleziona tutti</button></div>
-            <div className="max-h-52 overflow-y-auto rounded-lg border border-stone-300 p-2">{tenses.map(tense => <label key={tense} className="flex min-h-11 cursor-pointer items-center gap-3 rounded px-2 py-2 hover:bg-primary-soft focus-within:bg-primary-soft"><input type="checkbox" className="h-5 w-5 shrink-0" checked={draft.tenses.includes(tense)} onChange={() => toggle("tenses", tense)} />{tense}</label>)}</div>
-          </fieldset>
-          {ready && draft.verbs.map(verb => {
-            const missing = draft.tenses.filter(tense => !preview.tenses[verb]?.includes(tense));
-            return missing.length > 0 && <p key={verb} className="text-sm text-stone-700">{verb}: non disponibili — {missing.join(", ")}.</p>;
-          })}
-          {loading && <p role="status"><Spinner />{t.loading}</p>}
-          {error && <div role="alert"><p>{error}</p><button type="button" className="action-secondary" onClick={() => {
-            setPreviewError(""); setPreviewLoading(false); setReload(value => value + 1);
-          }}>{t.retry}</button></div>}
-          {draft.verbs.length > 0 && draft.tenses.length > 0 && ready && !total && <p role="status">Nessuna combinazione disponibile. Modifica la selezione.</p>}
-          {ready && <p role="status" className="font-semibold">{t.summary(draft.verbs.length, draft.tenses.length, total)}</p>}
-          {total >= 300 && <p className="rounded border border-amber-500 p-3">La selezione contiene {total} campi: lo studio potrebbe richiedere molto tempo. Tutte le forme saranno incluse.</p>}
-        </div>
-        <div className="shrink-0 border-t border-stone-300 bg-stone-50 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          {(!draft.verbs.length || !draft.tenses.length) && <p role="status" id={`${id}-incomplete`} className="mb-3 text-sm text-stone-700">Seleziona almeno un verbo e un tempo.</p>}
-          <div className="flex gap-3"><button type="button" className="action-secondary grow" onClick={close}>Annulla</button><button ref={applyButton} type="button" className="action-primary grow" disabled={!ready || !total} aria-describedby={!draft.verbs.length || !draft.tenses.length ? `${id}-incomplete` : undefined} onClick={() => {
-            if (warn) setConfirming(true); else applySelection();
-          }}>Inizia lo studio</button></div>
-        </div>
+          </div>
+          <div className={`${s.list} ${s.verbs}`} role="group" aria-label="Verbi disponibili" key={`${query}:${selectedOnly}`}>
+            {matches.map(verb => <label key={verb} className={s.row}>
+              <input type="checkbox" checked={selectedVerbs.has(verb)} onChange={() => toggle("verbs", verb)} />{verb}
+            </label>)}
+            {verbs && !error && !matches.length && <p role="status">{selectedOnly ? "Nessun verbo selezionato corrisponde alla ricerca." : t.noVerbs}</p>}
+          </div>
+        </section>
+        <section role="group" aria-label={t.tenses} className={s.panel} hidden={compact && pane !== "tenses"}>
+          <div className={`${s.toolbar} ${s.bar}`}>
+            <h3>Tempi e modi {!compact && <Counter count={draft.tenses.length} />}</h3>
+            <button type="button" className={s.link} disabled={!tenses.length}
+              onClick={() => setDraft(current => ({ ...current, tenses: allTenses ? [] : tenses }))}>
+              {allTenses ? "Deseleziona tutti" : "Seleziona tutti"}
+            </button>
+          </div>
+          <div className={s.list}>
+            {!tenses.length && !loading && !error && <p className="p-2 text-slate-600">{draft.verbs.length ? "Nessun tempo disponibile." : "Scegli prima un verbo per vedere i tempi disponibili."}</p>}
+            <TenseGroups tenses={tenses} selected={draft.tenses} toggle={tense => toggle("tenses", tense)} />
+            {missing.map(message => <p key={message} className={s.note}>{message}</p>)}
+          </div>
+        </section>
       </div>
+      <footer className={s.footer}>
+        <div className={s.feedback} id={`${id}-feedback`}>
+          {error ? <div role="alert">{error} <button type="button" className={s.link} onClick={() => {
+            setPreviewError(""); setPreviewLoading(false); setReload(value => value + 1);
+          }}>{t.retry}</button></div> : <div role="status" aria-atomic="true">
+            {!ready ? <><Spinner />{t.loading}</> : incomplete ? "Seleziona almeno un verbo e un tempo."
+              : !total ? <p>Nessuna combinazione disponibile. Modifica la selezione.</p>
+              : <p>{t.summary(draft.verbs.length, draft.tenses.length, total)}</p>}
+            {missing.length > 0 && <p className={s.note}>Alcune combinazioni non sono disponibili. Vedi Tempi e modi.</p>}
+            {total >= 300 && <p className={s.note}>La selezione contiene {total} campi. Lo studio potrebbe richiedere molto tempo.</p>}
+          </div>}
+        </div>
+        <div className={s.actions}>
+          <button type="button" className={s.link} onClick={close}>Annulla</button>
+          {compact && pane === "verbs" && !draft.tenses.length ?
+            <button type="button" className="action-primary gap-2" disabled={!draft.verbs.length}
+              onClick={() => { setPane("tenses"); tenseTab.current?.focus(); }}>Scegli i tempi <PickerIcon icon="arrow" /></button> :
+            <button ref={applyButton} type="button" className="action-primary gap-2" disabled={!ready || !total} aria-describedby={`${id}-feedback`} onClick={() => {
+              if (warn) setConfirming(true); else applySelection();
+            }}>Inizia lo studio <PickerIcon icon="arrow" /></button>}
+        </div>
+      </footer>
     </dialog>
     <dialog ref={confirmation} aria-labelledby={`${id}-confirm-title`} aria-describedby={`${id}-confirm-help`}
       className="fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-stone-300 bg-white p-5 text-stone-900 shadow-xl backdrop:bg-black/60"

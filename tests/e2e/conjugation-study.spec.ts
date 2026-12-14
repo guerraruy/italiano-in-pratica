@@ -15,13 +15,24 @@ test("multi-verb study modal, global correction, safe selection changes and retr
   await page.goto("/studia/coniugazioni");
   const dialog = page.getByRole("dialog", { name: "Scegli verbi e tempi", exact: true }); const search = dialog.getByLabel("Cerca un verbo");
   await expect(dialog).toBeVisible(); await expect(search).toBeFocused();
-  await expect(dialog.getByRole("button", { name: "Inizia lo studio" })).toBeDisabled();
+  await expect(search).toHaveCSS("font-size", "16px");
+  const compact = page.viewportSize()!.width <= 736;
+  const counters = compact ? dialog.getByRole("group", { name: "Sezione" }) : dialog;
+  await expect(dialog.getByRole("button", { name: compact ? "Scegli i tempi" : "Inizia lo studio" })).toBeDisabled();
   await dialog.getByRole("button", { name: "Annulla" }).focus(); await page.keyboard.press("Tab");
   await expect(dialog.getByRole("button", { name: "Chiudi selezione" })).toBeFocused();
   expect(await dialog.getByRole("button", { name: "Chiudi selezione" }).evaluate(element => getComputedStyle(element).outlineStyle)).not.toBe("none");
   await page.keyboard.press("Shift+Tab"); await expect(dialog.getByRole("button", { name: "Annulla" })).toBeFocused();
-  const verbSection = dialog.getByRole("group", { name: "Verbi", exact: true });
-  await expect(verbSection.getByText("0 selezionati", { exact: true })).toBeVisible();
+  // Keep the panel addressable when the phone layout hides it for tense selection.
+  const verbSection = dialog.getByRole("group", { name: "Verbi", exact: true, includeHidden: true });
+  const verbCounter = compact ? counters.getByRole("button", { name: /^Verbi/ }) : verbSection;
+  const checkVerbCount = async (count: number) => {
+    const badge = verbCounter.locator("[aria-live]");
+    await expect(badge).toBeVisible();
+    await expect(badge.locator('[aria-hidden="true"]')).toHaveText(String(count));
+    await expect(badge).toContainText(`${count} selezionati`);
+  };
+  await checkVerbCount(0);
   const selectedOnly = dialog.getByRole("button", { name: "Solo selezionati" });
   await selectedOnly.focus(); await page.keyboard.press("Space");
   await expect(selectedOnly).toHaveAttribute("aria-pressed", "true");
@@ -30,25 +41,25 @@ test("multi-verb study modal, global correction, safe selection changes and retr
   await expect(dialog.getByText("Nessun verbo selezionato corrisponde alla ricerca.")).toBeVisible();
   await page.keyboard.press("Space"); await expect(selectedOnly).toHaveAttribute("aria-pressed", "false");
   await search.fill("verbo");
-  await dialog.getByRole("button", { name: "Seleziona i risultati", exact: true }).click();
+  await dialog.getByRole("checkbox", { name: /^Risultati / }).check();
   const matching = await dialog.getByRole("group", { name: "Verbi disponibili" }).getByRole("checkbox").count();
   expect(matching).toBeGreaterThan(10);
-  await expect(verbSection.getByText(`${matching} selezionati`, { exact: true })).toBeVisible();
+  await checkVerbCount(matching);
   const list = dialog.getByRole("group", { name: "Verbi disponibili" });
   expect(await list.evaluate(element => element.scrollHeight > element.clientHeight)).toBe(true);
   await list.evaluate(element => { element.scrollTop = element.scrollHeight; });
   await expect(list.getByRole("checkbox").last()).toBeChecked();
-  await dialog.getByRole("button", { name: "Deseleziona i risultati", exact: true }).click();
-  await expect(verbSection.getByText("0 selezionati", { exact: true })).toBeVisible();
+  await dialog.getByRole("checkbox", { name: /^Risultati / }).uncheck();
+  await checkVerbCount(0);
   await search.clear();
   await search.fill("ANDA");
   await dialog.getByRole("checkbox", { name: "andare", exact: true }).focus();
   await page.keyboard.press("Space");
   await expect(dialog.getByRole("checkbox", { name: "andare", exact: true })).toBeChecked();
-  await search.fill("appla"); await dialog.getByRole("button", { name: "Seleziona i risultati", exact: true }).click();
+  await search.fill("appla"); await dialog.getByRole("checkbox", { name: /^Risultati / }).check();
   await selectedOnly.click();
   await expect(list.getByRole("checkbox")).toHaveCount(1);
-  await expect(verbSection.getByText("2 selezionati", { exact: true })).toBeVisible();
+  await checkVerbCount(2);
   await verbSection.getByRole("button", { name: "Deseleziona tutti", exact: true }).click();
   await expect(dialog.getByText("Nessun verbo selezionato corrisponde alla ricerca.")).toBeVisible();
   await selectedOnly.click(); await search.clear();
@@ -56,6 +67,14 @@ test("multi-verb study modal, global correction, safe selection changes and retr
   await dialog.getByRole("checkbox", { name: "applaudire", exact: true }).check();
   await expect(dialog.getByRole("checkbox", { name: "andare", exact: true })).toBeChecked();
   await expect(dialog.getByRole("checkbox", { name: "applaudire", exact: true })).toBeChecked();
+  await expect(dialog.getByRole("checkbox", { name: /^Tutti / })).toHaveJSProperty("indeterminate", true);
+  if (compact) {
+    await expect(dialog.getByRole("group", { name: "Tempi da studiare" })).toBeHidden();
+    await dialog.getByRole("button", { name: "Scegli i tempi" }).click();
+    await expect(counters.getByRole("button", { name: /^Tempi/ })).toBeFocused();
+    await expect(verbSection).toBeHidden();
+  }
+  await expect(dialog.getByRole("heading", { name: "Indicativo" })).toBeVisible();
   for (const tense of ["presente", "passato prossimo", "gerundio", "participio passato", "imperativo"]) await dialog.getByRole("checkbox", { name: tense, exact: true }).check();
   await expect(dialog.getByRole("status").filter({ hasText: "2 verbi · 5 tempi · 44 forme" })).toBeVisible();
   expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
@@ -68,13 +87,31 @@ test("multi-verb study modal, global correction, safe selection changes and retr
     expect(bounds.height).toBeGreaterThanOrEqual(44); expect(bounds.width).toBeGreaterThanOrEqual(44);
     expect(bounds.y + bounds.height).toBeLessThanOrEqual(page.viewportSize()!.height);
   }
-  for (const section of [verbSection, dialog.getByRole("group", { name: /^Tempi da studiare/ })]) {
-    const legend = section.locator("legend");
-    const title = (await legend.locator("span.font-semibold").boundingBox())!;
-    const count = (await legend.locator("[aria-live]").boundingBox())!;
-    expect(count.x).toBeGreaterThan(title.x + title.width);
+  for (const [label, count] of [["Verbi", "2"], ["Tempi", "5"]]) {
+    const title = counters.getByRole(compact ? "button" : "heading", { name: new RegExp(`^${label}`) });
+    const badge = title.locator("[aria-live]");
+    await expect(badge).toBeVisible();
+    await expect(badge.locator('[aria-hidden="true"]')).toHaveText(count);
+    expect((await badge.boundingBox())!.x).toBeGreaterThan((await title.boundingBox())!.x);
   }
-  await expect(search).toHaveCSS("font-size", "16px");
+  const verbBox = await verbSection.boundingBox();
+  const tenseBox = (await dialog.getByRole("group", { name: "Tempi da studiare" }).boundingBox())!;
+  if (compact) expect(verbBox).toBeNull();
+  else expect(verbBox!.x + verbBox!.width).toBeLessThanOrEqual(tenseBox.x + 1);
+  const removeApplaudire = async () => {
+    if (compact) {
+      await dialog.getByRole("button", { name: "Mostra tutti i verbi selezionati" }).click();
+      const applaudire = dialog.getByRole("checkbox", { name: "applaudire", exact: true });
+      await expect(applaudire).toBeChecked();
+      // The selected-only list removes the row immediately after activation.
+      await applaudire.click();
+      await expect(applaudire).toHaveCount(0);
+      await expect(search).toBeFocused();
+      await selectedOnly.click();
+      await expect(applaudire).toBeVisible();
+      await expect(applaudire).not.toBeChecked();
+    } else await dialog.getByRole("button", { name: "Rimuovi applaudire" }).click();
+  };
   await page.screenshot({ path: info.outputPath("study-selection.png") });
   await dialog.getByRole("button", { name: "Inizia lo studio" }).click();
   await expect(dialog).not.toBeVisible();
@@ -111,7 +148,7 @@ test("multi-verb study modal, global correction, safe selection changes and retr
   const verify = page.getByRole("button", { name: "Verifica e mostra le risposte" }); await expect(verify).toBeFocused();
   await page.getByRole("button", { name: "Modifica selezione" }).click();
   await expect(dialog.getByRole("checkbox", { name: "andare", exact: true })).toBeChecked();
-  await dialog.getByRole("button", { name: "Rimuovi applaudire" }).click();
+  await removeApplaudire();
   await expect(dialog.getByRole("button", { name: "Inizia lo studio" })).toBeEnabled();
   await expect(page.getByRole("dialog", { name: "Cambiare la selezione?" })).not.toBeVisible();
   await page.keyboard.press("Escape"); await expect(dialog).not.toBeVisible();
@@ -124,7 +161,7 @@ test("multi-verb study modal, global correction, safe selection changes and retr
   await dialog.getByRole("button", { name: "Inizia lo studio" }).click();
   await expect(page.getByLabel("andare · presente · io", { exact: true })).toHaveValue(" VADO ");
   await page.getByRole("button", { name: "Modifica selezione" }).click();
-  await dialog.getByRole("button", { name: "Rimuovi applaudire" }).click();
+  await removeApplaudire();
   await dialog.getByRole("button", { name: "Inizia lo studio" }).click();
   const confirmation = page.getByRole("dialog", { name: "Cambiare la selezione?", exact: true });
   await expect(confirmation).toBeVisible();
@@ -157,7 +194,7 @@ test("multi-verb study modal, global correction, safe selection changes and retr
   // Blank revealed results also require confirmation; retry/clean changes do not.
   await verify.click();
   await page.getByRole("button", { name: "Modifica selezione" }).click();
-  await dialog.getByRole("button", { name: "Rimuovi applaudire" }).click();
+  await removeApplaudire();
   await dialog.getByRole("button", { name: "Inizia lo studio" }).click();
   await expect(confirmation).toBeVisible();
   await confirmation.getByRole("button", { name: "Cambia selezione" }).dblclick();
