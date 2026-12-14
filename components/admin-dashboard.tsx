@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "@/components/page-link";
-import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { AdminDiscardDialog, type DiscardTarget, type DiscardResult } from "./admin-discard-dialog";
+import { useCallback, useRef, useState } from "react";
 import type { getAdminCatalog } from "@/lib/admin/catalog";
 import { primaryCategoryLabel } from "@/lib/quiz/exercise-family";
 import { adminIt } from "@/lib/strings/admin-it";
@@ -13,9 +15,7 @@ import { adminPanel, normalizeAdminSearch } from "./admin-panel";
 
 type Catalog = Awaited<ReturnType<typeof getAdminCatalog>>;
 type Quiz = Catalog[number];
-// The catalog returns null if the draft search finds no matching revision.
-type Edition = Omit<Quiz["editions"][number], "draftId"> & { draftId: string | null };
-type DashboardQuiz = Omit<Quiz, "editions"> & { editions: Edition[] };
+type Edition = Quiz["editions"][number];
 type Row = { id: string; title: string; category: string; edition: Edition | null };
 
 const menuLink = "flex min-h-11 items-center rounded-lg px-3 font-medium hover:bg-primary-soft hover:text-primary-ink";
@@ -31,8 +31,16 @@ function groupName(edition: Edition) {
   return `Gruppo ${edition.number}${edition.displayName ? " · " + edition.displayName : ""}`;
 }
 
-function GroupRow({ row }: { row: Row }) {
+const feedback = {
+  success: "Bozza scartata. La versione pubblicata è rimasta invariata.",
+  changed: "La bozza è cambiata. Controlla il gruppo prima di riprovare.",
+  unavailable: "Operazione non disponibile. Controlla lo stato del gruppo e riprova.",
+  unknown: "Esito non confermato. Aggiorna la pagina e controlla il gruppo prima di riprovare.",
+};
+
+function GroupRow({ row, onDiscard }: { row: Row; onDiscard: (target: DiscardTarget) => void }) {
   const { title, edition } = row;
+  const trigger = useRef<HTMLButtonElement>(null);
   if (!edition) return <article className="px-4 py-3 wrap-anywhere"><h3 className="text-lg leading-tight font-semibold">{title}</h3>
     <p className="text-base leading-snug text-slate-600">{adminIt.noEditions}</p></article>;
 
@@ -56,19 +64,47 @@ function GroupRow({ row }: { row: Row }) {
       {edition.draftId ? "Continua la bozza" : "Aggiungi domande"}
     </Link>}
     <div className="col-start-3 row-start-1 sm:col-start-4">
-      <AdminDisclosure label={`Altre azioni · ${title} · ${groupName(edition)}`}>
+      <AdminDisclosure triggerRef={trigger} label={`Altre azioni · ${title} · ${groupName(edition)}`}>
         <Link className={menuLink} href={`${base}/gestione`}>{editionLifecycleIt.title}</Link>
         {edition.draftId && <Link className={menuLink} href={`/admin/bozze/${edition.draftId}`}>{importIt.preview}</Link>}
         <Link className={menuLink} href={`${base}/revisioni`}>{revisionsIt.title}</Link>
+        {edition.visibility === "published" && edition.hasDraft && edition.canDiscard && edition.draftId &&
+          <div className="mt-1 border-t border-slate-200 pt-1">
+            <button type="button" aria-haspopup="dialog"
+              className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 font-semibold text-red-700 hover:bg-red-50"
+              onClick={() => {
+                if (trigger.current && edition.draftId) onDiscard({
+                  groupId: edition.id, draftId: edition.draftId, title, number: edition.number, trigger: trigger.current,
+                });
+              }}>
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7" />
+              </svg>
+              Scarta bozza
+            </button>
+          </div>}
       </AdminDisclosure>
     </div>
   </article>;
 }
 
-export function AdminDashboard({ quizzes }: { quizzes: DashboardQuiz[] }) {
+export function AdminDashboard({ quizzes }: { quizzes: Catalog }) {
   const [query, setQuery] = useState("");
   const [draftsOnly, setDraftsOnly] = useState(false);
   const allGroupsFilter = useRef<HTMLButtonElement>(null);
+  const router = useRouter();
+  const [target, setTarget] = useState<DiscardTarget>();
+  const [result, setResult] = useState<DiscardResult>();
+  const message = useRef<HTMLParagraphElement>(null);
+  const close = useCallback((outcome?: DiscardResult) => {
+    setTarget(undefined);
+    setResult(outcome);
+    if (outcome) router.refresh();
+    requestAnimationFrame(() => {
+      if (outcome) message.current?.focus();
+      else target?.trigger.focus();
+    });
+  }, [router, target]);
   const words = normalizeAdminSearch(query).split(" ");
   const rows = quizzes.flatMap<Row>(quiz => {
     const category = quiz.category ? primaryCategoryLabel(quiz.category) : "";
@@ -98,12 +134,17 @@ export function AdminDashboard({ quizzes }: { quizzes: DashboardQuiz[] }) {
           </button>)}
         </div>
       </div>
+      {target && <AdminDiscardDialog target={target} onClose={close} />}
+      {result && <p ref={message} tabIndex={-1} role={result === "success" ? "status" : "alert"}
+        className={`mx-3 mb-3 rounded-lg px-3 py-2 font-medium ${result === "success" ? "bg-emerald-50 text-emerald-900" : "bg-amber-50 text-amber-950"}`}>
+        {feedback[result]}
+      </p>}
       <span className="sr-only" aria-live="polite">{shown.length === 1 ? "Un risultato" : `${shown.length} risultati`}</span>
       {shown.length > 0 ? <>
         <div aria-hidden="true" className={`hidden gap-1 border-y border-slate-200 bg-slate-50 px-4 py-2 text-[15px] leading-5 font-semibold text-slate-600 sm:grid ${desktopColumns}`}>
           <span className="pl-1">Test e gruppo</span><span className="pl-1">Stato</span><span className="text-right">Azioni</span>
         </div>
-        <div className="divide-y divide-slate-200">{shown.map(row => <GroupRow key={row.id} row={row} />)}</div>
+        <div className="divide-y divide-slate-200">{shown.map(row => <GroupRow key={row.id} row={row} onDiscard={setTarget} />)}</div>
       </> : <div className="p-4 text-center">
         <p>{quizzes.length ? "Nessun risultato." : adminIt.empty}</p>
         {(query || draftsOnly) && <button type="button" className="min-h-11 font-semibold text-primary-ink"

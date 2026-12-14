@@ -1,17 +1,19 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
 
 type Props = {
   label: string;
   children: ReactNode;
   global?: boolean;
+  triggerRef?: RefObject<HTMLButtonElement | null>;
 };
 
-export function AdminDisclosure({ label, children, global = false }: Props) {
+export function AdminDisclosure({ label, children, triggerRef, global = false }: Props) {
   const panelId = useId();
   const root = useRef<HTMLDivElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
+  const localTrigger = useRef<HTMLButtonElement>(null);
+  const trigger = triggerRef ?? localTrigger;
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [above, setAbove] = useState(false);
@@ -35,14 +37,14 @@ export function AdminDisclosure({ label, children, global = false }: Props) {
       document.removeEventListener("focusin", closeOutside);
       document.removeEventListener("keydown", onKey);
     };
-  }, [open]);
+  }, [open, trigger]);
 
   return <div ref={root} className="relative">
     <button type="button" ref={trigger} aria-label={label} aria-expanded={open} aria-controls={panelId}
       className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg text-base font-semibold text-slate-600 hover:bg-primary-soft hover:text-primary-ink aria-expanded:bg-primary-soft"
       onClick={event => {
         const rect = event.currentTarget.getBoundingClientRect();
-        setAbove(rect.top > window.innerHeight - rect.bottom && window.innerHeight - rect.bottom < (global ? 340 : 165));
+        setAbove(rect.top > window.innerHeight - rect.bottom && window.innerHeight - rect.bottom < (global ? 340 : 210));
         if (global) setMounted(true);
         setOpen(!open);
       }}>

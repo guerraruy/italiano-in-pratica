@@ -16,10 +16,10 @@ export class ImportError extends Error {
 export const importAction = z.enum(["new-edition", "draft-revision"]);
 export const importSource = z.enum(["paste", "file"]);
 
-function previewToken(raw: string, action: unknown, source: unknown, conversion: ImportConversion | undefined, expires: number, simplify = false) {
+function previewToken(raw: string, action: unknown, source: unknown, conversion: ImportConversion | undefined, expires: number, simplify = false, discardCount = 0) {
   const key = process.env.ATTEMPT_SIGNING_SECRET;
   if (!key || !/^[a-f0-9]{64}$/i.test(key)) throw new ImportError(t.unavailable, 503);
-  return `${expires}.${createHmac("sha256", Buffer.from(key, "hex")).update("iip-import-preview-v1\0").update(JSON.stringify([raw, action, source, conversion ?? null, expires, simplify, PROMPT_RULE_VERSION])).digest("hex")}`;
+  return `${expires}.${createHmac("sha256", Buffer.from(key, "hex")).update("iip-import-preview-v1\0").update(JSON.stringify([raw, action, source, conversion ?? null, expires, simplify, PROMPT_RULE_VERSION, ...(discardCount ? [discardCount] : [])])).digest("hex")}`;
 }
 async function processImport(raw: string, action: unknown, source: unknown, options: { preview?: boolean; conversion?: ImportConversion; token?: string | null; simplify?: boolean; recover?: boolean } = {}) {
   const { client, user } = await requireAdmin();
@@ -58,23 +58,33 @@ async function processImport(raw: string, action: unknown, source: unknown, opti
     }
     if (receipt) return { success: true as const, id: z.uuid().parse(receipt), warnings: validated.warnings };
   }
+  // A full replacement allocates a new draft UUID. A proof issued before
+  // disposal must not authorize creating the same draft again.
+  let discardCount = 0;
+  if (intent.action === "draft-revision" && nativeAdminEnabled()) {
+    const { data, error } = await client.rpc("draft_discard_count", {
+      slug_value: intent.document.quiz.slug, group_number: intent.document.edition.number,
+    });
+    if (error || !Number.isSafeInteger(data) || data < 0) throw new ImportError(t.unavailable, 503);
+    discardCount = data;
+  }
   if (needsPreview || options.preview) {
     const { data: target, error: targetError } = await client.from("quizzes").select("primary_category").eq("slug", validated.data.quiz.slug).maybeSingle();
     if (targetError) throw new ImportError(t.unavailable, 503);
     if (target && target.primary_category !== primaryCategory(validated.data.questions[0].metadata)) throw new ImportError(t.metadata, 409, "conversion.destination");
   }
   if (options.preview) return { success: true as const, preview: true as const, data: validated.data, report: validated.report,
-    warnings: validated.warnings, proposals, simplified: options.simplify ?? false, token: previewToken(raw, action, source, options.conversion, Math.floor(Date.now() / 1000) + 600, options.simplify) };
-  if (needsPreview) {
+    warnings: validated.warnings, proposals, simplified: options.simplify ?? false, token: previewToken(raw, action, source, options.conversion, Math.floor(Date.now() / 1000) + 600, options.simplify, discardCount) };
+  if (needsPreview || discardCount) {
     const token = options.token ?? "";
     const expires = Number(token.split(".")[0]);
     const message = "Apri una nuova anteprima e conferma le scelte di importazione prima di salvare.";
     if (!/^\d{10}\.[a-f0-9]{64}$/.test(token) || expires > Date.now() / 1000 + 600
-      || !timingSafeEqual(Buffer.from(token), Buffer.from(previewToken(raw, action, source, options.conversion, expires, options.simplify)))) throw new ImportError(message, 422);
+      || !timingSafeEqual(Buffer.from(token), Buffer.from(previewToken(raw, action, source, options.conversion, expires, options.simplify, discardCount)))) throw new ImportError(message, 422);
     if (expires <= Date.now() / 1000) throw new ImportError(message, 422, "$", "preview-expired");
   }
   if (nativeAdminEnabled()) {
-    const created = await initializeNativeAdmin("import", intent);
+    const created = await initializeNativeAdmin("import", discardCount ? { ...intent, discardCount } : intent);
     return { success: true as const, id: created.revisionId, warnings: validated.warnings };
   }
   const { data, error } = await client.rpc("import_quiz_draft", {
