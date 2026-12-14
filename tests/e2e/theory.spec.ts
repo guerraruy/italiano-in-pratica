@@ -7,6 +7,20 @@ test("theory: public discovery, safe Markdown, keyboard navigation and responsiv
   await expect(page).toHaveURL("/teoria");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Teoria");
   await expect(page.getByText("Livello B1/B2", { exact: true })).toHaveCount(0);
+  const search = page.getByRole("searchbox", { name: "Cerca una lezione o un argomento" });
+  await expect(search).toBeVisible();
+  expect(await search.evaluate(element => parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(16);
+  await search.fill("INTRODUZIONE");
+  const results = page.getByRole("navigation", { name: "Lezioni di teoria" }).getByRole("link");
+  await expect(results).toHaveCount(1);
+  await expect(results).toHaveAttribute("href", "/teoria/teoria-fixture-start");
+  await search.fill("nessun-risultato");
+  await expect(page.getByRole("heading", { name: "Nessuna lezione trovata" })).toBeVisible();
+  await search.press("Escape");
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue("");
+  await expect(results).toHaveCount(2);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.getByRole("link", { name: "Introduzione sintetica", exact: true }).click();
   await page.getByRole("link", { name: "Continua lo studio" }).click();
   await expect(page).toHaveURL("/teoria/congiuntivo-che-di-infinito");
@@ -16,14 +30,16 @@ test("theory: public discovery, safe Markdown, keyboard navigation and responsiv
   expect(await page.locator("article script, article img").count()).toBe(0);
   await expect(page.getByRole("link", { name: "Risorsa esterna" })).toHaveAttribute("href", "https://example.org/");
   const table = page.getByRole("region", { name: /Tabella della lezione/ });
-  await table.focus(); await expect(table).toBeFocused(); expect(await table.evaluate(el => getComputedStyle(el).outlineStyle)).toBe("solid");
+  const back = page.getByRole("link", { name: "Torna alla teoria" });
+  await back.press("Tab");
+  await expect(table).toBeFocused();
+  await expect(table).toHaveCSS("outline-style", "solid");
   if (page.viewportSize()!.width < 768) {
     expect(await table.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);
     await page.keyboard.press("ArrowRight");
     await expect.poll(() => table.evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  const back = page.getByRole("link", { name: "Torna alla teoria" });
   const box = (await back.boundingBox())!; expect(box.height).toBeGreaterThanOrEqual(44); expect(box.width).toBeGreaterThanOrEqual(44);
   await page.screenshot({ path: info.outputPath("theory-lesson.png"), fullPage: true });
   await page.getByRole("link", { name: "Altra lezione" }).click(); await expect(page).toHaveURL("/teoria/teoria-fixture-start");

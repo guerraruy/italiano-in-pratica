@@ -142,7 +142,10 @@ describe("hierarchical theory navigation", () => {
     verbs.focus(); await user.keyboard("{Enter}");
     expect(verbs).toHaveAttribute("aria-expanded", "true");
     const nested = screen.getByRole("button", { name: "Congiuntivo" });
+    expect(nested).toHaveAttribute("aria-expanded", "true");
     nested.focus(); await user.keyboard(" ");
+    expect(screen.queryByRole("link", { name: "Prima lezione" })).not.toBeInTheDocument();
+    await user.keyboard(" ");
     await user.click(screen.getByRole("button", { name: "Pronomi" }));
     expect(verbs).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByRole("link", { name: "Prima lezione" })).toHaveAttribute("href", "/teoria/prima");
@@ -154,5 +157,62 @@ describe("hierarchical theory navigation", () => {
     expect(screen.getByRole("link", { name: "Seconda lezione" })).toBeVisible();
     await user.click(verbs);
     expect(screen.getByRole("link", { name: "Prima lezione" })).toBeVisible();
+  });
+
+  it("searches titles and folder paths across closed topics and restores the previous selection", async () => {
+    const user = userEvent.setup();
+    render(<TheoryCatalog lessons={[
+      { slug: "caffe", title: "Il caffè dell’amico", folders: ["lessico", "vita-quotidiana"], markdown: "Private text" },
+      { slug: "articoli", title: "Gli articoli", folders: ["nomi"], markdown: "" },
+      { slug: "base", title: "Introduzione", markdown: "" },
+    ]} />);
+    const search = screen.getByRole("searchbox");
+    const nouns = screen.getByRole("button", { name: "Nomi" });
+    await user.click(nouns);
+    expect(screen.getByText("2 argomenti · 3 lezioni")).toBeVisible();
+    await user.type(search, "vita CAFFE");
+    expect(screen.getByRole("link", { name: "Il caffè dell’amico" })).toHaveAttribute("href", "/teoria/caffe");
+    expect(screen.getByRole("heading", { name: "Lessico · Vita quotidiana" })).toBeVisible();
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+    await user.clear(search);
+    await user.type(search, "dell'amico");
+    expect(screen.getByRole("link")).toHaveAttribute("href", "/teoria/caffe");
+    await user.clear(search);
+    await user.type(search, "Private text");
+    expect(screen.getByText("Nessuna lezione trovata")).toBeVisible();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    expect(search).toHaveFocus();
+    expect(nouns).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("link", { name: "Gli articoli" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Introduzione" })).toBeVisible();
+    expect(screen.queryByRole("link", { name: /caffè/ })).not.toBeInTheDocument();
+  });
+
+  it("switches the desktop panel with the keyboard and keeps the selected topic through search", async () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+    try {
+      const user = userEvent.setup();
+      render(<TheoryCatalog lessons={[
+        { slug: "prima", title: "Prima", folders: ["lessico"], markdown: "" },
+        { slug: "seconda", title: "Seconda", folders: ["verbi", "tempi"], markdown: "" },
+        { slug: "terza", title: "Terza", folders: ["verbi"], markdown: "" },
+      ]} />);
+      expect(screen.getByRole("button", { name: "Lessico, 1 lezione" })).toHaveAttribute("aria-pressed", "true");
+      const verbs = screen.getByRole("button", { name: "Verbi, 2 lezioni" });
+      verbs.focus();
+      await user.keyboard("{Enter}");
+      expect(verbs).toHaveFocus();
+      expect(verbs).toHaveAttribute("aria-pressed", "true");
+      expect(screen.getAllByRole("link")).toHaveLength(2);
+      expect(screen.queryByRole("link", { name: "Prima" })).not.toBeInTheDocument();
+      const search = screen.getByRole("searchbox");
+      await user.type(search, "prima");
+      expect(screen.getByRole("link")).toHaveAttribute("href", "/teoria/prima");
+      await user.click(screen.getByRole("button", { name: "Cancella ricerca" }));
+      expect(search).toHaveFocus();
+      expect(verbs).toHaveAttribute("aria-pressed", "true");
+      expect(screen.getByRole("link", { name: "Seconda" })).toHaveAttribute("href", "/teoria/seconda");
+    } finally { vi.unstubAllGlobals(); }
   });
 });

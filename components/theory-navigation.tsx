@@ -1,33 +1,177 @@
 "use client";
 
+import { useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "@/components/page-link";
-import { useId, useState } from "react";
+import { theoryIt } from "@/lib/strings/theory-it";
 import type { TheoryNode } from "@/lib/theory/navigation";
+import styles from "./theory-catalog.module.css";
 
-const row = "flex min-h-11 w-full min-w-0 cursor-pointer items-center gap-2 rounded-md px-2 py-2 text-left transition-colors duration-150 hover:bg-primary-soft focus-visible:bg-primary-soft motion-reduce:transition-none";
-
-function NavigationItem({ node }: { node: TheoryNode }) {
-  const [expanded, setExpanded] = useState(false);
-  const childrenId = useId();
-  if (node.kind === "lesson") return <li className="min-w-0">
-    <Link href={`/teoria/${node.slug}`} className={`${row} text-primary-ink`}>
-      <svg aria-hidden="true" className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M14 2H6v20h12V6z M14 2v5h4 M9 12h6 M9 16h6" /></svg>
-      <span className="min-w-0 [overflow-wrap:anywhere]">{node.title}</span>
-    </Link>
-  </li>;
-  return <li className="min-w-0">
-    <button type="button" className={`${row} font-semibold text-stone-800`} aria-expanded={expanded} aria-controls={childrenId} onClick={() => setExpanded(value => !value)}>
-      <svg aria-hidden="true" className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d={expanded ? "m6 9 6 6 6-6" : "m9 6 6 6-6 6"} /></svg>
-      <svg aria-hidden="true" className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M3 20V4h7l2 3h9v13z" /></svg>
-      <span className="min-w-0 [overflow-wrap:anywhere]">{node.title}</span>
-    </button>
-    <ul id={childrenId} hidden={!expanded} className="ml-3 border-l border-stone-200 pl-1 sm:ml-5 sm:pl-2">
-      {node.children.map(child => <NavigationItem key={`${child.kind}:${child.id}`} node={child} />)}
-    </ul>
-  </li>;
+type Folder = Extract<TheoryNode, { kind: "folder" }>;
+type LessonLink = Extract<TheoryNode, { kind: "lesson" }>;
+const countLabel = (n: number) => `${n} ${n === 1 ? "lezione" : "lezioni"}`;
+const fold = (text: string) => text.toLocaleLowerCase("it-IT").normalize("NFD").replace(/\p{M}/gu, "").replace(/[’‘]/g, "'");
+const desktopQuery = "(min-width: 53rem)";
+const desktop = () => window.matchMedia?.(desktopQuery).matches ?? false;
+const serverMode = () => null;
+function observeWidth(notify: () => void) {
+  const media = window.matchMedia?.(desktopQuery);
+  media?.addEventListener("change", notify);
+  return () => media?.removeEventListener("change", notify);
 }
+
+const topicIcons = new Map(Object.entries({
+  "Costruzione delle frasi": "M3 5h8v5H3zM15 5h6v5h-6zM3 14h5v5H3zM12 14h9v5h-9z",
+  "Lessico": "M4 19V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0 0 4h13M18 18v4M8 14l3.5-8 3.5 8M9 12h5",
+  "Nomi e aggettivi": "M2 5h10M7 5v14M4 19h6M13 11h9M17.5 11v8M15 19h5",
+  "Preposizioni": "M3 7h17m-4-4 4 4-4 4M21 17H4m4-4-4 4 4 4",
+  "Pronomi": "M15 20v-1.6a4.4 4.4 0 0 0-4.4-4.4H6.4A4.4 4.4 0 0 0 2 18.4V20M12 7.3a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0M16 4a3.5 3.5 0 0 1 0 6.7M18 14a4.5 4.5 0 0 1 4 4.5V20",
+  "Tempi e modi verbali": "M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 0 1 19 0M12 6v6l4 2.5",
+  "Verbi": "M15.5 5.5l3 3M5 16l-1 5 5-1L21 8a2.1 2.1 0 0 0 0-3l-2-2a2.1 2.1 0 0 0-3 0L5 16ZM13 21h8"
+}));
+const paths = {
+  book: "M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14",
+  page: "M6 2.5h8l5 5v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-17a1 1 0 0 1 1-1ZM13.5 3v5h5M8.5 12h7M8.5 16h5",
+  next: "m9 5 7 7-7 7",
+  down: "m5 9 7 7 7-7",
+  search: "M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0M16 16l5 5",
+  clear: "M6 6l12 12M6 18 18 6",
+};
+
+function Icon({ path, size = 24 }: { path: string; size?: number }) {
+  return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round"><path d={path} /></svg>;
+}
+
+function TopicLabel({ title, count }: { title: string; count: number }) {
+  return <>
+    <span className={styles.icon}><Icon path={topicIcons.get(title) ?? paths.book} size={26} /></span>
+    <span className={styles.name}>{title}</span>
+    <span className={styles.count} aria-hidden="true">{count}</span>
+  </>;
+}
+
+function LessonRow({ lesson, query = "" }: { lesson: LessonLink; query?: string }) {
+  const title = lesson.title.normalize("NFC");
+  const index = query ? fold(title).indexOf(query) : -1;
+  return <Link href={`/teoria/${lesson.slug}`} className={styles.lesson}>
+    <Icon path={paths.page} />
+    <span>{index < 0 ? title : <>{title.slice(0, index)}<mark>{title.slice(index, index + query.length)}</mark>{title.slice(index + query.length)}</>}</span>
+    <Icon path={paths.next} size={22} />
+  </Link>;
+}
+
+// Keep direct lessons and all folder depths. Search never needs the Markdown body.
+function indexLessons(nodes: TheoryNode[], parents: string[] = []) {
+  const rows: { lesson: LessonLink; path: string; text: string }[] = [];
+  for (const node of nodes) {
+    if (node.kind === "folder") rows.push(...indexLessons(node.children, [...parents, node.title]));
+    else rows.push({ lesson: node, path: parents.join(" · "), text: fold([...parents, node.title].join(" ")) });
+  }
+  return rows;
+}
+
+function LessonList({ nodes }: { nodes: TheoryNode[] }) {
+  return nodes.map(node => node.kind === "folder"
+    ? <Subtopic key={node.id} folder={node} />
+    : <LessonRow key={`lesson:${node.slug}`} lesson={node} />);
+}
+
+function Subtopic({ folder }: { folder: Folder }) {
+  const id = useId();
+  const [expanded, setExpanded] = useState(true);
+  return <div className={styles.subtopic}>
+    <h3><button type="button" aria-controls={id} aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+      {folder.title}<Icon path={paths.down} size={20} />
+    </button></h3>
+    <div id={id} hidden={!expanded}><LessonList nodes={folder.children} /></div>
+  </div>;
+}
+
+function Topic({ folder, count, active, wide }: { folder: Folder; count: number; active: boolean; wide: boolean | null }) {
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  return <section className={styles.topic} data-active={active}>
+    <h2 className={styles.toggle} hidden={wide === true}>
+      <button type="button" aria-expanded={open} aria-controls={id} aria-describedby={id + "-count"} onClick={() => setOpen(!open)}>
+        <TopicLabel title={folder.title} count={count} /><Icon path={paths.down} />
+      </button>
+    </h2>
+    <span className="sr-only" id={id + "-count"}>{countLabel(count)}</span>
+    <div className={styles.content} id={id} data-open={open} hidden={wide === null ? false : wide ? !active : !open}>
+      <div className={styles.panelTitle} hidden={wide === false}>
+        <h2>{folder.title}</h2><span>{countLabel(count)}</span>
+      </div>
+      <LessonList nodes={folder.children} />
+    </div>
+  </section>;
+}
+
 export function TheoryNavigation({ nodes }: { nodes: TheoryNode[] }) {
-  return <nav aria-label="Lezioni di teoria" className="mt-6 rounded-lg border border-stone-200 bg-white p-2 sm:p-3">
-    <ul>{nodes.map(node => <NavigationItem key={`${node.kind}:${node.id}`} node={node} />)}</ul>
-  </nav>;
+  const id = useId();
+  const input = useRef<HTMLInputElement>(null);
+  const wide = useSyncExternalStore<boolean | null>(observeWidth, desktop, serverMode);
+  const [search, setSearch] = useState("");
+  const query = fold(search.trim());
+  const { topics, root, rows } = useMemo(() => ({
+    topics: nodes.filter(node => node.kind === "folder").map(folder => ({
+      folder, count: indexLessons(folder.children).length,
+    })),
+    root: nodes.filter(node => node.kind === "lesson"),
+    rows: indexLessons(nodes),
+  }), [nodes]);
+  const [selected, setSelected] = useState("pronomi");
+  const active = topics.find(({ folder }) => folder.id === selected) ?? topics[0];
+  const terms = query.split(/\s+/);
+  const matches = query ? rows.filter(row => terms.every(term => row.text.includes(term))) : [];
+  const resultCount = matches.length === 1 ? "1 risultato" : `${matches.length} risultati`;
+  function clearSearch() {
+    setSearch("");
+    input.current?.focus();
+  }
+
+  return <>
+    <div className={styles.toolbar}>
+      <div className={styles.title}>
+        <h1>{theoryIt.title}</h1>
+        <span>{topics.length > 0 && `${topics.length} ${topics.length === 1 ? "argomento" : "argomenti"} · `}{countLabel(rows.length)}</span>
+      </div>
+      <div className={styles.search}>
+        <Icon path={paths.search} />
+        <input ref={input} type="search" value={search} onChange={event => setSearch(event.target.value)}
+          aria-label="Cerca una lezione o un argomento" placeholder="Cerca una lezione o un argomento"
+          onKeyDown={event => { if (event.key === "Escape" && search) { event.preventDefault(); clearSearch(); } }} />
+        {search && <button type="button" aria-label="Cancella ricerca" onClick={clearSearch}><Icon path={paths.clear} size={20} /></button>}
+      </div>
+    </div>
+    <p role="status" className="sr-only">{query ? resultCount : wide && active ? `${active.folder.title}, ${countLabel(active.count)}` : ""}</p>
+    <nav aria-label="Lezioni di teoria">
+      <div hidden={!!query}>
+        {active && <div className={styles.catalog}>
+          <div className={styles.sidebar} hidden={wide === false}>
+            <h2>Argomenti</h2>
+            {topics.map(({ folder, count }) => <button key={folder.id} type="button" aria-pressed={folder.id === active.folder.id}
+              aria-controls={id} aria-label={`${folder.title}, ${countLabel(count)}`} onClick={() => setSelected(folder.id)}>
+              <TopicLabel title={folder.title} count={count} />
+            </button>)}
+          </div>
+          <div className={styles.topics} id={id}>
+            {topics.map(({ folder, count }) => <Topic key={folder.id} folder={folder} count={count} wide={wide} active={active.folder.id === folder.id} />)}
+          </div>
+        </div>}
+        {root.length > 0 && <div className={styles.flat}><LessonList nodes={root} /></div>}
+      </div>
+      {query && <div className={styles.flat}>
+        {matches.length ? <>
+          <div className={styles.resultTitle}><h2>Risultati della ricerca</h2><span>{resultCount}</span></div>
+          {matches.map(({ lesson, path }, index) => <div key={lesson.slug}>
+            {path && path !== matches[index - 1]?.path && <h3 className={styles.path}>{path}</h3>}
+            <LessonRow lesson={lesson} query={query} />
+          </div>)}
+        </> : <div className={styles.empty}>
+          <h2>Nessuna lezione trovata</h2><p>Prova con un altro titolo o argomento.</p>
+          <button type="button" onClick={clearSearch}>Mostra tutte le lezioni</button>
+        </div>}
+      </div>}
+    </nav>
+  </>;
 }

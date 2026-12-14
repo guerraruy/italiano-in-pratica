@@ -1,0 +1,139 @@
+/* Only the theory index uses the wider shell. Lesson reading width stays unchanged. */
+:global(#contenuto):has(> .page) {
+  max-width: 73.5rem;
+  padding: 1.5rem 1rem 3rem;
+}
+.page {
+  --line: #e1e7f0;
+  --ink: #162f65;
+  --muted: #4a607e;
+  color: #182842;
+  overflow-wrap: anywhere;
+}
+.page button { cursor: pointer; min-height: 44px; }
+.page svg { display: block; flex: none; }
+.page :is(a, button):focus-visible { outline-offset: -3px; border-radius: .5rem; }
+.toolbar, .title, .search, .panelTitle, .resultTitle, .topic button, .sidebar button, .lesson {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+}
+.toolbar { flex-direction: column; align-items: stretch; gap: 1.125rem; margin-bottom: 1.25rem; }
+.title, .panelTitle, .resultTitle { justify-content: space-between; flex-wrap: wrap; gap: .5rem; }
+.title h1 { font-size: 2rem; font-weight: 700; line-height: 1.2; letter-spacing: -.035em; color: var(--ink); }
+.title > span, .panelTitle span, .resultTitle span { color: var(--muted); font-size: 1rem; }
+.search { position: relative; color: var(--muted); }
+.search > svg { position: absolute; left: .875rem; pointer-events: none; }
+.search input {
+  width: 100%;
+  min-width: 0;
+  min-height: 52px;
+  padding: .625rem 2.8rem .625rem 2.875rem;
+  background: white;
+  font-size: 1.0625rem;
+  color: #142744;
+  border: 1px solid #8799b2;
+  border-radius: .8125rem;
+}
+.search input::placeholder { color: #596a84; }
+.search input::-webkit-search-cancel-button { display: none; }
+.search button { position: absolute; right: .25rem; width: 44px; display: grid; place-items: center; }
+.catalog, .flat {
+  background: white;
+  border: 1px solid #dbe3ee;
+  border-radius: 1rem;
+  box-shadow: 0 5px 18px #162b5107;
+  overflow: clip;
+}
+.flat { padding: .5rem 1rem; }
+.catalog + .flat { margin-top: 1rem; }
+.sidebar button, .toggle button {
+  width: 100%;
+  min-height: 70px;
+  padding: .75rem .875rem;
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: #283952;
+  text-align: left;
+  line-height: 1.28;
+}
+.topics, .name { min-width: 0; }
+.name { flex: 1; }
+.icon, .count { display: grid; place-items: center; flex: none; border-radius: .75rem; }
+.icon { width: 40px; height: 40px; background: #eef3fc; color: #305bc2; }
+.count { min-width: 32px; min-height: 30px; padding-inline: .25rem; font-size: 1rem; color: #455875; border-radius: .55rem; background: #f1f5fb; }
+.sidebar button:hover, .topic button:hover, .lesson:hover { background: #f3f7ff; color: #204dbc; }
+.page button:is([aria-pressed=true], [aria-expanded=true]):has(.icon) { color: #194ab9; background: #e8f1ff; }
+.page button:is([aria-pressed=true], [aria-expanded=true]) .icon { color: white; background: #275ecf; }
+.page button:is([aria-pressed=true], [aria-expanded=true]) .count { color: #1745a8; background: white; }
+.topic button[aria-expanded=true] > svg { transform: rotate(180deg); }
+.content { padding: 0 1rem .5rem; }
+.panelTitle, .resultTitle { min-height: 66px; padding-block: .875rem; border-bottom: 1px solid var(--line); }
+.panelTitle h2, .resultTitle h2, .empty h2 { font-size: 1.3125rem; font-weight: 700; line-height: 1.25; color: var(--ink); }
+.lesson {
+  position: relative;
+  min-height: 62px;
+  gap: .625rem;
+  padding: .875rem .125rem;
+  border-bottom: 1px solid #e8edf4;
+  color: #223451;
+  font-size: 1.0625rem;
+  line-height: 1.42;
+}
+.lesson span { min-width: 0; }
+.lesson > svg:first-child { color: #3f69ba; width: 21px; }
+.lesson > svg:last-child { color: #60799e; margin-left: auto; width: 19px; }
+.lesson:hover > svg:last-child { color: var(--color-primary); }
+.lesson mark { color: #123d9c; background: #e1edff; border-radius: .2rem; }
+.content > .lesson:last-child, .flat > .lesson:last-child, .flat > div:last-child > .lesson { border-bottom: none; }
+.subtopic button, .path { color: #415b84; font-size: 1.0625rem; font-weight: 700; }
+.subtopic button { width: 100%; text-align: left; justify-content: space-between; margin-top: .5rem; padding: .375rem .25rem; }
+.subtopic .subtopic { margin-left: .625rem; padding-left: .625rem; border-left: 1px solid var(--line); }
+.path { margin-top: 1.25rem; color: var(--color-primary-ink); }
+.empty { padding: 2.5rem .5rem; text-align: center; }
+.empty p { margin: .625rem 0; color: var(--muted); }
+.empty button { font-weight: 600; color: var(--color-primary-ink); }
+
+/* Pick the correct layout before hydration as well as after resizing. */
+@media (width < 53rem) {
+  .sidebar, .panelTitle, .content[data-open=false] { display: none; }
+  .topic + .topic { border-top: 1px solid var(--line); }
+}
+@media (width < 24rem) {
+  .toggle button { gap: .5rem; padding-inline: .625rem; }
+  .title > span { font-size: .9375rem; }
+  .count { min-width: 26px; }
+  .icon { width: 37px; height: 37px; }
+  .toggle button > svg { width: 21px; }
+  .lesson > svg:first-child { display: none; }
+  .search input { font-size: 1rem; padding-left: 2.5rem; padding-right: .75rem; }
+  .search input:not(:placeholder-shown) { padding-right: 2.8rem; }
+  .search > svg { left: .625rem; }
+}
+@media (min-width: 53rem) {
+  :global(#contenuto):has(> .page) { padding: 2.5rem 2rem 3.75rem; }
+  .toolbar { flex-direction: row; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; }
+  .title { justify-content: flex-start; gap: 1.125rem; }
+  .title h1 { font-size: 2.375rem; }
+  .title > span { border-left: 1px solid #c9d4e4; padding-left: 1.125rem; font-size: 1.0625rem; }
+  .search { flex: 0 1 415px; }
+  .search input { font-size: 1.125rem; min-height: 54px; }
+  .toggle, .topic[data-active=false] { display: none; }
+  .catalog { display: grid; grid-template-columns: minmax(325px, 35%) minmax(0, 1fr); border-radius: 1.1875rem; }
+  .sidebar { min-width: 0; padding: 0 .75rem 1rem; border-right: 1px solid var(--line); background: #fbfcff; }
+  .sidebar h2 { display: flex; align-items: center; min-height: 78px; padding-inline: .875rem; font-size: 1.25rem; font-weight: 700; color: #40526f; }
+  .sidebar button { min-height: 66px; padding: .625rem .75rem; border-radius: .75rem; }
+  .sidebar button + button { margin-top: .1875rem; }
+  .icon { width: 44px; height: 44px; }
+  .count { background: transparent; }
+  .content, .flat { padding: 0 clamp(1.25rem, 2.3vw, 1.75rem) 1rem; }
+  .panelTitle, .resultTitle { min-height: 78px; }
+  .panelTitle h2, .resultTitle h2 { font-size: 1.5625rem; letter-spacing: -.02em; }
+  .lesson { min-height: 74px; gap: .9375rem; padding: .9375rem .1875rem; font-size: 1.125rem; }
+  .lesson > svg:first-child { width: 24px; }
+  .lesson > svg:last-child { width: 22px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .page button, .icon, .lesson { transition: background-color 150ms, color 150ms; }
+  .topic button > svg { transition: transform 150ms; }
+}
