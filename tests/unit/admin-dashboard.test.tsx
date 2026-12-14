@@ -2,8 +2,10 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 import { AdminDashboard } from "@/components/admin-dashboard";
+import { AdminSections } from "@/components/admin-sections";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({}) }));
+const { usePathname } = vi.hoisted(() => ({ usePathname: vi.fn(() => "/admin") }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({}), usePathname }));
 
 const published = { number: 1, id: "p", visibility: "published" as const, displayName: null, hasDraft: false, draftId: null };
 const quizzes = [
@@ -62,11 +64,22 @@ it("filters locally by title, category, number and display name, including empty
 
 it("retains protected export guidance and sign-out inside Altro", async () => {
   const user = userEvent.setup();
-  render(<AdminDashboard quizzes={[]}/>);
+  render(<><AdminSections /><AdminDashboard quizzes={[]}/></>);
   expect(screen.getByText("Non ci sono ancora test.")).toBeVisible();
   expect(screen.queryByRole("button", { name: "Esci" })).toBeNull();
   await user.click(screen.getByRole("button", { name: "Altro" }));
   expect(screen.getByRole("button", { name: "Esci" })).toBeVisible();
   expect(screen.getByRole("button", { name: "Esporta contenuti pubblicati" })).toBeVisible();
   expect(screen.getByText(/ZIP è riservato/)).toBeVisible();
+});
+
+it.each([
+  ["/admin", "Test e gruppi"], ["/admin/categorie", "Categorie"], ["/admin/studenti", "Studenti"],
+])("marks only the %s link as current", (href, label) => {
+  usePathname.mockReturnValue(href);
+  render(<AdminSections />);
+  const nav = within(screen.getByRole("navigation", { name: "Amministrazione" }));
+  expect(nav.getAllByRole("link")).toHaveLength(3);
+  expect(nav.getAllByRole("link", { current: "page" })).toEqual([nav.getByRole("link", { name: label })]);
+  expect(nav.getByRole("link", { name: label })).toHaveAttribute("href", href);
 });

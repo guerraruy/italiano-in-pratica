@@ -15,6 +15,5 @@ export default async function StudentsPage() {
       <p role="alert">{error instanceof AuthorizationError ? error.message : t.unavailable}</p>
       <Link className="action-secondary" href="/admin">{t.back}</Link></section>;
   }
-  return <section className="space-y-6"><Link href="/admin" className="action-secondary">{t.back}</Link>
-    <h1 className="text-3xl font-bold text-primary-ink">{t.title}</h1><p>{t.description}</p><AdminStudents initial={initial} /></section>;
+  return <AdminStudents initial={initial} />;
 }

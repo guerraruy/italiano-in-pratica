@@ -8,9 +8,8 @@ import { adminIt } from "@/lib/strings/admin-it";
 import { editionLifecycleIt } from "@/lib/strings/edition-lifecycle-it";
 import { importIt } from "@/lib/strings/import-it";
 import { revisionsIt } from "@/lib/strings/revisions-it";
-import { AdminContentExport } from "./admin-content-export";
 import { AdminDisclosure } from "./admin-disclosure";
-import { AdminSession } from "./admin-session";
+import { adminPanel, normalizeAdminSearch } from "./admin-panel";
 
 type Catalog = Awaited<ReturnType<typeof getAdminCatalog>>;
 type Quiz = Catalog[number];
@@ -20,7 +19,6 @@ type DashboardQuiz = Omit<Quiz, "editions"> & { editions: Edition[] };
 type Row = { id: string; title: string; category: string; edition: Edition | null };
 
 const menuLink = "flex min-h-11 items-center rounded-lg px-3 font-medium hover:bg-primary-soft hover:text-primary-ink";
-const tabLink = "inline-flex min-h-11 items-center gap-2 hover:text-primary-ink";
 const badge = "inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-sm leading-tight font-semibold before:size-1.5 before:shrink-0 before:rounded-full before:bg-current";
 const desktopColumns = "sm:grid-cols-[minmax(0,1fr)_minmax(10.5rem,22%)_11.5rem_44px]";
 const visibilityStyle = {
@@ -28,10 +26,6 @@ const visibilityStyle = {
   unpublished: "bg-slate-100 text-slate-700",
   archived: "bg-stone-100 text-stone-700",
 };
-
-function normalize(text: string) {
-  return text.toLocaleLowerCase("it-IT").normalize("NFD").replace(/\p{M}/gu, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-}
 
 function groupName(edition: Edition) {
   return `Gruppo ${edition.number}${edition.displayName ? " · " + edition.displayName : ""}`;
@@ -75,7 +69,7 @@ export function AdminDashboard({ quizzes }: { quizzes: DashboardQuiz[] }) {
   const [query, setQuery] = useState("");
   const [draftsOnly, setDraftsOnly] = useState(false);
   const allGroupsFilter = useRef<HTMLButtonElement>(null);
-  const words = normalize(query).split(" ");
+  const words = normalizeAdminSearch(query).split(" ");
   const rows = quizzes.flatMap<Row>(quiz => {
     const category = quiz.category ? primaryCategoryLabel(quiz.category) : "";
     const base = { title: quiz.title, category };
@@ -83,29 +77,14 @@ export function AdminDashboard({ quizzes }: { quizzes: DashboardQuiz[] }) {
       ? quiz.editions.map(edition => ({ ...base, edition, id: edition.id }))
       : [{ ...base, edition: null, id: quiz.id }];
   }).filter(({ title, category, edition }) => {
-    const text = normalize([title, category, edition && groupName(edition)].join(" "));
+    const text = normalizeAdminSearch([title, category, edition && groupName(edition)].join(" "));
     return words.every(word => text.includes(word));
   });
   const drafts = rows.filter(row => row.edition?.hasDraft);
   const shown = draftsOnly ? drafts : rows;
   const total = rows.filter(row => row.edition).length;
 
-  return <>
-    <nav aria-label={adminIt.title} className="flex flex-wrap items-center justify-between gap-x-1 border-b border-slate-300 text-base font-semibold text-slate-600 sm:justify-start sm:gap-x-6">
-      <h2 aria-current="page" className="flex min-h-12 items-center gap-2 border-b-[3px] border-primary text-primary-ink">
-        <svg aria-hidden="true" className="hidden sm:block" width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M8 5h13M8 12h13M8 19h13M3 5h.2M3 12h.2M3 19h.2"/></svg>
-        {adminIt.list}
-      </h2>
-      <Link href="/admin/categorie" className={tabLink} aria-label="Gestione categorie">Categorie</Link>
-      <Link href="/admin/studenti" className={tabLink} aria-label="Gestione studenti">Studenti</Link>
-      <div className="sm:ml-auto">
-        <AdminDisclosure global label="Altro">
-          <AdminContentExport />
-          <div className="border-t border-slate-200 pt-2"><AdminSession logout /></div>
-        </AdminDisclosure>
-      </div>
-    </nav>
-    <section id="test" aria-label={adminIt.list} className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+  return <section id="test" aria-label={adminIt.list} className={adminPanel}>
       <div className="flex flex-col justify-between gap-3 p-3 sm:flex-row sm:items-center sm:px-5">
         <label className="relative flex min-w-0 items-center sm:w-1/2 sm:max-w-md">
           <svg aria-hidden="true" className="absolute left-3 text-slate-500" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6"/></svg>
@@ -134,6 +113,5 @@ export function AdminDashboard({ quizzes }: { quizzes: DashboardQuiz[] }) {
             allGroupsFilter.current?.focus();
           }}>Azzera filtri</button>}
       </div>}
-    </section>
-  </>;
+  </section>;
 }

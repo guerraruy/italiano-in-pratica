@@ -1,4 +1,3 @@
-import Link from "@/components/page-link";
 import { redirect } from "next/navigation";
 import { getAdminCategories } from "@/lib/admin/category-display";
 import { AuthorizationError } from "@/lib/auth/authorization";
@@ -13,9 +12,5 @@ export default async function CategoriesPage() {
     if (error instanceof AuthorizationError && error.status === 401) redirect("/accedi");
     return <section><h1 className="text-3xl font-bold">{t.title}</h1><p role="alert">{error instanceof AuthorizationError ? t.denied : t.unavailable}</p></section>;
   }
-  return <section className="space-y-5">
-    <Link href="/admin" className="action-secondary">{t.back}</Link>
-    <h1 className="text-3xl font-bold text-primary-ink">{t.title}</h1><p>{t.intro}</p>
-    <AdminCategories initial={categories} />
-  </section>;
+  return <AdminCategories initial={categories} />;
 }

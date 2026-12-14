@@ -11,7 +11,7 @@ test.afterAll(async () => { await fixture?.close(); });
 
 async function bounds(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  for (const control of await page.locator("a:not(.skip-link), button, input").all()) {
+  for (const control of await page.locator("a:not(.skip-link), button, input").filter({ visible: true }).all()) {
     const box = await control.boundingBox();
     expect(box).not.toBeNull();
     expect(box!.height).toBeGreaterThanOrEqual(44);
@@ -40,7 +40,7 @@ test("admin-auth: guest denial, Italian login, private dashboard, cookie refresh
   await page.keyboard.press("Enter");
   expect((await loginResponse).status()).toBe(200);
   await expect(page).toHaveURL("/admin");
-  await expect(page.getByRole("heading", { name: "Test e gruppi" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Test e gruppi" })).toBeVisible();
   await expect(page.getByRole("main")).toContainText("Bozza");
   await expect(page.getByRole("main")).toContainText("Gruppo 2");
   await expect(page.getByRole("button", { name: /Importa|Pubblica|Modifica/ })).toHaveCount(0);
@@ -61,7 +61,7 @@ test("admin-auth: guest denial, Italian login, private dashboard, cookie refresh
   const refreshed = await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Scegli un esercizio");
   await page.goto("/admin");
-  await expect(page.getByRole("heading", { name: "Test e gruppi" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Test e gruppi" })).toBeVisible();
   expect(refreshed!.headers()["cache-control"]).toContain("no-store");
   const updatedCookie = (await context.cookies()).find((cookie) => cookie.name === authCookie!.name)!;
   const updated = JSON.parse(Buffer.from(updatedCookie.value.slice(7), "base64url").toString());

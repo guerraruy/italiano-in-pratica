@@ -1,16 +1,21 @@
 "use client";
 
 import Link, { useLinkStatus } from "next/link";
-import type { ComponentProps } from "react";
+import { useLayoutEffect, type ComponentProps } from "react";
 import { usePendingNavigation } from "./navigation-feedback";
 
-function LinkFeedback() {
+type FeedbackProps = { onPending?: () => () => void };
+
+function LinkFeedback({ onPending }: FeedbackProps) {
   // Next owns cancellation, prefetch hits, modified clicks and redirects.
   const { pending } = useLinkStatus();
-  usePendingNavigation(pending);
+  usePendingNavigation(pending && !onPending);
+  useLayoutEffect(() => {
+    if (pending) return onPending?.();
+  }, [pending, onPending]);
   return null;
 }
 
-export default function PageLink({ children, ...props }: ComponentProps<typeof Link>) {
-  return <Link {...props}>{children}<LinkFeedback /></Link>;
+export default function PageLink({ children, onPending, ...props }: ComponentProps<typeof Link> & FeedbackProps) {
+  return <Link {...props}>{children}<LinkFeedback onPending={onPending} /></Link>;
 }

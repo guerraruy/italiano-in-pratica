@@ -13,6 +13,7 @@
 }
 
 @layer base {
+  html { scrollbar-gutter: stable; }
   body { margin: 0; }
   h1, h2, p, a, button { overflow-wrap: anywhere; }
   button, input, select, textarea { font: inherit; font-size: 1rem; }

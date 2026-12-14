@@ -58,8 +58,8 @@ test("account-approval: verified queue, confirmations, active session suspension
     await login(learner, student, false);
     await expect(learner.getByText(accountIt.status.pending)).toBeVisible();
     await login(page, admin);
-    await page.getByRole("link", { name: "Gestione studenti" }).click();
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Gestione studenti");
+    await page.getByRole("navigation", { name: "Amministrazione" }).getByRole("link", { name: "Studenti" }).click();
+    await expect(page.getByRole("region", { name: "Gestione studenti" })).toBeVisible();
     await expect(page.getByLabel("Stato degli studenti")).toHaveValue("pending");
     const unverifiedRow = await findStudent(page, unverified.email);
     await expect(unverifiedRow).toContainText("Email non verificata");
@@ -147,6 +147,12 @@ test("account-approval: rejection cancellation, stale conflict, errors and unaut
   await expect(page.getByRole("main").getByRole("alert")).toHaveText("Non hai i permessi per questa operazione.");
   expect(await denied!.text()).not.toContain(admin.email);
   await expect(page.getByLabel("Stato degli studenti")).toHaveCount(0);
+  for (const path of ["/admin", "/admin/categorie", "/admin/studenti"]) {
+    const response = await page.goto(path);
+    await expect(page.getByRole("main").getByRole("alert")).toContainText("Non hai i permessi");
+    await expect(page.getByRole("navigation", { name: "Amministrazione", exact: true })).toHaveCount(0);
+    expect(await response!.text()).not.toContain(admin.email);
+  }
   const publicResponse = await page.request.get("/");
   expect(await publicResponse.text()).not.toContain(student.email);
 });

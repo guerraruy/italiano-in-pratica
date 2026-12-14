@@ -41,7 +41,7 @@ it("confirms rejection, traps/restores focus, cancels without requests then refr
   await user.click(trigger); await user.click(within(dialog).getByRole("button", { name: "Conferma" }));
   await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Stato dello studente aggiornato."));
   expect(screen.getByRole("status")).toHaveFocus();
-  expect(screen.getByText("Nessuno studente in questo stato.")).toBeVisible();
+  expect(screen.getByText("Nessuna richiesta in attesa.")).toBeVisible();
   expect(JSON.parse(fetcher.mock.calls[0][1].body)).toEqual({ expectedStatus: "pending", version: student.updated_at, status: "rejected" });
   expect(fetcher).toHaveBeenCalledTimes(2);
 });
@@ -80,4 +80,19 @@ it("translates network errors without exposing provider messages", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Aggiorna la lista" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("Impossibile caricare gli studenti.");
   expect(screen.queryByText("private token")).not.toBeInTheDocument();
+});
+
+it("keeps the audit collapsed with the actor, student and privacy guidance available", async () => {
+  const actor = "10000000-0000-4000-8000-000000000005";
+  render(<AdminStudents initial={{ students: [], next: null, events: [{
+    id: student.id, applicant_id: student.id, actor_id: actor, previous_status: "pending",
+    new_status: "approved", created_at: student.created_at,
+  }] }} />);
+  const summary = screen.getByText("Attività amministrativa recente");
+  expect(summary.closest("details")).not.toHaveAttribute("open");
+  expect(screen.getByText(`Amministratore: ${actor}`)).not.toBeVisible();
+  await userEvent.click(summary);
+  expect(screen.getByText(`Studente: ${student.id}`)).toBeVisible();
+  expect(screen.getByText(`Amministratore: ${actor}`)).toBeVisible();
+  expect(screen.getByText(/senza mostrare altri dati personali/)).toBeVisible();
 });

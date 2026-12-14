@@ -1,11 +1,11 @@
 export const approvalIt = {
   title: "Gestione studenti",
-  description: "Controlla le registrazioni e gestisci l’accesso alle funzionalità riservate. Gli esercizi pubblici restano disponibili in ogni stato.",
   status: { pending: "In attesa", approved: "Approvato", rejected: "Rifiutato", suspended: "Sospeso" },
   action: { approved: "Approva", rejected: "Rifiuta", suspended: "Sospendi", reactivate: "Riattiva" },
   verified: "Email verificata", unverified: "Email non verificata",
   verificationRequired: "L’approvazione richiede un’email verificata.",
   empty: "Nessuno studente in questo stato.",
+  pendingEmpty: "Nessuna richiesta in attesa.",
   unavailable: "Impossibile caricare gli studenti. Riprova più tardi.",
   invalid: "Richiesta non valida. Aggiorna la lista e riprova.",
   conflict: "Lo stato è cambiato o l’operazione non è più disponibile. Aggiorna la lista prima di riprovare.",
