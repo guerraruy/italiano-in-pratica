@@ -23,7 +23,8 @@ export async function getPracticeSetup(slug: string, number: number) {
     if (!parsed.success) throw fail();
     const { dimensions, independentSize, publicationToken } = parsed.data;
     const subtopicRevision = independentSize && dimensions?.length === 1 && dimensions[0] === "subtopic" ? publicationToken : undefined;
-    return { editionId: edition.id as string, subject: null, selective: { category: quiz.primary_category as string, subtopicRevision } };
+    const simpleRevision = independentSize && dimensions?.length === 0 ? publicationToken : undefined;
+    return { editionId: edition.id as string, subject: null, selective: { category: quiz.primary_category as string, subtopicRevision, simpleRevision } };
   }
   if (!missingReader(prepared.error)) throw fail();
   const { data: revision, error: revisionError } = await client.from("published_revisions")

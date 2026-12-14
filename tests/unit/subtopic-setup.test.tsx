@@ -1,3 +1,4 @@
+import Link from "@/components/page-link";
 import { afterEach, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -59,4 +60,38 @@ it("requires a label for each subtopic and strips unrelated RPC fields", async (
   const query = { editionId, dimension: "subtopic", prefix: "soggetto" };
   expect(await inventory(client, query)).toEqual({ publicationToken, values: data.values, labels: data.labels, nextCursor: null });
   await expect(inventory(client, query)).rejects.toMatchObject({ status: 503 });
+});
+
+it("prepares a filter-free group in one panel and starts only the confirmed selection", async () => {
+  const user = userEvent.setup();
+  const start = vi.fn();
+  const sizes: (number | string)[] = [];
+  vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+    const body = JSON.parse(String(init?.body));
+    if (url === "/api/attempts/start") {
+      start(body);
+      return Response.json({}, { status: 503 });
+    }
+    expect(url).toBe("/api/practice/prepare");
+    sizes.push(body.attemptSize);
+    return Response.json({ publicationToken, eligibleCount: 128, independentSize: true, dimensions: [],
+      availableSizes: [12, 24, 48, "all"], selectedCount: body.attemptSize === "all" ? 128 : body.attemptSize });
+  }));
+  render(<SelectivePractice editionId={editionId} selective={{ category: "grammar:esempio", simpleRevision: publicationToken }}
+    studyLinks={<Link href="/teoria/esempio">Studia la teoria</Link>} categoryHref="/catalogo/categorie/esempio" />);
+  await screen.findByText("24 domande su 128 disponibili");
+  expect(sizes).toEqual([24]);
+  expect(screen.queryByText("Prepara il test")).toBeNull();
+  expect(screen.getAllByRole("radio")).toHaveLength(4);
+  expect(screen.getByRole("radio", { name: /24 domande/ })).toBeChecked();
+  expect(screen.getByRole("link", { name: "Studia la teoria" })).toHaveAttribute("href", "/teoria/esempio");
+  expect(screen.getByRole("link", { name: "Torna ai gruppi" })).toHaveAttribute("href", "/catalogo/categorie/esempio");
+  await user.click(screen.getByRole("radio", { name: /Tutte le domande/ }));
+  await screen.findByText("Il test includerà tutte le 128 domande disponibili.");
+  expect(screen.getByText("Il test potrebbe richiedere molto tempo.")).toBeVisible();
+  await user.click(screen.getByRole("radio", { name: /12 domande/ }));
+  await screen.findByText("12 domande su 128 disponibili");
+  await user.click(screen.getByRole("button", { name: "Inizia il test" }));
+  expect(start).toHaveBeenCalledExactlyOnceWith({ editionId, filters: {}, attemptSize: 12, expectedCount: 12, expectedRevision: publicationToken });
+  await screen.findByRole("alert");
 });

@@ -17,6 +17,24 @@ export default async function EditionPage({ params }: { params: Promise<{ slug: 
   const setup = await getPracticeSetup(slug, edition.number);
   if (!setup) notFound();
   const lessons = await getExerciseLessons(slug, edition.number);
+  if (setup.selective?.simpleRevision) {
+    const title = groupDisplayName(quiz, edition);
+    // Suppress a matching count in the heading only. Keep the published title intact.
+    const countSuffix = /\s+[—–-]\s+(\d+) esercizi\s*$/iu;
+    const heading = Number(title.match(countSuffix)?.[1]) === edition.questionCount
+      ? title.replace(countSuffix, "").trim() || title : title;
+    const studyLinks = lessons.map(lesson =>
+      <Link key={lesson.slug} href={`/teoria/${lesson.slug}`}
+        className="inline-flex min-h-11 items-center gap-2 font-semibold text-primary-ink hover:underline">
+        <svg aria-hidden="true" className="shrink-0" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
+          <path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14" />
+        </svg>
+        <span>{theoryIt.study}{lessons.length > 1 ? `: ${lesson.title}` : ""}</span>
+      </Link>);
+    return <SelectivePractice key={setup.editionId} {...setup} categoryHref={categoryHref(quiz.primaryCategory)} studyLinks={studyLinks}>
+      <h1 className="text-[1.65rem] font-bold leading-tight tracking-tight text-slate-900 sm:text-4xl">{heading}</h1>
+    </SelectivePractice>;
+  }
   const PracticeComponent = setup.selective ? SelectivePractice : Practice;
   return <PracticeComponent key={setup.editionId} {...setup} categoryHref={categoryHref(quiz.primaryCategory)}>
     <p className="mb-2 text-sm font-medium text-primary">{primaryCategoryLabel(quiz.primaryCategory)}</p>

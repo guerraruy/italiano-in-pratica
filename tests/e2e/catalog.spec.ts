@@ -73,3 +73,21 @@ test("catalog: categories scope versions, preserve direct links and handle inval
   for (const path of ["/catalogo/ripasso-sintetico", "/catalogo/ripasso-sintetico/1", "/catalogo/ripasso-sintetico/2"]) { await page.goto(path); await expect(page.getByRole("heading", { level: 1 })).not.toHaveText("Pagina non trovata"); }
   for (const path of ["/catalogo/categorie/missing", "/catalogo/missing", "/catalogo/ripasso-sintetico/3", "/catalogo/ripasso-sintetico/01"]) { await page.goto(path); await expect(page.getByRole("heading", { level: 1 })).toHaveText("Pagina non trovata"); }
 });
+
+test("catalog: a group without filters has one size selector and one start action", async ({ page }) => {
+  await page.goto("/catalogo/articoli/1");
+  const main = page.getByRole("main");
+  await expect(main.getByRole("radio", { name: /24 domande/ })).toBeChecked();
+  await expect(main.getByRole("combobox")).toHaveCount(0);
+  await expect(main.getByText("Prepara il test", { exact: true })).toHaveCount(0);
+  await expect(main.getByText("2 domande su 2 disponibili")).toBeVisible();
+  await expect(main.getByText("Il test include tutte le domande disponibili, senza ripetizioni.")).toBeVisible();
+  await main.getByRole("radio", { name: /24 domande/ }).press("ArrowRight");
+  await expect(main.getByRole("radio", { name: /48 domande/ })).toBeChecked();
+  await main.getByText("Tutte", { exact: true }).click();
+  await expect(main.getByText("Il test includerà tutte le 2 domande disponibili.")).toBeVisible();
+  const start = main.getByRole("button", { name: "Inizia il test", exact: true });
+  await expect(start).toHaveCount(1);
+  await expect(start).toBeEnabled();
+  await layout(page);
+});

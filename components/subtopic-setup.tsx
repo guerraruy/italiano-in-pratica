@@ -104,14 +104,14 @@ function TopicPicker({ editionId, selected, onChange, revision }: {
 const choice = 'flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border border-stone-500 p-3 font-medium hover:border-primary has-checked:border-primary has-checked:bg-primary-soft has-checked:text-primary-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary';
 
 export function SubtopicSetup({ editionId, revision, selected, onChange, size, onSize, prepared, busy, started, error, onRetry, children }: {
-  editionId: string; revision: string; selected?: string[]; onChange: (selection?: string[]) => void;
+  editionId: string; revision?: string; selected?: string[]; onChange: (selection?: string[]) => void;
   size: AttemptSize; onSize: (size: AttemptSize) => void; prepared: Preparation | null;
   busy: boolean; started: boolean; error: string; onRetry: () => void; children: ReactNode;
 }) {
   const id = useId();
   return <div className={started ? undefined : "mt-6 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm sm:p-7"}>
     {!started && <>
-      <fieldset disabled={busy} className="min-w-0">
+      {revision && <fieldset disabled={busy} className="min-w-0">
         <legend className="text-lg font-semibold">{t.subtopics.scope}</legend>
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
           <label className={choice}>
@@ -124,15 +124,19 @@ export function SubtopicSetup({ editionId, revision, selected, onChange, size, o
           </label>
         </div>
         {selected && <TopicPicker editionId={editionId} revision={revision} selected={selected} onChange={onChange} />}
-      </fieldset>
-      <fieldset disabled={busy} className="mt-6 min-w-0 border-t border-stone-200 pt-4">
-        <legend className="float-left mb-3 w-full text-lg font-semibold">{t.attemptSize.title}</legend>
-        <div className="clear-both grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {ATTEMPT_SIZES.map(option => <label key={option} className={choice + ' relative flex-col text-center'}>
-            <input type="radio" name={id + '-size'} className="sr-only" checked={size === option} onChange={() => onSize(option)}
+      </fieldset>}
+      <fieldset disabled={busy} className={revision ? "mt-6 min-w-0 border-t border-stone-200 pt-4" : "min-w-0"}>
+        <legend className="float-left mb-4 w-full text-xl font-semibold text-slate-900">{t.attemptSize.title}</legend>
+        <div className="clear-both grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {ATTEMPT_SIZES.map(option => <label key={option} className="relative flex min-h-24 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-slate-300 py-4 text-slate-800 hover:border-primary has-checked:border-primary has-checked:bg-primary-soft has-checked:text-primary-ink has-checked:ring-1 has-checked:ring-primary has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-primary">
+            <input type="radio" name={id + '-size'} className="peer sr-only" checked={size === option} onChange={() => onSize(option)}
               aria-label={option === 'all' ? t.independentSize.all : t.attemptSize.labels[option]} />
-            <span className="text-xl font-bold">{option === 'all' ? t.subtopicSetup.allQuestions : option}</span>
-            <span className="text-sm">{t.subtopicSetup.durations[option]}</span>
+            <svg aria-hidden="true" className="absolute right-2 top-2 hidden text-primary peer-checked:block" width="19" height="19" viewBox="0 0 20 20">
+              <circle cx="10" cy="10" r="10" fill="currentColor" />
+              <path d="m5.5 10 3 3 6-6" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <span className="text-2xl font-bold">{option === 'all' ? t.subtopicSetup.allQuestions : option}</span>
+            <span className="text-base">{t.subtopicSetup.durations[option]}</span>
           </label>)}
         </div>
       </fieldset>
@@ -141,7 +145,9 @@ export function SubtopicSetup({ editionId, revision, selected, onChange, size, o
       {!started && <div className="min-w-0">
         <div role="status" aria-atomic="true">
           {prepared && <>
-            <p className="text-lg font-semibold">{t.subtopicSetup.count(prepared.selectedCount, prepared.eligibleCount)}</p>
+            <p className="text-lg font-semibold">{size === 'all' && prepared.selectedCount === prepared.eligibleCount
+              ? t.independentSize.complete(prepared.selectedCount)
+              : t.subtopicSetup.count(prepared.selectedCount, prepared.eligibleCount)}</p>
             {size !== 'all' && prepared.selectedCount < size && <p className="mt-1 text-sm text-stone-600">{t.subtopicSetup.small}</p>}
             {prepared.selectedCount > LARGE_ATTEMPT_THRESHOLD && <p className="mt-1 text-sm text-amber-900">{t.subtopicSetup.large}</p>}
           </>}

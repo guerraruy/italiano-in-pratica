@@ -60,20 +60,23 @@ function InventoryControl({ editionId, dimension, values, onChange }: {
     <p role="status">{busy && <Spinner />}{busy ? 'Caricamento…' : values !== undefined ? `${values.length} valori selezionati` : ''}</p>{error && <p role="alert">{error}</p>}
   </fieldset>;
 }
-export function SelectivePractice({ editionId, selective, categoryHref, children }: {
+export function SelectivePractice({ editionId, selective, categoryHref, studyLinks, children }: {
     editionId: string;
     subject?: unknown;
     selective?: {
         category: string;
         subtopicRevision?: string;
+        simpleRevision?: string;
     };
     categoryHref?: string;
+    studyLinks?: ReactNode;
     children?: ReactNode;
 }) {
     const topicRevision = selective?.subtopicRevision;
-    const initialized = useRef(!!topicRevision);
+    const setupRevision = topicRevision ?? selective?.simpleRevision;
+    const initialized = useRef(!!setupRevision);
     const [filters, setFilters] = useState<AttemptFilters>({});
-    const [size, setSize] = useState<AttemptSize>(topicRevision ? 24 : 'all');
+    const [size, setSize] = useState<AttemptSize>(setupRevision ? 24 : 'all');
     const [preparation, setPrepared] = useState<{ filters: AttemptFilters; size: AttemptSize; data: Preparation } | null>(null);
     const prepared = preparation?.filters === filters && preparation.size === size ? preparation.data : null;
     const [error, setError] = useState('');
@@ -88,7 +91,7 @@ export function SelectivePractice({ editionId, selective, categoryHref, children
             const r = await fetch('/api/practice/prepare', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ editionId, filters, attemptSize: size }), signal: controller.signal });
             const data = await r.json();
             if (!r.ok) {
-                if (!topicRevision && r.status === 400 && size !== 'all') {
+                if (!setupRevision && r.status === 400 && size !== 'all') {
                     if (!controller.signal.aborted)
                         setSize('all');
                     return;
@@ -104,7 +107,7 @@ export function SelectivePractice({ editionId, selective, categoryHref, children
                         return;
                     }
                 }
-                if (topicRevision && data.publicationToken !== topicRevision) {
+                if (setupRevision && data.publicationToken !== setupRevision) {
                     setError(practiceIt.subtopics.publicationChanged);
                     return;
                 }
@@ -113,18 +116,22 @@ export function SelectivePractice({ editionId, selective, categoryHref, children
         }
         catch {
             if (!controller.signal.aborted)
-                setError('Controlla i filtri selezionati e riprova.');
+                setError(selective?.simpleRevision ? 'Impossibile preparare il test. Riprova.' : 'Controlla i filtri selezionati e riprova.');
         } }
         void load();
         return () => controller.abort();
-    }, [editionId, filters, size, reload, empty, topicRevision]);
-    if (topicRevision) {
+    }, [editionId, filters, size, reload, empty, setupRevision, selective?.simpleRevision]);
+    if (setupRevision) {
         const clear = () => { setPrepared(null); setError(''); };
-        return <>
-          {!started && <Link className="mb-3 inline-flex min-h-11 items-center gap-2 font-semibold text-primary-ink hover:underline" href={categoryHref ?? '/'}>
-            <span aria-hidden="true">←</span> Torna ai gruppi
-          </Link>}
+        return <div className={!topicRevision && !started ? 'mx-auto -mt-7 max-w-4xl sm:-mt-10' : undefined}>
+          {!started && <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3">
+            <Link className="inline-flex min-h-11 items-center gap-2 font-semibold text-primary-ink hover:underline" href={categoryHref ?? '/'}>
+              <span className="text-xl" aria-hidden="true">←</span> Torna ai gruppi
+            </Link>
+            {studyLinks}
+          </div>}
           {children}
+          {started && studyLinks}
           <SubtopicSetup editionId={editionId} revision={topicRevision} selected={filters.subtopic}
             onChange={values => { clear(); setFilters(values ? { subtopic: values } : {}); }}
             size={size} onSize={value => { clear(); setSize(value); }}
@@ -137,7 +144,7 @@ export function SelectivePractice({ editionId, selective, categoryHref, children
               categoryHref={categoryHref} onStarted={() => setStarted(true)} onStartBusyChange={setStarting} />
               : <button type="button" className="action-primary w-full sm:w-auto" disabled>{practiceIt.start}</button>}
           </SubtopicSetup>
-        </>;
+        </div>;
     }
     const dimensions = prepared?.dimensions ?? (selective?.category === 'conjugation' ? ['verb', 'tense', 'polarity'] : selective?.category === 'pronouns' ? ['category'] : ['subtopic']);
     return <>{children}{!started && <><fieldset disabled={starting} className="mt-5 space-y-3"><legend className="sr-only">Filtri del test</legend>{dimensions.map(d => <InventoryControl key={d} editionId={editionId} dimension={d} values={filters[d as keyof AttemptFilters]} onChange={values => { setPrepared(null); setError(''); setFilters(current => { const next = { ...current }; if (values === undefined)
