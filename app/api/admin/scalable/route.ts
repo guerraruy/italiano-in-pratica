@@ -48,7 +48,7 @@ export async function POST(request: NextRequest) {
     const failure = error instanceof AuthorizationError ? new ImportError(error.message, error.status)
       : error instanceof ZodError ? new ImportError(t.invalid, 400, error.issues[0]?.path.map(String).join(".") || "$")
         : error instanceof ImportError ? error : new ImportError(t.failed, 503);
-    return NextResponse.json({ success: false, errors: [{ path: failure.path, message: failure.message }] }, { status: failure.status, headers: authHeaders });
+    return NextResponse.json({ success: false, code: failure.code, errors: [{ path: failure.path, message: failure.message }] }, { status: failure.status, headers: authHeaders });
   }
 }
 

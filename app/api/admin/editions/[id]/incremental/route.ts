@@ -5,7 +5,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { AuthorizationError, requireAdmin } from "@/lib/auth/authorization";
 import { authError, authHeaders, validAuthOrigin } from "@/lib/auth/http";
 import { ImportError } from "@/lib/admin/import";
-import { previewIncremental, applyIncremental } from "@/lib/admin/incremental";
+import { previewIncremental, applyIncremental, legacyAppendRecoveryToken, recoverLegacyAppend } from "@/lib/admin/incremental";
 import { DEFAULT_IMPORT_LIMITS } from "@/lib/validation/import-schema";
 import { adminIt } from "@/lib/strings/admin-it";
 import { importIt as t } from "@/lib/strings/import-it";
@@ -34,12 +34,17 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     try { raw = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(Buffer.concat(chunks)); }
     catch { throw new ImportError(t.invalid); }
     const operation = request.headers.get("x-import-operation");
-    if (operation !== "preview" && operation !== "proof" && operation !== "confirm") throw new ImportError(t.invalid);
+    if (operation !== "preview" && operation !== "proof" && operation !== "confirm" && operation !== "receipt") throw new ImportError(t.invalid);
     const id = (await params).id;
     const source = request.headers.get("x-import-source");
+    if (operation === "receipt") {
+      const result = await recoverLegacyAppend(id, raw, source, request.headers.get("x-import-recovery-token") ?? "");
+      return NextResponse.json(result, { headers: authHeaders });
+    }
     const result = operation === "confirm" ? await applyIncremental(id, raw, source, request.headers.get("x-import-token")) : await previewIncremental(id, raw, source);
     if (operation === "proof" && result.success && "summary" in result) {
-      return NextResponse.json({ success: true, token: result.token, incoming: result.summary.incoming, warnings: result.warnings.slice(0, 20), publishable: result.publishable }, { headers: authHeaders });
+      return NextResponse.json({ success: true, token: result.token, recoveryToken: legacyAppendRecoveryToken(result, source, actor.user.id),
+        incoming: result.summary.incoming, warnings: result.warnings.slice(0, 20), publishable: result.publishable }, { headers: authHeaders });
     }
     // Do not serialize internal base documents/group state. Authorized preview includes additions only.
     if (result.success && "summary" in result) return NextResponse.json({ success: true, token: result.token, summary: result.summary,

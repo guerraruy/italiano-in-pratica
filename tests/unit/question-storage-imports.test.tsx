@@ -8,7 +8,6 @@ vi.mock("@/lib/abuse/limits", () => ({ guardAbuse: async () => null }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 import { validateIncrementalBatch } from "@/lib/validation/incremental-batch";
 import { openAdminValue, scalableAdminOperation, scalableImport, scalableQuestionPage, sealAdminValue } from "@/lib/admin/scalable-imports";
-import { AdminBatchImport } from "@/components/admin-batch-import";
 import { AdminPagedQuestions } from "@/components/admin-paged-questions";
 import type { ScalableContext } from "@/lib/admin/scalable-import-model";
 import { basicQuiz, conjugationQuiz } from "../fixtures/import-schema";
@@ -104,27 +103,26 @@ it("shows only the requested question page, retains Italian labels and hides pub
   expect(JSON.parse(fetcher.mock.calls[1][1].body)).toMatchObject({ revisionId, generation: 3, cursor: "next" });
   expect(screen.getByLabelText("Cerca per identificatore")).toHaveClass("text-base", "min-h-12");
 });
-it("preserves operation UUID and exact raw bytes after failed confirmation, including a rate-limit response", async () => {
-  const bodies: { operation: string; input: Record<string, unknown> }[] = [];
-  vi.stubGlobal("fetch", vi.fn(async (_: string, init: RequestInit) => {
-    const operation = (init.headers as Record<string, string>)["x-admin-operation"], input = JSON.parse(init.body as string); bodies.push({ operation, input });
-    if (operation === "upload-check") return new Response(JSON.stringify({ id: groupId, native: context }));
-    if (operation === "append-proof") return new Response(JSON.stringify({ success: true, token: "proof", incoming: 2, warnings: [] }));
-    return new Response(JSON.stringify({ errors: [{ path: "$", message: "Errore temporaneo" }] }), { status: 429 });
-  }));
-  render(<AdminBatchImport groupId={groupId} disabled={false} onBusy={vi.fn()} onSaved={vi.fn()} onUncertain={vi.fn()} />);
-  const userEventInstance = userEvent.setup();
-  const raw = intent().raw;
-  const file = new File([raw], "lotto.json", { type: "application/json" });
-  Object.defineProperty(file, "arrayBuffer", { value: async () => new TextEncoder().encode(raw).buffer });
-  await userEventInstance.upload(screen.getByLabelText("File JSON"), file);
-  expect(await screen.findByRole("alert")).toHaveTextContent("Troppe richieste");
-  await userEventInstance.click(screen.getByRole("button", { name: "Riprova la stessa importazione" }));
-  await waitFor(() => expect(bodies.filter(x => x.operation === "confirm")).toHaveLength(2));
-  const attempts = bodies.filter(x => x.operation === "confirm");
-  expect(attempts).toHaveLength(2); expect(attempts[0].input).toEqual(attempts[1].input);
-  expect(sessionStorage.getItem(`iip-batch-operation:${groupId}:${revisionId}`)).toBeNull();
-  expect(JSON.stringify({ ...sessionStorage })).not.toContain(intent().raw);
+it("renews only the exact expired confirmation after checking the receipt", async () => {
+  rpc.mockImplementation(async (name: string) => name === "qs_batch_receipt"
+    ? { data: null, error: null } : { data: { errors: [], warnings: [] }, error: null });
+  const input = intent(), preview = await scalableImport(input);
+  if (!("token" in preview)) throw new Error("missing preview");
+  const expired = sealAdminValue("preview", openAdminValue("preview", preview.token), 1);
+  rpc.mockClear();
+  await expect(scalableAdminOperation("confirm", { intent: input, token: expired })).rejects.toMatchObject({ code: "preview-expired" });
+  expect(rpc.mock.calls.map(([name]) => name)).toEqual(["qs_batch_receipt"]);
+  rpc.mockClear();
+  const renewed = await scalableAdminOperation("confirm", { intent: input, token: expired, renew: true });
+  expect(renewed).toMatchObject({ incoming: 2, token: expect.any(String) });
+  expect(rpc.mock.calls.map(([name]) => name)).toEqual(["qs_batch_receipt", "qs_check_batch"]);
+  await expect(scalableAdminOperation("confirm", { intent: { ...input, generation: 4 }, token: expired, renew: true }))
+    .rejects.toMatchObject({ status: 409 });
+
+  rpc.mockImplementation(async (name: string) => name === "qs_batch_receipt"
+    ? { data: null, error: null } : { data: null, error: { code: "40001" } });
+  await expect(scalableAdminOperation("confirm", { intent: input, token: expired, renew: true }))
+    .rejects.toMatchObject({ status: 409 });
 });
 it("shows resumable copy progress without exposing an editor for a partial fork", async () => {
   const fetcher = vi.fn<(url: string, init: RequestInit) => Promise<Response>>().mockImplementation(async () => new Response(JSON.stringify({ errors: [{ message: "Riprendi più tardi." }] }), { status: 409 }));

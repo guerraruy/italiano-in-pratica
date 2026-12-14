@@ -34,11 +34,13 @@ export async function consumeLimit(category: string, identity: string, limits: r
 export async function guardAbuse(request: NextRequest, operation: AbuseOperation, userId?: string) {
   try {
     // Broader local shared quotas allow automated/manual local work; still DB-backed.
-    const limits = localQuotaMode() ? abuseLimits.local : abuseLimits[operation];
+    // Administrator routes pass the verified actor after requireAdmin.
+    if (operation === "admin" && !userId) return abuseResponse(403, undefined, "Non hai i permessi per questa operazione.", true);
+    const limits = operation !== "admin" && localQuotaMode() ? abuseLimits.local : abuseLimits[operation];
     let wait = await consumeLimit(`${operation}:ip`, requestIdentity(request.headers), limits);
     // Stop before allocating attacker-rotatable session buckets once IP is denied.
     if (wait) return abuseResponse(429, wait, abuseIt.unavailable, operation === "admin");
-    if (userId) wait = Math.max(wait, await consumeLimit(`${operation}:user`, userId, abuseLimits.user));
+    if (userId) wait = Math.max(wait, await consumeLimit(`${operation}:user`, userId, operation === "admin" ? abuseLimits.adminUser : abuseLimits.user));
     if (operation === "start") {
       const session = request.cookies.get(SESSION_COOKIE)?.value;
       if (isAnonymousSession(session)) wait = Math.max(wait, await consumeLimit("start:session", session, abuseLimits.session));

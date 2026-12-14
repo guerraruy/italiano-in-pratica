@@ -45,16 +45,21 @@ export function sealAdminValue(purpose: string, value: unknown, expires = Math.f
   const signature = createHmac("sha256", secret()).update(`iip-scalable-${purpose}-v1\0${payload}`).digest("hex");
   return `${payload}.${signature}`;
 }
-export function openAdminValue(purpose: string, token: string, allowExpired = false): unknown {
+function readAdminValue(purpose: string, token: string): { value: unknown; expires: number } {
   if (token.length > 32768 || !/^[\w-]+\.[a-f0-9]{64}$/.test(token)) throw new ImportError(t.conflict, 409);
   const [payload, signature] = token.split(".");
   const expected = createHmac("sha256", secret()).update(`iip-scalable-${purpose}-v1\0${payload}`).digest();
   if (!timingSafeEqual(expected, Buffer.from(signature, "hex"))) throw new ImportError(t.conflict, 409);
   try {
     const parsed = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
-    if (!Number.isSafeInteger(parsed.expires) || (!allowExpired && parsed.expires <= Date.now() / 1000)) throw new Error();
-    return parsed.value;
+    if (!Number.isSafeInteger(parsed.expires)) throw new Error();
+    return parsed;
   } catch { throw new ImportError(t.conflict, 409); }
+}
+export function openAdminValue(purpose: string, token: string, allowExpired = false): unknown {
+  const { value, expires } = readAdminValue(purpose, token);
+  if (!allowExpired && expires <= Date.now() / 1000) throw new ImportError(t.conflict, 409);
+  return value;
 }
 async function rpc(client: Client, name: string, input: unknown) {
   const { data, error } = await client.rpc(name, { input });
@@ -118,7 +123,7 @@ export async function scalableQuestionPage(input: unknown) {
   page.items = selected;
   return { items: page.items, generation: page.generation, cursor: page.after === null ? null : sealAdminValue("page", { actor: user.id, query, after: page.after }) };
 }
-export async function scalableImport(input: unknown, confirmToken?: string, proofOnly = false) {
+export async function scalableImport(input: unknown, confirmToken?: string, proofOnly = false, renew = false) {
   const { client, user } = await requireAdmin();
   const parsed = mutation.safeParse(input); if (!parsed.success) throw new ImportError(t.invalid);
   const { raw, ...intent } = parsed.data;
@@ -126,13 +131,16 @@ export async function scalableImport(input: unknown, confirmToken?: string, proo
   if (!validated.success) return validated;
   const request = { ...intent, action: "append", rawSha256: hash(raw), questions: validated.data.questions, filters: validated.data.filters };
   const binding = { actor: user.id, requestHash: hash(JSON.stringify(request)) };
-  if (confirmToken) {
-    if (JSON.stringify(openAdminValue("preview", confirmToken, true)) !== JSON.stringify(binding)) throw new ImportError(t.conflict, 409);
+  if (confirmToken !== undefined) {
+    const { value, expires } = readAdminValue("preview", confirmToken);
+    if (JSON.stringify(value) !== JSON.stringify(binding)) throw new ImportError(t.conflict, 409);
     const replay = await rpc(client, "qs_batch_receipt", request);
     if (replay) return { success: true, ...replay };
-    openAdminValue("preview", confirmToken);
-    // The old wrapper remains closed; only the reviewed service bridge writes.
-    return { success: true, ...await nativeAdminRpc("append", request, mutationResultSchema) };
+    if (!renew) {
+      if (expires <= Date.now() / 1000) throw new ImportError(t.conflict, 409, "$", "preview-expired");
+      // The old wrapper remains closed; only the reviewed service bridge writes.
+      return { success: true, ...await nativeAdminRpc("append", request, mutationResultSchema) };
+    }
   }
   // Process bounded existence/warning pages server-side; never load existing content.
   const errors: z.infer<typeof issue>[] = [], warnings: z.infer<typeof issue>[] = [];
@@ -207,8 +215,8 @@ export async function scalableAdminOperation(operation: string, input: unknown) 
       publicationCertified: false } };
   }
   if (operation === "confirm") {
-    const value = z.object({ intent: z.unknown(), token: z.string().max(32768) }).strict().parse(input);
-    return scalableImport(value.intent, value.token);
+    const value = z.object({ intent: z.unknown(), token: z.string().max(32768), renew: z.literal(true).optional() }).strict().parse(input);
+    return scalableImport(value.intent, value.token, value.renew, value.renew);
   }
   if (operation === "edit") return scalableEdit(input);
   if (operation === "settings") {

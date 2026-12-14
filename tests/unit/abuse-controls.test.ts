@@ -2,16 +2,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 vi.mock("server-only", () => ({}));
 vi.unmock("@/lib/abuse/limits");
-const mocks = vi.hoisted(() => ({ rpc: vi.fn() }));
+const mocks = vi.hoisted(() => ({ rpc: vi.fn(), getUser: vi.fn(), account: vi.fn() }));
 vi.mock("@/lib/supabase/grading", () => ({ createGradingClient: () => ({ rpc: mocks.rpc }) }));
+vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getUser: mocks.getUser }, rpc: mocks.account }) }));
 import { bucketHash, localQuotaMode, requestIdentity } from "@/lib/abuse/identity";
 import { abuseLimits } from "@/lib/abuse/config";
 import { guardAbuse, guardAttempt } from "@/lib/abuse/limits";
 import { readLoginInput } from "@/lib/auth/http";
 import { boundedReader, RequestInputError } from "@/lib/abuse/body";
+import { POST as adminImport } from "@/app/api/admin/import/route";
 const env = { VERCEL: "1" };
 const req = (cookie = "") => new NextRequest("http://localhost/api/test", { headers: { "x-vercel-forwarded-for": "192.0.2.1", cookie } });
 beforeEach(() => {
+  mocks.rpc.mockClear();
   vi.stubEnv("ATTEMPT_SIGNING_SECRET", "a".repeat(64)); vi.stubEnv("VERCEL", "1");
   mocks.rpc.mockImplementation(() => ({ abortSignal: () => Promise.resolve({ data: [{ allowed: true, retry_after: 0 }], error: null }) }));
 });
@@ -87,10 +90,48 @@ describe("abuse-controls identity and fail-closed policy", () => {
     expect((await guardAbuse(req("iip-session=" + "c".repeat(64)), "start"))?.status).toBe(429);
     expect(mocks.rpc).toHaveBeenCalledTimes(abuseLimits.start.length);
   });
-  it("adds user quotas without replacing the IP quota", async () => {
+  it("uses only dedicated burst windows during sustained administration and enforces both caps", async () => {
+    vi.useFakeTimers({ now: 0 });
+    const counts = new Map<string, number>();
+    mocks.rpc.mockImplementation((_name, { bucket_key, max_requests, seconds }) => ({ abortSignal: async () => {
+      const elapsed = Math.floor(Date.now() / 1000), window = Math.floor(elapsed / seconds);
+      const key = `${bucket_key}:${seconds}:${window}`;
+      const hits = (counts.get(key) ?? 0) + 1;
+      counts.set(key, hits);
+      return { data: [{ allowed: hits <= max_requests, retry_after: hits <= max_requests ? 0 : seconds - elapsed % seconds }] };
+    } }));
+    for (let i = 0; i < 720; i++) {
+      expect(await guardAbuse(req(), "admin", "trusted-user")).toBeUndefined();
+      vi.setSystemTime(Date.now() + 500);
+    }
+    const limits = [...new Set(mocks.rpc.mock.calls.map(([, args]) => `${args.max_requests}/${args.seconds}`))];
+    expect(limits).toEqual(["60/10", "30/10"]);
+    for (let i = 0; i < 30; i++) expect(await guardAbuse(req(), "admin", "trusted-user")).toBeUndefined();
+    expect((await guardAbuse(req(), "admin", "trusted-user"))?.headers.get("retry-after")).toBe("10");
+    for (let i = 0; i < 29; i++) expect(await guardAbuse(req(), "admin", "other-admin")).toBeUndefined();
+    mocks.rpc.mockClear();
+    expect((await guardAbuse(req(), "admin", "other-admin"))?.status).toBe(429);
+    expect(mocks.rpc).toHaveBeenCalledTimes(1);
+    vi.setSystemTime(Date.now() + 10_000);
     expect(await guardAbuse(req(), "admin", "trusted-user")).toBeUndefined();
-    expect(mocks.rpc).toHaveBeenCalledTimes(abuseLimits.admin.length + abuseLimits.user.length);
-    expect(mocks.rpc.mock.calls[0][1].bucket_key).not.toBe(mocks.rpc.mock.calls[2][1].bucket_key);
+  });
+  it.each(["signup", "recovery", "login", "erase", "start", "submit"] as const)("keeps %s IP and generic authenticated quotas", async operation => {
+    await guardAbuse(req(), operation, "learner");
+    expect(mocks.rpc.mock.calls.map(([, args]) => [args.max_requests, args.seconds])).toEqual([...abuseLimits[operation], [60, 60], [300, 3600]]);
+  });
+  it.each([
+    [null, 401], [{ role: "student", approval_status: "approved", email_verified: true }, 403],
+    [{ role: "admin", approval_status: "suspended", email_verified: true }, 403],
+    [{ role: "admin", approval_status: "approved", email_verified: false }, 403],
+    [{ role: "admin", approval_status: "approved", email_verified: true }, 400],
+  ] as const)("allocates the administrator quota only for a verified, approved administrator (%j)", async (account, status) => {
+    mocks.getUser.mockResolvedValue({ data: { user: account ? { id: "verified-actor", email_confirmed_at: "verified" } : null } });
+    mocks.account.mockResolvedValue({ data: account ? [account] : [] });
+    const request = new NextRequest("http://localhost/api/admin/import", { method: "POST",
+      headers: { origin: "http://localhost", "x-admin-id": "forged" } });
+    expect((await adminImport(request)).status).toBe(status);
+    expect(mocks.rpc.mock.calls.map(([, args]) => args.bucket_key)).toEqual(status === 400
+      ? [bucketHash("admin:ip", "unresolved"), bucketHash("admin:user", "verified-actor")] : []);
   });
   it("returns the longest actual remaining wait and no internal identifiers", async () => {
     mocks.rpc.mockImplementation((_name, args) => ({ abortSignal: () => Promise.resolve({ data: [{ allowed: false, retry_after: args.seconds === 60 ? 9 : 100 }], error: null }) }));
@@ -101,7 +142,7 @@ describe("abuse-controls identity and fail-closed policy", () => {
   it.each(["signup", "login", "start", "submit", "admin"] as const)("fails closed on %s storage outages with sanitized diagnostics", async operation => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     mocks.rpc.mockImplementation(() => { throw new Error("password=SECRET token=PRIVATE answer=KEY cookie=SESSION"); });
-    const response = (await guardAbuse(req(), operation))!;
+    const response = (await guardAbuse(req(), operation, operation === "admin" ? "verified-actor" : undefined))!;
     expect(response.status).toBe(503); expect(response.headers.get("retry-after")).toBe("5");
     expect(await response.text()).not.toMatch(/SECRET|PRIVATE|KEY|SESSION/);
     expect(JSON.stringify(log.mock.calls)).not.toMatch(/SECRET|PRIVATE|KEY|SESSION/);

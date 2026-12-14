@@ -48,6 +48,6 @@ export async function POST(request: NextRequest) {
     if (error instanceof RequestInputError) return inputErrorResponse(error);
     if (error instanceof AuthorizationError) return authError(error.status === 401 ? adminIt.expired : error.status === 403 ? adminIt.denied : adminIt.unavailable, error.status);
     const failure = error instanceof ImportError ? error : new ImportError(t.unavailable, 503);
-    return NextResponse.json({ success: false, errors: [{ path: failure.path, message: failure.message }], warnings: [] }, { status: failure.status, headers: authHeaders });
+    return NextResponse.json({ success: false, code: failure.code, errors: [{ path: failure.path, message: failure.message }], warnings: [] }, { status: failure.status, headers: authHeaders });
   }
 }

@@ -1,5 +1,5 @@
 import "server-only";
-import { getScalableContext } from "./scalable-imports";
+import { getScalableContext, openAdminValue, sealAdminValue } from "./scalable-imports";
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth/authorization";
@@ -50,6 +50,43 @@ export async function previewIncremental(id: string, raw: string, source: unknow
   const fingerprint = createHash("sha256").update(raw, "utf8").digest("hex");
   const token = createHash("sha256").update(JSON.stringify([id, group.updated_at, group.active_revision_id, drafts, target.version, target.data, fingerprint, source])).digest("hex");
   return { ...proposal, token, fingerprint, group, target, draftId: drafts[0]?.id ?? null };
+}
+
+const recoveryBinding = z.object({
+  groupId: z.uuid(), actor: z.uuid(), origin: importSource, fingerprint: z.string(),
+  targetId: z.uuid(), useDraft: z.boolean(), previousMatches: z.number().int().nonnegative(),
+});
+const auditEntry = z.object({ origin: importSource, actor: z.uuid(), fingerprint: z.string(), count: z.number().int().positive() });
+
+export function legacyAppendRecoveryToken(preview: Awaited<ReturnType<typeof previewIncremental>>, source: unknown, actor: string) {
+  if (!preview.success) throw new ImportError(t.invalid);
+  const { group, target, draftId, fingerprint } = preview;
+  const origin = importSource.parse(source);
+  const previousMatches = draftId ? target.audit.incrementalImports.filter(item =>
+    item.actor === actor && item.origin === origin && item.fingerprint === fingerprint).length : 0;
+  return sealAdminValue("legacy-append-recovery", { groupId: group.id, actor, origin, fingerprint,
+    targetId: draftId ?? group.active_revision_id, useDraft: draftId !== null, previousMatches });
+}
+
+export async function recoverLegacyAppend(groupId: string, raw: string, source: unknown, token: string) {
+  const { client, user } = await requireAdmin();
+  const binding = recoveryBinding.safeParse(openAdminValue("legacy-append-recovery", token, true));
+  const fingerprint = createHash("sha256").update(raw, "utf8").digest("hex");
+  if (!binding.success || binding.data.groupId !== groupId || binding.data.actor !== user.id ||
+    binding.data.origin !== source || binding.data.fingerprint !== fingerprint) throw new ImportError(t.conflict, 409);
+  const { actor, origin, targetId, useDraft, previousMatches } = binding.data;
+  const query = client.from("edition_revisions").select("id,incremental_imports").eq("edition_id", groupId)
+    .contains("incremental_imports", [{ actor, origin, fingerprint }]);
+  const { data, error } = await query.eq(useDraft ? "id" : "source_revision_id", targetId).limit(2);
+  if (error || !data) throw new ImportError(t.unavailable, 503);
+  if (data.length > 1) throw new ImportError(t.conflict, 409);
+  const revision = data[0];
+  if (!revision) return { receipt: null };
+  const matches = z.array(auditEntry).parse(revision.incremental_imports).filter(item =>
+    item.actor === actor && item.origin === origin && item.fingerprint === fingerprint);
+  if (matches.length > previousMatches + 1) throw new ImportError(t.conflict, 409);
+  const inserted = matches[previousMatches]?.count;
+  return { receipt: inserted === undefined ? null : { id: revision.id as string, inserted } };
 }
 
 export async function applyIncremental(id: string, raw: string, source: unknown, token: unknown) {

@@ -123,9 +123,16 @@ describe("abuse-controls atomic shared PostgreSQL quotas", () => {
     const user = randomUUID(), ip = "192.0.2.124";
     keys.push(bucketHash("admin:ip", ip), bucketHash("admin:user", user));
     const bucket = bucketHash("admin:user", user);
-    await db.query("insert into private.abuse_counters values($1,60,floor(extract(epoch from now())/60)*60,60,now()+interval '1 day')", [bucket]);
-    const response = await guardAbuse(new NextRequest("http://localhost", { headers: { "x-vercel-forwarded-for": ip } }), "admin", user);
+    const request = new NextRequest("http://localhost", { headers: { "x-vercel-forwarded-for": ip } });
+    let response;
+    for (let i = 0; i < 2 && !response; i++) {
+      // Refill once if the network call happens to cross the window boundary.
+      await db.query(`insert into private.abuse_counters values($1,10,floor(extract(epoch from now())/10)*10,30,now()+interval '1 day')
+        on conflict (bucket,window_seconds) do update set window_start=excluded.window_start,hits=30`, [bucket]);
+      response = await guardAbuse(request, "admin", user);
+    }
     expect(response?.status).toBe(429);
+    expect(Number(response?.headers.get("retry-after"))).toBeLessThanOrEqual(10);
   });
   it("bounds replay of a signed attempt identity while allowing harmless retries", async () => {
     const id = randomUUID(); keys.push(bucketHash("submit:attempt", id));

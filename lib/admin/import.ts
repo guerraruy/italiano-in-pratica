@@ -11,7 +11,7 @@ import { validateRevisionJson, type QuizImportV1 } from "@/lib/validation/import
 import { importIt as t } from "@/lib/strings/import-it";
 
 export class ImportError extends Error {
-  constructor(message: string, public readonly status = 400, public readonly path = "$") { super(message); }
+  constructor(message: string, public readonly status = 400, public readonly path = "$", public readonly code?: "preview-expired") { super(message); }
 }
 export const importAction = z.enum(["new-edition", "draft-revision"]);
 export const importSource = z.enum(["paste", "file"]);
@@ -22,7 +22,7 @@ function previewToken(raw: string, action: unknown, source: unknown, conversion:
   return `${expires}.${createHmac("sha256", Buffer.from(key, "hex")).update("iip-import-preview-v1\0").update(JSON.stringify([raw, action, source, conversion ?? null, expires, simplify, PROMPT_RULE_VERSION])).digest("hex")}`;
 }
 async function processImport(raw: string, action: unknown, source: unknown, options: { preview?: boolean; conversion?: ImportConversion; token?: string | null; simplify?: boolean; recover?: boolean } = {}) {
-  const { client } = await requireAdmin();
+  const { client, user } = await requireAdmin();
   const parsedAction = importAction.safeParse(action);
   const parsedSource = importSource.safeParse(source);
   if (!parsedAction.success || !parsedSource.success) throw new ImportError(t.invalid);
@@ -30,30 +30,48 @@ async function processImport(raw: string, action: unknown, source: unknown, opti
   if (!validated.success) return validated;
   const proposals = promptProposals(validated.data.questions);
   const needsPreview = options.simplify || validated.data.questions.some(q => q.metadata?.subtopic !== undefined);
-  if (needsPreview || options.preview) {
-    const { data: target, error: targetError } = await client.from("quizzes").select("primary_category").eq("slug", validated.data.quiz.slug).maybeSingle();
-    if (targetError) throw new ImportError(t.unavailable, 503);
-    if (target && target.primary_category !== primaryCategory(validated.data.questions[0].metadata)) throw new ImportError(t.metadata, 409, "conversion.destination");
-  }
   if (options.simplify) {
     const transformed = validateRevisionJson(JSON.stringify(applyPromptProposals(validated.data)), { mode: "draft" });
     if (!transformed.success) return transformed;
     validated = { ...validated, data: transformed.data, warnings: transformed.warnings };
   }
-  if (options.preview) return { success: true as const, preview: true as const, data: validated.data, report: validated.report,
-    warnings: validated.warnings, proposals, simplified: options.simplify ?? false, token: previewToken(raw, action, source, options.conversion, Math.floor(Date.now() / 1000) + 600, options.simplify) };
   const intent = { document: validated.data, action: parsedAction.data,
     origin: parsedSource.data, fingerprint: createHash("sha256").update(raw, "utf8").digest("hex") };
-  if (nativeAdminEnabled() && options.recover && intent.action === "new-edition" && await nativeAdminAvailable()) {
-    const { data: receipt, error } = await client.rpc("qs_admin_metadata", { input: { kind: "initial-import-receipt", intent } });
-    if (error && !["PGRST202", "22023"].includes(error.code)) throw new ImportError(t.unavailable, 503);
+  if (!options.preview && options.recover && intent.action === "new-edition") {
+    let receipt;
+    if (nativeAdminEnabled()) {
+      if (!await nativeAdminAvailable()) throw new ImportError(t.unavailable, 503);
+      const { data, error } = await client.rpc("qs_admin_metadata", { input: { kind: "initial-import-receipt", intent } });
+      if (error) throw new ImportError(t.unavailable, 503);
+      receipt = data;
+    } else {
+      // The legacy transaction reserves the original slug and group number.
+      // Match its first revision and recorded provenance without reading content.
+      const { data, error } = await client.from("edition_revisions")
+        .select("id,quiz_editions!inner(number,quizzes!inner(slug))")
+        .eq("quiz_editions.quizzes.slug", intent.document.quiz.slug)
+        .eq("quiz_editions.number", intent.document.edition.number).eq("number", 1)
+        .eq("import_origin", intent.origin).eq("import_fingerprint", intent.fingerprint)
+        .eq("edited_by", user.id).maybeSingle();
+      if (error) throw new ImportError(t.unavailable, 503);
+      receipt = data?.id;
+    }
     if (receipt) return { success: true as const, id: z.uuid().parse(receipt), warnings: validated.warnings };
   }
+  if (needsPreview || options.preview) {
+    const { data: target, error: targetError } = await client.from("quizzes").select("primary_category").eq("slug", validated.data.quiz.slug).maybeSingle();
+    if (targetError) throw new ImportError(t.unavailable, 503);
+    if (target && target.primary_category !== primaryCategory(validated.data.questions[0].metadata)) throw new ImportError(t.metadata, 409, "conversion.destination");
+  }
+  if (options.preview) return { success: true as const, preview: true as const, data: validated.data, report: validated.report,
+    warnings: validated.warnings, proposals, simplified: options.simplify ?? false, token: previewToken(raw, action, source, options.conversion, Math.floor(Date.now() / 1000) + 600, options.simplify) };
   if (needsPreview) {
     const token = options.token ?? "";
     const expires = Number(token.split(".")[0]);
-    if (!/^\d{10}\.[a-f0-9]{64}$/.test(token) || expires <= Date.now() / 1000 || expires > Date.now() / 1000 + 600
-      || !timingSafeEqual(Buffer.from(token), Buffer.from(previewToken(raw, action, source, options.conversion, expires, options.simplify)))) throw new ImportError("Apri una nuova anteprima e conferma le scelte di importazione prima di salvare.", 422);
+    const message = "Apri una nuova anteprima e conferma le scelte di importazione prima di salvare.";
+    if (!/^\d{10}\.[a-f0-9]{64}$/.test(token) || expires > Date.now() / 1000 + 600
+      || !timingSafeEqual(Buffer.from(token), Buffer.from(previewToken(raw, action, source, options.conversion, expires, options.simplify)))) throw new ImportError(message, 422);
+    if (expires <= Date.now() / 1000) throw new ImportError(message, 422, "$", "preview-expired");
   }
   if (nativeAdminEnabled()) {
     const created = await initializeNativeAdmin("import", intent);

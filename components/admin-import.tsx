@@ -22,26 +22,26 @@ type ImportProps = {
 export function AdminImport(props: ImportProps) {
   const [route, setRoute] = useState(props);
   const [busy, setBusy] = useState(false);
-  const [uncertain, setUncertain] = useState(false);
+  const [pending, setPending] = useState(false);
   const [unsaved, setUnsaved] = useState(false);
   const routeChanged = route.initialGroup !== props.initialGroup;
-  if (routeChanged && !busy && !uncertain && !unsaved) setRoute(props);
+  if (routeChanged && !busy && !pending && !unsaved) setRoute(props);
 
   return <>
-    {routeChanged && unsaved && !busy && !uncertain && <button className="action-secondary" onClick={() => {
+    {routeChanged && unsaved && !busy && !pending && <button className="action-secondary" onClick={() => {
       if (window.confirm(scalableImportsIt.leave)) setUnsaved(false);
     }}>Apri il gruppo richiesto</button>}
     <ImportWorkspace key={route.initialGroup ?? "new"} {...route}
-      busy={busy} uncertain={uncertain} unsaved={unsaved} setBusy={setBusy} setUncertain={setUncertain} setUnsaved={setUnsaved} />
+      busy={busy} pending={pending} unsaved={unsaved} setBusy={setBusy} setPending={setPending} setUnsaved={setUnsaved} />
   </>;
 }
 
-function ImportWorkspace({ groups, initialGroup = "", initialDestination, initialError = "", busy, uncertain, unsaved, setBusy, setUncertain, setUnsaved }: ImportProps & {
+function ImportWorkspace({ groups, initialGroup = "", initialDestination, initialError = "", busy, pending, unsaved, setBusy, setPending, setUnsaved }: ImportProps & {
   busy: boolean;
-  uncertain: boolean;
+  pending: boolean;
   unsaved: boolean;
   setBusy: Dispatch<SetStateAction<boolean>>;
-  setUncertain: Dispatch<SetStateAction<boolean>>;
+  setPending: Dispatch<SetStateAction<boolean>>;
   setUnsaved: Dispatch<SetStateAction<boolean>>;
 }) {
   const [operation, setOperation] = useState(initialGroup ? "append" : "new");
@@ -49,8 +49,10 @@ function ImportWorkspace({ groups, initialGroup = "", initialDestination, initia
   const [destination, setDestination] = useState(initialDestination);
   const [options, setOptions] = useState(groups);
   const [loadingGroup, setLoadingGroup] = useState(false);
+  const [refreshPending, setRefreshPending] = useState(false);
   const [error, setError] = useState(initialError);
-  const disabled = loadingGroup || busy || uncertain;
+  const [selection, setSelection] = useState(0);
+  const disabled = loadingGroup || busy || pending;
   const changes = destination?.active && destination.native?.overview?.changes;
 
   function rememberGroup(id: string) {
@@ -61,6 +63,8 @@ function ImportWorkspace({ groups, initialGroup = "", initialDestination, initia
   }
 
   async function selectGroup(id: string) {
+    setSelection(previous => previous + 1);
+    setRefreshPending(false);
     setGroupId(id); setDestination(undefined); setError(""); rememberGroup(id);
     if (!id) return;
     setLoadingGroup(true);
@@ -109,14 +113,14 @@ function ImportWorkspace({ groups, initialGroup = "", initialDestination, initia
       <h2 className="text-lg font-semibold">{destination.name} · Gruppo {destination.number}</h2>
       <p>{primaryCategoryLabel(destination.category)}</p>
       <p>{destination.active ? `Pubblicazione attiva: revisione ${destination.active.number} · ${questionCountIt(destination.active.count)}` : "Nessuna pubblicazione attiva."}</p>
-      {destination.draft ? <>
+      {refreshPending ? <p>Dati della bozza in aggiornamento.</p> : destination.draft ? <>
         <p>Bozza{destination.draft.number === null ? "" : ` · revisione ${destination.draft.number}`} · {destination.draft.count === null ? "preparazione in corso" : `${questionCountIt(destination.draft.count)} salvate nella bozza`}</p>
         {destination.draft.lastBatch !== null && <p>Ultimo lotto: {addedQuestionsIt(destination.draft.lastBatch)}.</p>}
         {changes && <p>Rispetto alla pubblicazione: {addedQuestionsIt(changes.added)}, {changes.retained} {changes.retained === 1 ? "mantenuta" : "mantenute"}, {changes.modified} {changes.modified === 1 ? "modificata" : "modificate"}, {changes.removed} {changes.removed === 1 ? "rimossa" : "rimosse"}.</p>}
       </> : <p>La prima aggiunta creerà la bozza. La pubblicazione attiva resterà invariata.</p>}
     </section>}
-    <AdminBatchImport groupId={groupId} destination={destination} disabled={loadingGroup || operation === "append" && !destination}
-      onBusy={setBusy} onUncertain={setUncertain} onUnsaved={setUnsaved} onSaved={saved} />
+    <AdminBatchImport key={selection} groupId={groupId} disabled={loadingGroup || operation === "append" && !destination}
+      onBusy={setBusy} onPending={setPending} onUnsaved={setUnsaved} onRefreshPending={setRefreshPending} onSaved={saved} />
     <div className="flex flex-wrap gap-3">
       {destination?.draft && <Link href={`/admin/bozze/${destination.draft.id}`} className="action-secondary">Apri la bozza</Link>}
       <Link href="/admin/importa?avanzate=1" className="action-secondary">Opzioni avanzate</Link>
