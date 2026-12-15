@@ -1,4 +1,4 @@
-import { render, screen, within, waitFor, act } from "@testing-library/react";
+import { render, screen, within, waitFor, act, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { StudySession, ConjugationStudy } from "@/components/conjugation-study";
@@ -99,24 +99,53 @@ describe("compact study presentation", () => {
         expect(hiddenLabel).toHaveClass("sr-only"); expect(hiddenLabel.parentElement).toHaveTextContent(`${label} ${count}`);
       }
       expect(summary.getByText("Totale: 22")).toBeInTheDocument();
-      const rows = document.querySelectorAll("dl > div");
-      const correctIcon = rows[0].querySelector("svg")!, incorrectIcon = rows[1].querySelector("svg")!;
-      expect(correctIcon).toHaveClass("text-green-800"); expect(incorrectIcon).toHaveClass("text-red-800");
-      expect(correctIcon).toHaveAttribute("stroke-width", "3.5"); expect(incorrectIcon).toHaveAttribute("stroke-width", "3.5");
-      expect(within(rows[0] as HTMLElement).getByText("Corretto:")).toHaveClass("sr-only");
-      expect(within(rows[1] as HTMLElement).getByText("Non corretto:")).toHaveClass("sr-only");
-      expect(rows[2].querySelector("svg")).toBeNull(); expect(within(rows[2] as HTMLElement).getByText("lui/lei", { exact: true })).toBeInTheDocument();
-      expect(within(rows[2] as HTMLElement).getByText("va", { exact: true })).toHaveClass("text-black");
-      expect(screen.queryByText("Vuoto:")).not.toBeInTheDocument();
-      expect(screen.getByText("sono andato/a", { exact: true })).toHaveClass("text-green-800");
-      expect(screen.getByText("(errata)")).toHaveClass("text-red-800");
-      expect(screen.getByRole("button", { name: "Riprova" })).toHaveFocus();
-      await user.click(screen.getByRole("button", { name: "Riprova" }));
+      const results = screen.getAllByRole("table");
+      expect(results.map(table => within(table).getAllByRole("rowheader").length)).toEqual([6, 6, 1, 1, 4, 4]);
+      const present = within(screen.getByRole("table", { name: "andare · presente" }));
+      expect(present.getByRole("columnheader", { name: "Forma corretta" })).toBeVisible();
+      expect(present.getByRole("columnheader", { name: "La tua risposta" })).toBeVisible();
+      expect(present.getAllByRole("rowheader").map(row => row.querySelector("strong")?.textContent))
+        .toEqual(["vado", "vai", "va", "andiamo", "andate", "vanno"]);
+      const cells = present.getAllByRole("cell");
+      for (const [i, label] of ["Corretto", "Non corretto", "In bianco"].entries()) {
+        expect(within(cells[i]).getByText(label)).toHaveClass("sr-only");
+        expect(cells[i].querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+        expect(cells[i].querySelector("[data-status]")).toHaveAttribute("data-status", ["correct", "incorrect", "empty"][i]);
+      }
+      expect(new Set(cells.slice(0, 3).map(cell => cell.querySelector("path")?.getAttribute("d"))).size).toBe(3);
+      expect(within(cells[1]).getByText("errata")).toBeVisible();
+      expect(present.getByText("lui/lei")).toBeVisible();
+      expect(screen.queryByText("VADO")).not.toBeInTheDocument();
+      expect(screen.getByText("sono andato/a", { exact: true })).toBeVisible();
+      expect(within(results[1]).getAllByRole("cell")[0]).toHaveTextContent("Corretto");
+      expect(screen.getAllByRole("button")).toHaveLength(1);
+      const retry = screen.getByRole("button", { name: "Riprova tutto" });
+      expect(retry).toHaveFocus();
+      await user.click(retry);
       expect(screen.getAllByRole("textbox")).toHaveLength(22);
       for (const input of screen.getAllByRole("textbox")) expect(input).toHaveValue("");
       expect(screen.getAllByRole("textbox")[0]).toHaveFocus();
       expect(screen.getByRole("status")).toBeEmptyDOMElement(); expect(fetchMock).not.toHaveBeenCalled();
     } finally { vi.unstubAllGlobals(); }
+  });
+  it("counts the current table and shows only incorrect input, as plain text", async () => {
+    const user = userEvent.setup();
+    render(<StudySession groups={[{ verb: "andare", tables: [tables[0]] }]} />);
+    const inputs = screen.getAllByRole("textbox");
+    for (const [i, answer] of ["vado", "vai", "va", "anda", "<b>viete</b>", "   "].entries()) {
+      fireEvent.change(inputs[i], { target: { value: answer } });
+    }
+    await user.click(screen.getByRole("button", { name: "Verifica e mostra le risposte" }));
+    const block = within(screen.getByRole("region", { name: "presente" }));
+    expect(block.getByText("Indicativo presente")).toBeVisible();
+    for (const [label, count] of [["Corrette:", 3], ["Errate:", 2], ["Vuote:", 1]] as const) {
+      expect(block.getByText(label).parentElement).toHaveTextContent(label + " " + count);
+    }
+    expect(block.getByText("anda")).toBeVisible();
+    expect(block.getByText("<b>viete</b>")).toBeVisible();
+    expect(block.getAllByText("In bianco")).toHaveLength(1);
+    expect(screen.getByRole("status")).toHaveClass("sr-only");
+    expect(screen.getByRole("button", { name: "Riprova tutto" })).toHaveFocus();
   });
 });
 

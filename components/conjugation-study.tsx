@@ -2,11 +2,13 @@
 
 import { Spinner } from "@/components/loading-indicator";
 import { memo, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { compactStudyForms, studyAnswerStatus, type StudyData, type StudySlot, type StudyTable } from "@/lib/study/conjugations";
+import { studyAnswerStatus, type StudyData, type StudyTable } from "@/lib/study/conjugations";
 import { studyIt as t } from "@/lib/strings/study-it";
 
 import { rankVerbs, slotKey, studyRows, verbStats, type ProgressSource } from "@/lib/study/progress";
 import { Indicator, ProgressBar, ProgressDialog, ProgressIcon, Reset, StudiedVerb, type Detail } from "./study-progress";
+import { StudyCounts, StudyResults } from "./study-results";
+import rs from "./study-results.module.css";
 import { useStudyProgress } from "./use-study-progress";
 import s from "./study-picker.module.css";
 import ps from "./study-progress.module.css";
@@ -61,18 +63,17 @@ function createStudyRequestQueue() {
   });
 }
 
-function ExpectedForms({ verb, table, slot }: { verb: string; table: StudyTable; slot: StudySlot }) {
-  const forms = compactStudyForms(verb, table.tense, slot);
-  return <>{forms.primary.join(" · ")}{forms.rare.map((form, index) => <span key={form}>
-    {forms.primary.length || index ? " · " : ""}{form} <span className="text-sm">({t.rare})</span>
-  </span>)}</>;
-}
-
-function StudyResultIcon({ status }: { status: "correct" | "incorrect" | "empty" }) {
-  return <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"
-    className={`mr-1 inline-block h-5 w-5 align-[-0.2em] ${status === "correct" ? "text-green-800" : status === "incorrect" ? "text-red-800" : "text-stone-600"}`}>
-    <path d={status === "correct" ? "M5 12l4 4L19 6" : status === "incorrect" ? "M6 6l12 12M18 6L6 18" : "M5 12h14"} />
-  </svg>;
+/** Match each block to the flat input order, including both imperative polarities. */
+function indexStudyTables(groups: StudyGroup[]) {
+  let start = 0;
+  return groups.map(({ verb, tables }) => ({
+    verb,
+    tables: tables.map(table => {
+      const block = { table, start };
+      start += table.slots.length;
+      return block;
+    }),
+  }));
 }
 
 /** Uncontrolled editing avoids rendering every answer row on each keystroke. */
@@ -93,13 +94,16 @@ export const StudySession = memo(function StudySession({ groups, onDirty, progre
   const slots = useMemo(() => studyRows(groups), [groups]);
   const hasResults = progress && slots.some(row => progress.history[slotKey(row)]);
   const recorded = useMemo(() => verbStats(progress?.history ?? {}), [progress?.history]);
-  const counts = { correct: 0, incorrect: 0, empty: 0 };
-  answers?.forEach((answer, index) => counts[studyAnswerStatus(answer, slots[index].acceptedAnswers)]++);
+  const results = answers?.map((value, index) => ({
+    value, status: studyAnswerStatus(value, slots[index].acceptedAnswers),
+    bits: progress?.history[slotKey(slots[index])],
+  } as const));
+  const singleTable = groups.length === 1 && groups[0].tables.length === 1;
   useEffect(() => {
     if (answers) retry.current?.focus();
     else form.current?.querySelector<HTMLInputElement>("[data-study-input]")?.focus();
   }, [answers, generation]);
-  let position = 0;
+  const sections = useMemo(() => indexStudyTables(groups), [groups]);
   return <form ref={form} data-study-area onSubmit={event => {
     event.preventDefault();
     if (submitted.current || progress?.busy || answers !== null) return;
@@ -116,39 +120,44 @@ export const StudySession = memo(function StudySession({ groups, onDirty, progre
     if (dirty.current !== hasAnswers) { dirty.current = hasAnswers; onDirty?.(hasAnswers); }
   }}>
     {hasResults && <ProgressBar compact={compact} setCompact={setCompact} open={progress.open} />}
-    {groups.map(group => <section key={group.verb} aria-label={group.verb} className={ps.panel}>
-      <h2 className="text-xl font-bold text-primary-ink">{group.verb.toLocaleUpperCase("it-IT")}</h2>
-      {group.tables.map(table => {
+    {sections.map(group => <section key={group.verb} aria-label={group.verb} className={results ? rs.group : ps.panel}>
+      <h2 className={results ? "sr-only" : "text-xl font-bold text-primary-ink"}>{group.verb.toLocaleUpperCase("it-IT")}</h2>
+      {group.tables.map(({ table, start }) => {
         const title = `${table.tense}${table.polarity ? ` — ${table.polarity === "affirmative" ? t.affirmative : t.negative}` : ""}`;
-        return <section key={`${table.tense}-${table.polarity ?? ""}`} aria-label={title} className="min-w-0">
-          <div className={ps.spread}><h3>{title}</h3>
-            {progress && table.polarity !== "negative" && recorded.get(group.verb)?.tenses.has(table.tense) &&
-              <Reset scope={{ verb: group.verb, tense: table.tense }} open={progress.open} busy={progress.busy} />}
-          </div>
+        const key = `${table.tense}-${table.polarity ?? ""}`;
+        const reset = progress && table.polarity !== "negative" && recorded.get(group.verb)?.tenses.has(table.tense) &&
+          <Reset scope={{ verb: group.verb, tense: table.tense }} open={progress.open} busy={progress.busy} />;
+        const notes = <>
           {table.tense === "participio passato" && <p className="mt-1 text-sm text-stone-600">{t.participle}</p>}
           {group.verb === "applaudire" && ["presente", "congiuntivo presente"].includes(table.tense) && <p className="text-sm">{t.applaudire}</p>}
           {group.verb === "volere" && table.tense === "imperativo" && <p className="text-sm">{t.volere}</p>}
+        </>;
+        if (results) {
+          const indicative = modes[0][1].some(tense => tense === table.tense);
+          return <StudyResults key={key} verb={group.verb} table={table} title={title}
+            displayTitle={indicative ? "Indicativo " + title : title}
+            results={results.slice(start, start + table.slots.length)} compact={compact} open={progress?.open} reset={reset}>
+            {notes}
+          </StudyResults>;
+        }
+        return <section key={key} aria-label={title} className="min-w-0">
+          <div className={ps.spread}><h3>{title}</h3>{reset}</div>
+          {notes}
           <dl>{table.slots.map((slot, slotIndex) => {
-            const index = position++;
+            const index = start + slotIndex;
             const bits = progress?.history[slotKey(slots[index])];
-            const value = answers?.[index] ?? "";
-            const status = studyAnswerStatus(value, slot.acceptedAnswers);
             const person = slot.person ?? t.single;
             const inputId = `${id}-${index}`;
             return <div key={`${slot.person ?? "single"}-${slotIndex}`} className={ps.formrow}>
-              <dt className="whitespace-nowrap text-stone-700">{answers ? person : <label htmlFor={inputId}>{person}</label>}</dt>
-              <dd className="min-w-0">{!answers ? <input key={generation} id={inputId} aria-label={`${group.verb} · ${title} · ${person}`} data-study-input type="text" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={10000}
+              <dt className="whitespace-nowrap text-stone-700"><label htmlFor={inputId}>{person}</label></dt>
+              <dd className="min-w-0"><input key={generation} id={inputId} aria-label={`${group.verb} · ${title} · ${person}`} data-study-input type="text" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={10000}
                 className="min-h-11 w-full min-w-0 rounded-md border border-stone-500 bg-white px-2 py-2 text-base"
                 onKeyDown={event => {
                   if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
                   event.preventDefault();
                   const inputs = Array.from(form.current?.querySelectorAll<HTMLInputElement>("[data-study-input]") ?? []);
                   (inputs[inputs.indexOf(event.currentTarget) + 1] ?? verify.current)?.focus();
-                }} /> : <span className="block leading-6 [overflow-wrap:anywhere]">
-                  {status !== "empty" && <><StudyResultIcon status={status} /><span className="sr-only">{status === "correct" ? t.correct : t.incorrect}: </span></>}
-                  <span className={status === "correct" ? "text-green-800" : "text-black"}><ExpectedForms verb={group.verb} table={table} slot={slot} /></span>
-                  {status === "incorrect" && <> <span className="text-red-800">({value.trim()})</span></>}
-                </span>}</dd>
+                }} /></dd>
               {bits && progress && <dd><Indicator bits={bits} title={group.verb + " · " + title + " · " + person}
                 compact={compact} open={progress.open} /></dd>}
             </div>;
@@ -156,15 +165,15 @@ export const StudySession = memo(function StudySession({ groups, onDirty, progre
         </section>;
       })}
     </section>)}
-    <div role="status" aria-atomic="true" className="my-3 flex flex-wrap items-center gap-x-4 gap-y-2">{answers && <>
-      <span><StudyResultIcon status="correct" /><span className="sr-only">Corrette: </span>{counts.correct}</span>
-      <span><StudyResultIcon status="incorrect" /><span className="sr-only">Errate: </span>{counts.incorrect}</span>
-      <span><StudyResultIcon status="empty" /><span className="sr-only">Vuote: </span>{counts.empty}</span>
-      <span>Totale: {slots.length}</span>
-    </>}</div>
-    {!answers ? <button ref={verify} disabled={progress?.busy} type="submit" className="action-primary">{t.verify}</button> : <button ref={retry} type="button" className="action-secondary" onClick={event => {
-      event.preventDefault(); submitted.current = false; filledInputs.current.clear(); dirty.current = false; onDirty?.(false); setAnswers(null); setGeneration(value => value + 1);
-    }}>{t.retry}</button>}
+    <div className={results ? (singleTable ? rs.singleFooter : rs.footer) : "mt-3"}>
+      <div role="status" aria-atomic="true" className={singleTable ? "sr-only" : rs.total}>{results && <>
+        <StudyCounts results={results} />
+        <span>Totale: {slots.length}</span>
+      </>}</div>
+      {!answers ? <button ref={verify} disabled={progress?.busy} type="submit" className="action-primary">{t.verify}</button> : <button ref={retry} type="button" className="action-primary gap-2" onClick={event => {
+        event.preventDefault(); submitted.current = false; filledInputs.current.clear(); dirty.current = false; onDirty?.(false); setAnswers(null); setGeneration(value => value + 1);
+      }}><ProgressIcon name="retry" />{t.retryAll}</button>}
+    </div>
   </form>;
 });
 

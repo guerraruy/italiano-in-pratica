@@ -182,11 +182,28 @@ test("multi-verb study modal, global correction, safe selection changes and retr
   const summary = page.getByRole("status").filter({ hasText: "Totale: 44" });
   await expect(summary).toBeVisible();
   for (const label of ["Corrette: 3", "Errate: 1", "Vuote: 40"]) await expect(summary).toContainText(label);
-  await expect(page.getByText("(errore)", { exact: true })).toHaveClass("text-red-800");
-  await expect(page.getByText("sono andato/a", { exact: true })).toHaveClass("text-green-800");
-  await expect(page.getByRole("button", { name: "Riprova", exact: true })).toHaveCount(1);
+  const present = page.getByRole("table", { name: "andare · presente", exact: true });
+  await expect(present.getByRole("columnheader", { name: "Forma corretta" })).toBeVisible();
+  await expect(present.getByRole("columnheader", { name: "La tua risposta" })).toBeVisible();
+  const marks = present.locator("tbody [data-status]");
+  await expect(marks).toHaveCount(6);
+  await expect(marks.nth(0)).toHaveCSS("color", "rgb(8, 116, 71)");
+  await expect(marks.nth(1)).toHaveCSS("color", "rgb(179, 41, 54)");
+  await expect(marks.nth(2)).toHaveCSS("color", "rgb(82, 97, 122)");
+  await expect(marks.nth(1).getByText("errore", { exact: true })).toBeVisible();
+  for (const index of [0, 2]) {
+    await expect(marks.nth(index).locator("svg")).toBeVisible();
+    expect(await marks.nth(index).locator("span:not(.sr-only)").allTextContents()).toEqual([""]);
+  }
+  await expect(page.getByText("sono andato/a", { exact: true })).toHaveCSS("color", "rgb(20, 33, 58)");
+  const retry = page.getByRole("button", { name: "Riprova tutto", exact: true });
+  await expect(retry).toHaveCount(1);
+  await expect(retry).toBeFocused();
+  await expect(page.getByRole("button", { name: /Ripassa/ })).toHaveCount(0);
+  expect((await retry.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: info.outputPath("study-results.png"), fullPage: true });
-  await page.getByRole("button", { name: "Riprova", exact: true }).click(); await expect(fields).toHaveCount(44); await expect(first).toBeFocused();
+  await retry.click(); await expect(fields).toHaveCount(44); await expect(first).toBeFocused();
   for (const input of await fields.all()) await expect(input).toHaveValue("");
   await page.getByRole("button", { name: "Modifica selezione" }).click();
   await dialog.getByRole("button", { name: "Inizia lo studio" }).click(); await expect(fields).toHaveCount(44);
