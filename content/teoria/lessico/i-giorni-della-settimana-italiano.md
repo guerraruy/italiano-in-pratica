@@ -16,11 +16,11 @@ I nomi dei giorni della settimana servono per parlare di appuntamenti, lezioni, 
 | 6 | **sabato** | Sabato faccio la spesa. |
 | 7 | **domenica** | Domenica mi riposo. |
 
-Nell'uso comune e nel calendario italiano, la settimana comincia generalmente **lunedì** e termina **domenica**.
+Nel calendario italiano la settimana comincia di solito **il lunedì** e termina **la domenica**.
 
 ### Maiuscole e minuscole
 
-I nomi dei giorni si scrivono normalmente **con la lettera minuscola**, a meno che non siano all'inizio di una frase o in un titolo.
+I nomi dei giorni si scrivono normalmente **con l'iniziale minuscola**. Usa la maiuscola quando il nome del giorno è la prima parola di una frase o di un titolo. Confronta i titoli *Domenica al mare* e *Una domenica al mare*.
 
 - **Corretto:** Il corso comincia lunedì.
 - **Non corretto nella scrittura ordinaria:** Il corso comincia Lunedì.
@@ -28,17 +28,17 @@ I nomi dei giorni si scrivono normalmente **con la lettera minuscola**, a meno c
 
 ## 2. L'accento e la pronuncia
 
-I cinque giorni da lunedì a venerdì terminano in **-dì** e hanno l'accento grafico obbligatorio sulla **ì**:
+**L'accento tonico** cade sulla sillaba che pronunciamo con più forza. **L'accento grafico** è il segno scritto su una vocale.
 
-**lunedì – martedì – mercoledì – giovedì – venerdì**
+Nei nomi dei giorni da lunedì a venerdì l'accento tonico cade sull'ultima sillaba, **-dì**. In questi cinque nomi è obbligatorio scrivere l'accento grave sulla **i** finale.
 
-La sillaba finale è accentata: lune**dì**, marte**dì**, mercole**dì**, giove**dì**, vener**dì**.
+lune<strong>dì</strong> – marte<strong>dì</strong> – mercole<strong>dì</strong> – giove<strong>dì</strong> – vener<strong>dì</strong>
 
-Non si scrive *lunedi* o *venerdi* senza accento.
+L'accento si mantiene anche quando si scrive in maiuscolo, per esempio **LUNEDÌ** e **VENERDÌ**.
 
-Le altre due parole hanno l'accento tonico in una sillaba interna: **sàbato**, **doménica**. Normalmente non hanno l'accento grafico.
+In **sabato** l'accento tonico cade sulla **prima sillaba** (sà-ba-to). In **domenica** cade sulla **seconda** (do-mé-ni-ca), con la **e** chiusa. Qui gli accenti servono solo a indicare la pronuncia. Nella scrittura normale le due parole si scrivono senza accento grafico.
 
-La terminazione **-dì** deriva da un'antica parola italiana per *giorno*, ancora presente in usi letterari e in alcune espressioni.
+La parte finale **-dì** viene dal latino *dies*, che significa «giorno». La parola italiana **dì** si usa ancora in espressioni come *tre volte al dì*.
 
 ## 3. Genere e plurale
 
@@ -54,13 +54,14 @@ La terminazione **-dì** deriva da un'antica parola italiana per *giorno*, ancor
 | il sabato | i sabati |
 | la domenica | le domeniche |
 
-I nomi che terminano in **-dì** sono **invariabili**: al plurale cambia l'articolo, non la parola.
+I nomi che terminano in **-dì** sono **invariabili**. Al plurale cambia solo l'articolo. Per esempio, *il lunedì* diventa *i lunedì*.
 
-*Sabato* e *domenica* hanno invece un plurale regolare:
+- **I lunedì** dopo le vacanze sembrano sempre più difficili.
+
+**Sabato** e **domenica** hanno invece un plurale regolare.
 
 - **I sabati** di dicembre sono molto impegnativi.
 - **Le domeniche** d'estate sono piacevoli.
-- **I lunedì** dopo le vacanze sembrano sempre più difficili.
 
 ## 4. Un giorno preciso: normalmente senza articolo
 
@@ -74,11 +75,11 @@ Quando ci riferiamo a **un giorno determinato**, vicino nel tempo o identificato
 
 In questi esempi si parla di un'occasione specifica, non di un'abitudine.
 
-> **Lunedì lavoro.** = Lavoro in quel lunedì, per esempio il prossimo.
+> **Lunedì lavoro.** — Parlo di un lunedì preciso, per esempio di lunedì prossimo.
 
-La data o il contesto possono precisare ulteriormente il momento: *Ci vediamo lunedì prossimo*.
+Per essere più precisi, possiamo dire *Ci vediamo lunedì prossimo* oppure *Ci vediamo lunedì 12 ottobre*.
 
-**Attenzione:** nelle espressioni ordinarie come *Ci vediamo lunedì* non serve aggiungere *a* o *in* davanti al giorno.
+In una frase come *Ci vediamo lunedì* non serve aggiungere *a* o *in* davanti al giorno. Quando salutiamo qualcuno, possiamo invece dire **A lunedì!**
 
 ## 5. Un'abitudine: il lunedì, la domenica
 
@@ -96,7 +97,7 @@ Altri esempi:
 - **Il venerdì** esco spesso con gli amici.
 - **La domenica** facciamo una passeggiata.
 
-L'articolo al singolare, quindi, può esprimere un'abitudine ripetuta: **il lunedì** non significa necessariamente un solo lunedì.
+La frase *Il lunedì lavoro da casa* descrive un'abitudine, anche se qualche lunedì vado in ufficio.
 
 ## 6. Altri modi per parlare di abitudini
 
@@ -112,16 +113,23 @@ Si dice **ogni lunedì**, non *ogni il lunedì*.
 
 ### Di + giorno
 
-La costruzione **di lunedì**, **di sabato**, **di domenica** può indicare un'abitudine o un riferimento generale al giorno della settimana.
+Espressioni come **di lunedì**, **di sabato** e **di domenica** possono indicare un'abitudine o riferirsi al giorno della settimana in generale.
 
 - **Di lunedì** il museo è chiuso.
 - Non esco quasi mai **di domenica**.
 
-È una costruzione corretta; per esprimere un'abitudine semplice, **il lunedì** e **ogni lunedì** sono spesso più immediati.
+Soprattutto nel Nord Italia si sentono anche **al lunedì** e **alla domenica** per indicare un'abitudine.
+
+- **Alla domenica** faccio una passeggiata.
 
 ### Il plurale
 
-Il plurale è utile quando consideriamo i giorni **come insieme** oppure parliamo di periodi particolari.
+Con **tutti i** o **tutte le** e il plurale possiamo esprimere la stessa idea di **ogni** con il singolare.
+
+- **Tutti i lunedì** ho lezione. = **Ogni lunedì** ho lezione.
+- **Tutte le domeniche** telefono ai miei genitori. = **Ogni domenica** telefono ai miei genitori.
+
+Usiamo il plurale anche per parlare di un insieme di giorni.
 
 - **I lunedì** sono spesso impegnativi.
 - **Le domeniche di agosto** sono molto tranquille.
@@ -142,7 +150,7 @@ Per indicare un giorno rispetto al momento in cui parliamo, possiamo usare **sco
 - **Questo sabato** non lavoro.
 - **Domenica prossima** andremo al lago.
 
-L'aggettivo concorda con il genere: *sabato scorso*, ma *domenica scorsa*.
+L'aggettivo concorda con il nome del giorno. Si dice *sabato scorso* e *domenica scorsa*.
 
 Per evitare ambiguità, soprattutto quando il giorno è vicino, possiamo indicare la **data esatta**.
 
@@ -168,11 +176,14 @@ Esempi:
 
 ### Che giorno è oggi?
 
-- **Che giorno è oggi?** — Oggi è venerdì.
-- **Che giorno è domani?** — Domani è sabato.
-- **Che giorno della settimana è?** — È martedì.
+La domanda **Che giorno è oggi?** può riferirsi al giorno della settimana o alla data. Per essere più precisi, possiamo formulare la domanda in due modi.
 
-**Qual è la data di oggi?** chiede invece la **data del calendario**, per esempio *il 23 novembre*.
+- **Che giorno della settimana è oggi?** — È mercoledì.
+- **Qual è la data di oggi?** — È il 18 novembre 2026.
+
+La stessa domanda si può fare anche per domani.
+
+- **Che giorno è domani?** — Domani è giovedì.
 
 ## 9. Le parti del giorno e gli orari
 
@@ -183,18 +194,23 @@ Esempi:
 | **venerdì sera** | Parto venerdì sera. |
 | **sabato notte** | Torno sabato notte. |
 
-Per un appuntamento preciso possiamo aggiungere l'ora:
+Per fissare un appuntamento possiamo aggiungere l'ora.
 
 - **Martedì alle dieci** ho una visita.
 - Ci incontriamo **giovedì alle 15:30**.
 - **Sabato mattina alle nove** partiamo.
 
-Per una situazione abituale:
+Con la maggior parte delle ore usiamo **alle**. Fanno eccezione **all'una**, **a mezzogiorno** e **a mezzanotte**.
+
+- Ci vediamo **venerdì all'una**.
+- Partiamo **sabato a mezzogiorno**.
+
+Per parlare di abitudini possiamo usare l'articolo davanti al nome del giorno.
 
 - **Il lunedì mattina** vado in palestra.
-- **La domenica sera** preparo la settimana successiva.
+- **La domenica sera** organizzo gli impegni della settimana successiva.
 
-**Mattina** e **notte** sono femminili; **pomeriggio** è maschile; **sera** è femminile.
+**Mattina**, **sera** e **notte** sono femminili. **Pomeriggio** è maschile. Nell'espressione *il lunedì mattina* l'articolo **il** si riferisce a **lunedì**.
 
 ## 10. Da, fino a e gli intervalli di tempo
 
@@ -202,8 +218,8 @@ Per una situazione abituale:
 
 **Da lunedì** può riferirsi all'inizio di un'attività futura oppure a una situazione cominciata nel passato e ancora in corso.
 
-- **Da lunedì** inizio un nuovo lavoro. *(Inizio nel prossimo lunedì.)*
-- Sono a Torino **da lunedì**. *(La mia permanenza è cominciata lunedì.)*
+- **Da lunedì** lavorerò in un nuovo ufficio. *(Comincerò lunedì prossimo.)*
+- Sono a Torino **da lunedì**. *(Sono arrivato lunedì e sono ancora qui.)*
 
 Il contesto e il tempo verbale chiariscono il significato.
 
@@ -214,14 +230,16 @@ Il contesto e il tempo verbale chiariscono il significato.
 - Resto qui **fino a lunedì**.
 - La biblioteca sarà chiusa **fino a venerdì**.
 
+Se è importante sapere se venerdì la biblioteca sarà aperta, conviene precisare quando riaprirà. Per esempio, *La biblioteca sarà chiusa fino a venerdì compreso e riaprirà sabato*.
+
 ### Da lunedì a venerdì / dal lunedì al venerdì
 
-Entrambe le costruzioni sono corrette, ma spesso si usano in contesti diversi:
+Per indicare un intervallo di tempo possiamo usare entrambe le costruzioni.
 
-- **Da lunedì a venerdì** lavoro in ufficio questa settimana. *(Intervallo determinato.)*
+- Questa settimana lavoro in ufficio **da lunedì a venerdì**. *(Intervallo preciso.)*
 - L'ufficio è aperto **dal lunedì al venerdì**. *(Orario abituale.)*
 
-La differenza dipende anche dal contesto: non è un divieto grammaticale assoluto.
+Anche **da lunedì a venerdì** può indicare un orario abituale, come in *L'ufficio è aperto da lunedì a venerdì, dalle 9 alle 17*. Il contesto chiarisce se si parla di una settimana precisa o di un orario che si ripete.
 
 ## 11. Entro, per, tra e fra
 
@@ -266,7 +284,7 @@ Esempi:
 - **A metà settimana** faccio spesso la spesa.
 - Ti telefono **in settimana**.
 
-**In settimana** può significare *in uno dei giorni della settimana, senza precisare quale*. In certi contesti distingue i giorni feriali dal fine settimana.
+In *Ti telefono in settimana*, **in settimana** significa «in uno dei prossimi giorni di questa settimana». In altri contesti può indicare i giorni dal lunedì al venerdì, come in *In settimana lavoro, nel fine settimana mi riposo*.
 
 ## 13. Il fine settimana e il weekend
 
@@ -284,15 +302,17 @@ Esempi:
 - **Nel fine settimana** mi piace camminare.
 - **Durante il weekend** visito spesso qualche città vicina.
 
-Per parlare di abitudini possiamo dire **nei fine settimana** oppure **durante il fine settimana**, secondo il contesto.
+Al plurale **fine settimana** resta invariato. Da *il fine settimana* si passa a *i fine settimana*.
+
+- **Nei fine settimana** di giugno andiamo spesso al lago.
 
 ## 14. Giorni feriali, festivi e lavorativi
 
 | Espressione | Significato generale |
 |---|---|
-| **giorno feriale** | giorno non festivo, secondo il calendario o il servizio considerato |
-| **giorno festivo** | giorno riconosciuto come festivo |
-| **giorno lavorativo** | giorno in cui si lavora, secondo il calendario lavorativo applicabile |
+| **giorno feriale** | giorno non festivo, in genere dal lunedì al sabato, escluse le festività |
+| **giorno festivo** | una domenica o un'altra festività del calendario, come il Natale |
+| **giorno lavorativo** | giorno in cui una persona o un'organizzazione lavora secondo il proprio orario |
 | **giorno di riposo** | giorno dedicato al riposo, non necessariamente festivo per tutti |
 
 Esempi:
@@ -301,27 +321,28 @@ Esempi:
 - La consegna richiede **tre giorni lavorativi**.
 - L'ufficio è aperto **dal lunedì al venerdì**.
 
-**Attenzione:** *feriale* e *lavorativo* non sono sempre sinonimi. **Il sabato**, per esempio, può essere considerato feriale anche quando un determinato ufficio non lavora. Per consegne, trasporti e servizi bisogna verificare il calendario specifico.
+Un giorno **feriale** non è sempre un giorno **lavorativo** per tutti. Per esempio, un sabato senza festività è feriale, ma può essere un giorno di riposo per chi lavora dal lunedì al venerdì. Per consegne, trasporti e servizi conviene controllare il calendario specifico.
 
 ## 15. Quando il giorno si accompagna alla data
 
-Il giorno della settimana può accompagnare una data completa:
+Il giorno della settimana può accompagnare una data completa.
 
-- Il colloquio è fissato per **lunedì 12 ottobre**.
-- La riunione si terrà **venerdì 20 novembre**.
+- Il colloquio è fissato per **lunedì 12 ottobre 2026**.
+- La riunione si terrà **venerdì 20 novembre 2026**.
 
-In questi esempi i nomi dei giorni rimangono in minuscolo se non si trovano all'inizio della frase.
+I nomi dei giorni e dei mesi si scrivono normalmente con l'iniziale minuscola.
 
-Per una data senza giorno della settimana usiamo normalmente:
+Quando la data non è preceduta dal giorno della settimana, si usa normalmente l'articolo determinativo. Per il primo giorno del mese si usa **primo**.
 
-- **il 15 settembre**
-- **il primo gennaio**
+- Il corso comincia **il 15 settembre**.
+- La scuola riapre **l'8 gennaio**.
+- L'anno comincia **il primo gennaio**.
 
 Se non siamo sicuri del giorno della settimana, è preferibile indicare semplicemente la data corretta, senza abbinarla a un nome di giorno non verificato.
 
 ## 16. L'origine dei nomi
 
-Cinque nomi derivano dalla tradizione latina, legata ai corpi celesti e alle divinità dell'antichità.
+I nomi dei giorni da lunedì a venerdì vengono da espressioni latine legate agli astri e alle divinità dell'antichità. Per esempio, *Lunae dies* significava «giorno della Luna».
 
 | Giorno | Origine del nome |
 |---|---|
@@ -330,10 +351,10 @@ Cinque nomi derivano dalla tradizione latina, legata ai corpi celesti e alle div
 | mercoledì | Mercurio |
 | giovedì | Giove |
 | venerdì | Venere |
-| sabato | tradizione del *sabbatum* |
-| domenica | espressione latina legata al *giorno del Signore* |
+| sabato | dal latino *sabbatum*, che risale, tramite il greco, all'ebraico *shabbat* («riposo») |
+| domenica | dal latino *dies dominica* («giorno del Signore») |
 
-Questa origine può aiutare a memorizzare la sequenza dei giorni.
+Per ricordare i primi cinque nomi, prova ad associarli in ordine alla Luna, a Marte, a Mercurio, a Giove e a Venere.
 
 ## 17. Dialoghi della vita quotidiana
 
@@ -380,30 +401,30 @@ Questa origine può aiutare a memorizzare la sequenza dei giorni.
 | *Ci vediamo a lunedì* | **Ci vediamo lunedì** | Per un giorno specifico, normalmente non serve la preposizione. |
 | *domenica prossimo* | **domenica prossima** | L'aggettivo concorda al femminile. |
 
-Non bisogna però considerare **di lunedì** un errore: è una costruzione corretta quando il significato è generale o abituale.
+**Di lunedì** è una forma corretta. Per esempio, *Di lunedì il museo è chiuso* indica che la chiusura è abituale.
 
 ## 19. Esercizi di riepilogo
 
-Completa le frasi senza guardare le soluzioni. In alcuni esercizi è possibile più di una formulazione corretta; le soluzioni propongono una risposta naturale.
+Svolgi gli esercizi senza guardare le soluzioni. In alcuni casi sono possibili più risposte.
 
 1. Oggi è lunedì. Domani è __________.
 2. Oggi è venerdì. Dopodomani è __________.
-3. I giorni della settimana da lunedì a venerdì si scrivono con l'accento sulla lettera __________.
+3. Con quale vocale accentata terminano i nomi dei giorni da lunedì a venerdì? __________
 4. Tutte le __________ vado a trovare i miei nonni. *(domenica, al plurale)*
-5. __________ lunedì lavoro da casa. *(Abitudine settimanale: inserisci l'articolo.)*
-6. Ci vediamo __________. *(Inserisci «martedì» per un giorno preciso, senza articolo.)*
-7. __________ domenica faccio una passeggiata. *(Esprimi «ogni domenica».)*
-8. __________ scorso ho fatto una visita medica. *(Inserisci «venerdì».)*
-9. Domenica __________ andremo al mare. *(Completa con «prossima».)*
-10. L'ufficio è aperto __________ lunedì __________ venerdì. *(Orario abituale.)*
-11. Sono in questa città __________ martedì. *(Indica un'azione iniziata nel passato.)*
+5. __________ lunedì lavoro da casa. *(Inserisci l'articolo determinativo per indicare un'abitudine.)*
+6. Ci vediamo __________ alle tre per firmare il contratto. *(Scegli tra «martedì» e «a martedì».)*
+7. __________ domenica faccio una passeggiata. *(Esprimi un'abitudine. Trova almeno due soluzioni.)*
+8. __________ scorso ho fatto una visita medica. *(Inserisci il nome del giorno che precede il sabato.)*
+9. Domenica __________ andremo al mare. *(Usa la forma corretta di «prossimo».)*
+10. L'ufficio è aperto __________ lunedì __________ venerdì. *(Completa la frase in due modi, prima con le preposizioni articolate e poi con quelle semplici.)*
+11. Sono in questa città __________ martedì. *(Sono arrivato martedì e sono ancora qui.)*
 12. Rimarrò qui __________ sabato. *(Indica il limite temporale.)*
-13. Devo inviare il documento __________ giovedì. *(Indica una scadenza massima.)*
+13. Devo inviare il documento __________ giovedì. *(Giovedì è l'ultimo giorno utile.)*
 14. Partirò __________ tre giorni. *(Indica un intervallo futuro.)*
-15. Il __________ settimana andiamo spesso in montagna.
-16. Il plurale di «il sabato» è __________.
-17. Il plurale di «la domenica» è __________.
-18. Quale frase indica un'abitudine: **«Sabato lavoro»** o **«Il sabato lavoro»**?
+15. Nel __________ settimana andiamo spesso in montagna.
+16. Scrivi «il sabato» al plurale, con l'articolo. __________
+17. Scrivi «la domenica» al plurale, con l'articolo. __________
+18. Quale frase esprime più chiaramente un'abitudine? **«Sabato lavoro»** o **«Il sabato lavoro»**?
 
 ### Soluzioni
 
@@ -413,10 +434,10 @@ Completa le frasi senza guardare le soluzioni. In alcuni esercizi è possibile p
 4. **domeniche**
 5. **Il**
 6. **martedì**
-7. **Ogni**
+7. **La**, **Di** oppure **Ogni**. Anche **Alla** è possibile, soprattutto nel Nord Italia. **Ogni** sottolinea che la passeggiata si ripete tutte le domeniche.
 8. **Venerdì**
 9. **prossima**
-10. **dal ... al**
+10. **dal** … **al** oppure **da** … **a**.
 11. **da**
 12. **fino a**
 13. **entro**
@@ -438,11 +459,11 @@ Completa le frasi senza guardare le soluzioni. In alcuni esercizi è possibile p
 | Inizio | da + giorno | **Da lunedì** studio di più. |
 | Limite | fino a + giorno | Resto **fino a venerdì**. |
 | Scadenza | entro + giorno | Consegno tutto **entro giovedì**. |
-| Intervallo preciso | da ... a ... | **Da lunedì a venerdì** sono fuori città. |
-| Routine settimanale | dal ... al ... | Lavoro **dal lunedì al venerdì**. |
-| Appuntamento con ora | giorno + alle + ora | **Martedì alle nove** ho una visita. |
+| Intervallo preciso | da … a … | Questa settimana sono fuori città **da lunedì a venerdì**. |
+| Orario abituale | dal … al … oppure da … a … | Lavoro **dal lunedì al venerdì**. |
+| Appuntamento con ora | giorno + indicazione dell'ora | Ci vediamo **martedì alle nove** o **mercoledì all'una**. |
 
-La differenza fondamentale da memorizzare è questa:
+Confronta ancora una volta le due frasi.
 
 > **Lunedì lavoro.** — Parlo di un lunedì preciso.
 >
