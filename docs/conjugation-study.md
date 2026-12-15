@@ -1,6 +1,33 @@
 # Studia le coniugazioni — S-CONJ-STUDY-01
 
-**Stato corrente (25 novembre 2026):** la selezione comprende più verbi e tempi;
+## S-CONJ-STUDY-02 — Progressi (15 dicembre 2026)
+
+La verifica registra al massimo gli ultimi cinque esiti non vuoti per verbo, tempo,
+polarità e persona effettiva. Per gerundio e participio passato la persona è nulla.
+L’imperativo ha due serie indipendenti di quattro persone. Azzera agisce sul verbo
+e sul tempo, comprese entrambe le polarità. Il ripristino globale riguarda solo
+i progressi delle coniugazioni, senza vincoli di selezione o filtro.
+
+«Già studiati» considera solo i verbi disponibili con almeno un esito nel filtro.
+Il livello usa il rapporto fra risposte corrette e risposte conservate, con
+«Pochi dati» prima di cinque risposte. In caso di parità si privilegia il campione
+più ampio, poi il nome del verbo. Le risposte vuote e Riprova non creano esiti.
+
+Per gli ospiti, il browser conserva una cronologia locale separata. Gli account
+non idonei possono studiare senza persistenza. Gli account verificati e approvati,
+inclusi gli amministratori per i propri progressi, usano il percorso privato
+`/api/studio/progressi`. Il server verifica le risposte sull’archivio pubblicato
+e salva solo sequenze di esiti. La funzione SQL riservata al servizio verifica
+di nuovo l’idoneità e blocca aggiornamenti concorrenti con una versione superata.
+Il salvataggio avviene in gruppi di massimo 16 verbi. Se si interrompe, i gruppi
+già salvati rimangono validi e l’interfaccia segnala l’esito incerto. La rimozione
+del profilo elimina i progressi. Non si aggiungono tentativi o voti agli esercizi.
+
+Prima di attivare la sincronizzazione, validare e installare, con autorizzazione
+separata, la migrazione `20261215000000_study_progress.sql`. La versione precedente
+dell’applicazione può ignorare la nuova tabella.
+
+**Stato precedente (25 novembre 2026)** la selezione comprende più verbi e tempi;
 la verifica e «Riprova» agiscono sull’intera sessione, con conteggi complessivi e
 indicatori per risposta. Il modal «Scegli verbi e tempi» conserva la selezione e
 protegge le risposte in corso con conferma esplicita. Questa è la successiva
@@ -24,7 +51,7 @@ compatibilità; la lettura nativa usa le proiezioni selettive certificate.
 
 Il lettore server verifica il gruppo, la visibilità pubblicata, la categoria coniugazioni e la revisione attiva. Legge soltanto metadati di quel verbo (e, quando richiesti, dei tempi selezionati), con paginazione. Richiede le chiavi dei soli ID così derivati tramite la funzione di sola lettura `get_attempt_grading_items`, già riservata al server. La funzione restituisce internamente anche campi non necessari allo studio: questi vengono scartati dalla validazione/proiezione e non raggiungono il browser. Prima di rispondere viene ricontrollato il puntatore corrente, anche per sessioni amministrative. Gli errori sono tradotti in messaggi italiani; le risposte HTTP hanno `Cache-Control: private, no-store`.
 
-È l’eccezione didattica intenzionale approvata in SPEC §5.4/§10.1/AC-09. Nessun permesso SQL, policy RLS, funzione di correzione, firma del tentativo, importazione, migrazione o dato pubblicato viene modificato. Le query dirette alle chiavi restano vietate agli utenti pubblici. Non vengono usati endpoint di tentativi, limiti con scritture di contatori, salvataggi o cronologia. La correzione dello studio riusa `normalizeAnswer` e resta interamente locale al componente.
+È l’eccezione didattica intenzionale approvata in SPEC §5.4/§10.1/AC-09. Il lettore pubblico e le regole di accesso alle soluzioni rimangono invariati. Le query dirette alle chiavi restano vietate agli utenti pubblici. Il lettore pubblico non scrive dati. La verifica immediata e la verifica indipendente sul server usano entrambe `normalizeAnswer`.
 
 ## Presentazione e limiti linguistici
 

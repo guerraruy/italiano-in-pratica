@@ -5,7 +5,11 @@ import { memo, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore
 import { compactStudyForms, studyAnswerStatus, type StudyData, type StudySlot, type StudyTable } from "@/lib/study/conjugations";
 import { studyIt as t } from "@/lib/strings/study-it";
 
+import { rankVerbs, slotKey, studyRows, verbStats, type ProgressSource } from "@/lib/study/progress";
+import { Indicator, ProgressBar, ProgressDialog, ProgressIcon, Reset, StudiedVerb, type Detail } from "./study-progress";
+import { useStudyProgress } from "./use-study-progress";
 import s from "./study-picker.module.css";
+import ps from "./study-progress.module.css";
 
 type Selection = { verbs: string[]; tenses: string[] };
 export type StudyGroup = { verb: string; tables: StudyTable[] };
@@ -72,7 +76,12 @@ function StudyResultIcon({ status }: { status: "correct" | "incorrect" | "empty"
 }
 
 /** Uncontrolled editing avoids rendering every answer row on each keystroke. */
-export const StudySession = memo(function StudySession({ groups, onDirty }: { groups: StudyGroup[]; onDirty?: (dirty: boolean) => void }) {
+export const StudySession = memo(function StudySession({ groups, onDirty, progress }: {
+  groups: StudyGroup[]; onDirty?: (dirty: boolean) => void;
+  progress?: ReturnType<typeof useStudyProgress> & { open: (detail: Detail) => void };
+}) {
+  const [compact, setCompact] = useState(false);
+  const submitted = useRef(false);
   const id = useId();
   const form = useRef<HTMLFormElement>(null);
   const verify = useRef<HTMLButtonElement>(null);
@@ -81,7 +90,9 @@ export const StudySession = memo(function StudySession({ groups, onDirty }: { gr
   const filledInputs = useRef(new Set<string>());
   const [answers, setAnswers] = useState<string[] | null>(null);
   const [generation, setGeneration] = useState(0);
-  const slots = groups.flatMap(group => group.tables.flatMap(table => table.slots));
+  const slots = useMemo(() => studyRows(groups), [groups]);
+  const hasResults = progress && slots.some(row => progress.history[slotKey(row)]);
+  const recorded = useMemo(() => verbStats(progress?.history ?? {}), [progress?.history]);
   const counts = { correct: 0, incorrect: 0, empty: 0 };
   answers?.forEach((answer, index) => counts[studyAnswerStatus(answer, slots[index].acceptedAnswers)]++);
   useEffect(() => {
@@ -91,8 +102,12 @@ export const StudySession = memo(function StudySession({ groups, onDirty }: { gr
   let position = 0;
   return <form ref={form} data-study-area onSubmit={event => {
     event.preventDefault();
+    if (submitted.current || progress?.busy || answers !== null) return;
+    submitted.current = true;
     dirty.current = true; onDirty?.(true);
-    setAnswers(Array.from(form.current?.querySelectorAll<HTMLInputElement>("[data-study-input]") ?? [], input => input.value));
+    const values = Array.from(form.current?.querySelectorAll<HTMLInputElement>("[data-study-input]") ?? [], input => input.value);
+    setAnswers(values);
+    progress?.verify(slots, values);
   }} onChange={event => {
     const input = event.target;
     if (!(input instanceof HTMLInputElement)) return;
@@ -100,22 +115,27 @@ export const StudySession = memo(function StudySession({ groups, onDirty }: { gr
     const hasAnswers = filledInputs.current.size > 0;
     if (dirty.current !== hasAnswers) { dirty.current = hasAnswers; onDirty?.(hasAnswers); }
   }}>
-    {groups.map(group => <section key={group.verb} aria-label={group.verb} className="min-w-0 border-t border-stone-300 py-4">
+    {hasResults && <ProgressBar compact={compact} setCompact={setCompact} open={progress.open} />}
+    {groups.map(group => <section key={group.verb} aria-label={group.verb} className={ps.panel}>
       <h2 className="text-xl font-bold text-primary-ink">{group.verb.toLocaleUpperCase("it-IT")}</h2>
       {group.tables.map(table => {
         const title = `${table.tense}${table.polarity ? ` — ${table.polarity === "affirmative" ? t.affirmative : t.negative}` : ""}`;
-        return <section key={`${table.tense}-${table.polarity ?? ""}`} aria-label={title} className="min-w-0 py-3">
-          <h3 className="font-semibold text-primary-ink">{title}</h3>
+        return <section key={`${table.tense}-${table.polarity ?? ""}`} aria-label={title} className="min-w-0">
+          <div className={ps.spread}><h3>{title}</h3>
+            {progress && table.polarity !== "negative" && recorded.get(group.verb)?.tenses.has(table.tense) &&
+              <Reset scope={{ verb: group.verb, tense: table.tense }} open={progress.open} busy={progress.busy} />}
+          </div>
           {table.tense === "participio passato" && <p className="mt-1 text-sm text-stone-600">{t.participle}</p>}
           {group.verb === "applaudire" && ["presente", "congiuntivo presente"].includes(table.tense) && <p className="text-sm">{t.applaudire}</p>}
           {group.verb === "volere" && table.tense === "imperativo" && <p className="text-sm">{t.volere}</p>}
-          <dl className="mt-2 space-y-1">{table.slots.map((slot, slotIndex) => {
+          <dl>{table.slots.map((slot, slotIndex) => {
             const index = position++;
+            const bits = progress?.history[slotKey(slots[index])];
             const value = answers?.[index] ?? "";
             const status = studyAnswerStatus(value, slot.acceptedAnswers);
             const person = slot.person ?? t.single;
             const inputId = `${id}-${index}`;
-            return <div key={`${slot.person ?? "single"}-${slotIndex}`} className="grid min-w-0 grid-cols-[6rem_minmax(0,1fr)] items-baseline gap-x-3 py-1">
+            return <div key={`${slot.person ?? "single"}-${slotIndex}`} className={ps.formrow}>
               <dt className="whitespace-nowrap text-stone-700">{answers ? person : <label htmlFor={inputId}>{person}</label>}</dt>
               <dd className="min-w-0">{!answers ? <input key={generation} id={inputId} aria-label={`${group.verb} · ${title} · ${person}`} data-study-input type="text" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={10000}
                 className="min-h-11 w-full min-w-0 rounded-md border border-stone-500 bg-white px-2 py-2 text-base"
@@ -129,6 +149,8 @@ export const StudySession = memo(function StudySession({ groups, onDirty }: { gr
                   <span className={status === "correct" ? "text-green-800" : "text-black"}><ExpectedForms verb={group.verb} table={table} slot={slot} /></span>
                   {status === "incorrect" && <> <span className="text-red-800">({value.trim()})</span></>}
                 </span>}</dd>
+              {bits && progress && <dd><Indicator bits={bits} title={group.verb + " · " + title + " · " + person}
+                compact={compact} open={progress.open} /></dd>}
             </div>;
           })}</dl>
         </section>;
@@ -140,8 +162,8 @@ export const StudySession = memo(function StudySession({ groups, onDirty }: { gr
       <span><StudyResultIcon status="empty" /><span className="sr-only">Vuote: </span>{counts.empty}</span>
       <span>Totale: {slots.length}</span>
     </>}</div>
-    {!answers ? <button ref={verify} type="submit" className="action-primary">{t.verify}</button> : <button ref={retry} type="button" className="action-secondary" onClick={event => {
-      event.preventDefault(); filledInputs.current.clear(); dirty.current = false; onDirty?.(false); setAnswers(null); setGeneration(value => value + 1);
+    {!answers ? <button ref={verify} disabled={progress?.busy} type="submit" className="action-primary">{t.verify}</button> : <button ref={retry} type="button" className="action-secondary" onClick={event => {
+      event.preventDefault(); submitted.current = false; filledInputs.current.clear(); dirty.current = false; onDirty?.(false); setAnswers(null); setGeneration(value => value + 1);
     }}>{t.retry}</button>}
   </form>;
 });
@@ -200,7 +222,14 @@ function PickerIcon({ icon }: { icon: keyof typeof paths }) {
   return <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round"><path d={paths[icon]} /></svg>;
 }
 
-export function ConjugationStudy() {
+export function ConjugationStudy({ source = "guest", owner }: { source?: ProgressSource; owner?: string }) {
+  const progress = useStudyProgress(source, owner);
+  const hasHistory = Object.keys(progress.history).length > 0;
+  const [detail, setDetail] = useState<Detail | null>(null);
+  const [studied, setStudied] = useState(false);
+  const [descending, setDescending] = useState(false);
+  const [filtered, setFiltered] = useState(false);
+  const [expanded, setExpanded] = useState("");
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const confirmation = useRef<HTMLDialogElement>(null);
@@ -302,14 +331,24 @@ export function ConjugationStudy() {
   }, [draft, verbs, reload, requestStudy]);
 
   function close() { dialog.current?.close(); setOpen(false); trigger.current?.focus(); }
-  const matches = useMemo(() => (verbs ?? []).filter(verb => (!selectedOnly || draft.verbs.includes(verb)) && verb.toLocaleLowerCase("it-IT").includes(query.trim().toLocaleLowerCase("it-IT"))), [verbs, draft.verbs, query, selectedOnly]);
+  const byTime = filtered && draft.tenses.length > 0;
+  const scores = useMemo(() => verbStats(progress.history, byTime ? draft.tenses : undefined), [progress.history, byTime, draft.tenses]);
+  const matches = useMemo(() => {
+    const searchTerm = query.trim().toLocaleLowerCase("it-IT");
+    const hits = (verbs ?? []).filter(verb => (!selectedOnly || draft.verbs.includes(verb)) && verb.toLocaleLowerCase("it-IT").includes(searchTerm));
+    return studied ? rankVerbs(hits, scores, descending) : hits;
+  }, [verbs, draft.verbs, query, selectedOnly, studied, descending, scores]);
   const ready = preview?.key === selectionKey(draft) && !loading && !error;
   const groups = ready ? preview.groups : [];
   const total = countForms(groups);
   const tenses = ordered([...Object.values(preview?.tenses ?? {}).flat(), ...draft.tenses]);
   const changed = !active || selectionKey(active.selection) !== selectionKey(draft);
   const warn = Boolean(active && dirty && changed);
-  const toggle = (key: keyof Selection, value: string) => { if (key === "verbs" && selectedOnly && draft.verbs.includes(value)) search.current?.focus(); setDraft(current => ({ ...current, [key]: current[key].includes(value) ? current[key].filter(item => item !== value) : [...current[key], value] })); };
+  const toggle = (key: keyof Selection, value: string) => {
+    if (key === "verbs" && selectedOnly && draft.verbs.includes(value)) search.current?.focus();
+    if (key === "tenses" && draft.tenses.length === 1 && draft.tenses[0] === value) setFiltered(false);
+    setDraft(current => ({ ...current, [key]: current[key].includes(value) ? current[key].filter(item => item !== value) : [...current[key], value] }));
+  };
   const compact = useSyncExternalStore(onWidthChange, isCompact, serverCompact);
   const [pane, setPane] = useState<keyof Selection>("verbs");
   const tenseTab = useRef<HTMLButtonElement>(null);
@@ -325,7 +364,7 @@ export function ConjugationStudy() {
   }) : [];
   const clearVerbs = <button type="button" className={s.link} disabled={!draft.verbs.length} aria-label="Deseleziona tutti"
     onClick={() => { setDraft(current => ({ ...current, verbs: [] })); search.current?.focus(); }}>
-    {compact ? "Azzera" : "Deseleziona tutti"}
+    {compact ? "Deseleziona" : "Deseleziona tutti"}
   </button>;
   const incomplete = !draft.verbs.length || !draft.tenses.length;
   function applySelection() {
@@ -337,21 +376,28 @@ export function ConjugationStudy() {
   function dismissConfirmation() {
     confirmation.current?.close(); setConfirming(false); applyButton.current?.focus();
   }
+  const feedback = <div aria-live="polite" className="text-sm text-slate-700">
+    {progress.busy ? "Aggiornamento delle statistiche…" : progress.warning || progress.notice}
+  </div>;
   return <div className="min-w-0 space-y-4">
     <div><h1 className="text-3xl font-bold text-primary-ink">{t.title}</h1><p className="mt-2">{t.intro}</p><p className="mt-2 text-sm text-stone-700">{t.scope}</p></div>
-    {active && <div className="min-w-0 rounded-lg border border-stone-200 p-3">
+    <div className={active ? ps.selection : undefined}>
+    {active && <div>
       <p className="font-semibold">{t.summary(active.selection.verbs.length, active.selection.tenses.length, countForms(active.groups))}</p>
       <p className="mt-1 break-words text-sm">{ordered(active.selection.verbs).join(", ")} · {ordered(active.selection.tenses).join(", ")}</p>
     </div>}
     <button ref={trigger} type="button" className="action-secondary" aria-haspopup="dialog" aria-expanded={open} onClick={() => {
+      setStudied(hasHistory); setDescending(false); setFiltered(false); setExpanded("");
       setPane("verbs"); setDraft(active?.selection ?? draft); setQuery(""); setSelectedOnly(false); applying.current = false; setOpen(true);
     }}>{active ? "Modifica selezione" : "Scegli verbi e tempi"}</button>
+    </div>
+    {!open && feedback}
     <dialog ref={dialog} aria-labelledby={`${id}-title`} aria-describedby={`${id}-help`}
       className={s.dialog}
       onCancel={event => { event.preventDefault(); close(); }} onKeyDown={event => {
         if (event.key === "Enter" && event.target instanceof HTMLInputElement) event.preventDefault();
         if (event.key !== "Tab") return;
-        const controls = Array.from(dialog.current?.querySelectorAll<HTMLElement>("button:not(:disabled), input:not(:disabled)") ?? []).filter(node => !node.closest("[hidden]"));
+        const controls = Array.from(dialog.current?.querySelectorAll<HTMLElement>("button:not(:disabled), input:not(:disabled), select:not(:disabled)") ?? []).filter(node => !node.closest("[hidden]"));
         const first = controls?.[0], last = controls?.[controls.length - 1];
         if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
         else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
@@ -366,18 +412,30 @@ export function ConjugationStudy() {
         <button ref={tenseTab} type="button" className={s.tab} aria-pressed={pane === "tenses"} onClick={() => setPane("tenses")}>Tempi <Counter count={draft.tenses.length} /></button>
       </div>}
       <div className={s.body}>
-        <section role="group" aria-label="Verbi" className={s.panel} hidden={compact && pane !== "verbs"}>
+        <section role="group" aria-label="Verbi" className={s.panel + " " + ps.picker} hidden={compact && pane !== "verbs"}>
           <div className={s.toolbar}>
             {!compact && <div className={s.bar}><h3>Verbi <Counter count={draft.verbs.length} /></h3>{clearVerbs}</div>}
+            <div className={ps.segment} role="group" aria-label="Elenco dei verbi">
+              <button type="button" aria-pressed={!studied} onClick={() => setStudied(false)}>Tutti ({verbs?.length ?? 0})</button>
+              <button type="button" aria-pressed={studied} onClick={() => setStudied(true)}><ProgressIcon name="clock" />Già studiati</button>
+            </div>
             <label className={s.search}>
               <PickerIcon icon="search" /><span className="sr-only">{t.search}</span>
               <input ref={search} type="search" placeholder={t.search} value={query} onChange={event => setQuery(event.target.value)} />
             </label>
+            {studied && <div className={ps.sort}>
+              <select aria-label="Ordina per percentuale di risposte corrette" value={descending ? "desc" : "asc"}
+                onChange={event => setDescending(event.target.value === "desc")}>
+                <option value="asc">Prima i più difficili</option><option value="desc">Prima i più facili</option>
+              </select>
+              <label><input type="checkbox" checked={byTime} disabled={!draft.tenses.length}
+                onChange={event => setFiltered(event.target.checked)} />Solo tempi selezionati</label>
+            </div>}
             {!!chips.length && <div className={s.chipRow} role="group" aria-label="Verbi selezionati">
               {chips.map(verb => <button key={verb} type="button" className={s.chip} aria-label={`Rimuovi ${verb}`}
                 onClick={() => { toggle("verbs", verb); search.current?.focus(); }}><span>{verb} ×</span></button>)}
               {draft.verbs.length > chips.length && <button type="button" className={s.more} aria-label="Mostra tutti i verbi selezionati"
-                onClick={() => { setSelectedOnly(true); setQuery(""); search.current?.focus(); }}><span>+{draft.verbs.length - chips.length}</span></button>}
+                onClick={() => { setStudied(false); setSelectedOnly(true); setQuery(""); search.current?.focus(); }}><span>+{draft.verbs.length - chips.length}</span></button>}
               {compact && clearVerbs}
             </div>}
             <div className={s.bar}>
@@ -387,25 +445,32 @@ export function ConjugationStudy() {
                   onChange={() => setDraft(current => ({ ...current, verbs: allMatched
                     ? current.verbs.filter(verb => !matchSet.has(verb))
                     : ordered([...current.verbs, ...matches]) }))} />
-                {query.trim() || selectedOnly ? "Risultati" : "Tutti"} ({matches.length})
+                {studied || query.trim() || selectedOnly ? "Risultati" : "Tutti"} ({matches.length})
               </label>
               <button type="button" className={s.link} aria-pressed={selectedOnly} onClick={() => setSelectedOnly(value => !value)}>
                 {selectedOnly && <span aria-hidden="true">✓</span>}Solo selezionati
               </button>
             </div>
           </div>
-          <div className={`${s.list} ${s.verbs}`} role="group" aria-label="Verbi disponibili" key={`${query}:${selectedOnly}`}>
-            {matches.map(verb => <label key={verb} className={s.row}>
+          <div className={[s.list, ps.results, studied ? "" : s.verbs].join(" ")} role="group" aria-label="Verbi disponibili" key={`${query}:${selectedOnly}:${studied}:${descending}:${byTime}`}>
+            {matches.map(verb => studied ? <StudiedVerb key={verb} verb={verb} score={scores.get(verb)!}
+              checked={selectedVerbs.has(verb)} toggle={() => toggle("verbs", verb)}
+              expanded={expanded === verb} expand={() => setExpanded(expanded === verb ? "" : verb)} open={setDetail} busy={progress.busy} />
+              : <label key={verb} className={s.row}>
               <input type="checkbox" checked={selectedVerbs.has(verb)} onChange={() => toggle("verbs", verb)} />{verb}
             </label>)}
-            {verbs && !error && !matches.length && <p role="status">{selectedOnly ? "Nessun verbo selezionato corrisponde alla ricerca." : t.noVerbs}</p>}
+            {verbs && !error && !matches.length && <p role="status">{studied && !hasHistory
+              ? progress.busy ? "Caricamento…" : "Non hai ancora verificato nessuna risposta. Scegli un verbo in «Tutti» per iniziare."
+              : selectedOnly ? "Nessun verbo selezionato corrisponde alla ricerca." : studied && byTime
+                ? "Nessun risultato per questi tempi. Prova a disattivare il filtro." : t.noVerbs}</p>}
           </div>
+          {studied && hasHistory && <div className={ps.tools}><Reset scope={null} open={setDetail} busy={progress.busy} /></div>}
         </section>
         <section role="group" aria-label={t.tenses} className={s.panel} hidden={compact && pane !== "tenses"}>
           <div className={`${s.toolbar} ${s.bar}`}>
             <h3>Tempi e modi {!compact && <Counter count={draft.tenses.length} />}</h3>
             <button type="button" className={s.link} disabled={!tenses.length}
-              onClick={() => setDraft(current => ({ ...current, tenses: allTenses ? [] : tenses }))}>
+              onClick={() => { if (allTenses) setFiltered(false); setDraft(current => ({ ...current, tenses: allTenses ? [] : tenses })); }}>
               {allTenses ? "Deseleziona tutti" : "Seleziona tutti"}
             </button>
           </div>
@@ -418,6 +483,7 @@ export function ConjugationStudy() {
       </div>
       <footer className={s.footer}>
         <div className={s.feedback} id={`${id}-feedback`}>
+          {open && feedback}
           {error ? <div role="alert">{error} <button type="button" className={s.link} onClick={() => {
             setPreviewError(""); setPreviewLoading(false); setReload(value => value + 1);
           }}>{t.retry}</button></div> : <div role="status" aria-atomic="true">
@@ -451,6 +517,16 @@ export function ConjugationStudy() {
       <p id={`${id}-confirm-help`} className="mt-3">Modificando i verbi o i tempi, perderai le risposte e i risultati della sessione corrente.</p>
       <div className="mt-5 flex flex-wrap gap-3"><button ref={cancelConfirmation} type="button" className="action-secondary grow" onClick={dismissConfirmation}>Annulla</button><button type="button" className="action-primary grow" onClick={applySelection}>Cambia selezione</button></div>
     </dialog>
-    {active && <StudySession key={selectionKey(active.selection)} groups={active.groups} onDirty={setDirty} />}
+    {active && <StudySession key={selectionKey(active.selection)} groups={active.groups} onDirty={setDirty}
+      progress={{ ...progress, open: setDetail }} />}
+    <p className="text-sm text-slate-600">{source === "guest"
+      ? "Gli ultimi cinque esiti per forma restano in questo browser. Il testo delle risposte non viene salvato."
+      : source === "account" ? "Gli ultimi cinque esiti per forma sono salvati nel tuo account. Il testo delle risposte non viene conservato."
+        : "I progressi restano solo in questa pagina. Per sincronizzarli serve un account verificato e approvato."}</p>
+    {hasHistory && <div className={ps.tools}><Reset scope={null} open={setDetail} busy={progress.busy} /></div>}
+    {detail && <ProgressDialog detail={detail} close={() => setDetail(null)} clear={scope => {
+      void progress.clear(scope);
+      requestAnimationFrame(() => { if (open) search.current?.focus(); else trigger.current?.focus(); });
+    }} />}
   </div>;
 }

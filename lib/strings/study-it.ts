@@ -2,7 +2,7 @@ export const studyIt = {
   summary: (verbs: number, tenses: number, forms: number) => `${verbs} ${verbs === 1 ? "verbo" : "verbi"} · ${tenses} ${tenses === 1 ? "tempo" : "tempi"} · ${forms} ${forms === 1 ? "forma" : "forme"}`,
   title: "Studia le coniugazioni",
   intro: "Scegli i verbi e i tempi da studiare. Scrivi le forme oppure lascia i campi vuoti per scoprirle.",
-  scope: "Le forme provengono dagli esercizi pubblicati: alcune alternative dipendono dal contesto e potrebbero non essere incluse. Non vengono salvate risposte o risultati.",
+  scope: "Le forme provengono dagli esercizi pubblicati: alcune alternative dipendono dal contesto e potrebbero non essere incluse. Le risposte vuote non contano nei progressi.",
   search: "Cerca un verbo", verb: "Verbo", choose: "Scegli un verbo", noVerbs: "Nessun verbo trovato.",
   tenses: "Tempi da studiare", load: "Studia i tempi selezionati", loading: "Caricamento delle coniugazioni…",
   chooseTense: "Seleziona almeno un tempo.", verify: "Verifica e mostra le risposte", retry: "Riprova",

@@ -6,6 +6,7 @@ export const abuseLimits = {
   login: [[30, 60], [120, 3600]],
   erase: [[10, 60], [30, 3600]],
   start: [[120, 60], [600, 600]],
+  study: [[120, 60], [600, 600]],
   submit: [[120, 60], [600, 600]],
   admin: [[60, 10]],
   adminUser: [[30, 10]],
@@ -13,4 +14,4 @@ export const abuseLimits = {
   attempt: [[12, 600]],
   user: [[60, 60], [300, 3600]],
 } as const;
-export type AbuseOperation = "signup" | "recovery" | "login" | "erase" | "start" | "submit" | "admin";
+export type AbuseOperation = "signup" | "recovery" | "login" | "erase" | "start" | "submit" | "study" | "admin";

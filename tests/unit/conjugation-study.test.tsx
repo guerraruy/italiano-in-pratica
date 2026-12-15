@@ -249,7 +249,9 @@ describe("multi-verb study selection", () => {
     } finally { vi.unstubAllGlobals(); }
   });
 
-  it("loads paged inventories completely and warns without truncating large selections", async () => {
+  // Keep the full accessibility query. In jsdom, checking visibility for all
+  // 306 textboxes can take several seconds beyond the React render itself.
+  it("loads paged inventories completely and warns without truncating large selections", { timeout: 20_000 }, async () => {
     const user = userEvent.setup();
     HTMLDialogElement.prototype.showModal = function () { this.setAttribute("open", ""); };
     HTMLDialogElement.prototype.close = function () { this.removeAttribute("open"); };
