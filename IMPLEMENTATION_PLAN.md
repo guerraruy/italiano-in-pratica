@@ -1,5 +1,12 @@
 # Italiano in Pratica — Implementation plan
 
+## S-OPS-01 — Monitor the production verb list (2026-12-29)
+
+- **Complete.** The owner approved three daily GitHub Actions checks with failure notifications and no paid services. The public study inventory from S-CONJ-STUDY-01 is live on the production release at `04a80bb`. This operational check supports FR-01/12 and AC-01/09 under SPEC §5.4. It does not exercise grading, sign-in or saved progress.
+- **Scope.** Run an anonymous GET for the published verb `andare` at 06:41, 14:41 and 22:41 Europe/Rome and on manual dispatch. Use a standard Linux runner with no checkout, token permissions, secrets, database writes or application release. Retry transient failures twice before failing the job. Deliver failures through native GitHub Actions notifications, subject to the schedule owner's account preferences.
+- **Validation.** `js-yaml .github/workflows/production-health.yml`, schedule and permission assertions, `bash -n` on the extracted step and `git diff --check` passed. The same step passed 11/11 local curl fixtures covering success, redirect, 503, invalid JSON, wrong/missing/malformed values, error payloads, multiple documents, timeout and recovery on the third attempt. A live GET passed on the first attempt. GitHub registered the workflow on main and the [manual run](https://github.com/guerraruy/italiano-in-pratica/actions/runs/52532288424) passed at `a45f0e3`. No deliberate outage or live failure email was generated.
+- **Operations.** Open [Production health](https://github.com/guerraruy/italiano-in-pratica/actions/workflows/production-health.yml) to inspect recent runs or retry manually. On failure check the public study selector and Supabase project status. The schedule can be delayed. GitHub can disable public repository schedules after 60 days without repository activity. Check that the workflow remains enabled after inactivity. Successful checks cannot guarantee continuous availability on the free tier. The separate weekly backup is unchanged.
+
 ## S-CONJ-STUDY-UX-03 — Conjugation correction cards (2026-12-15)
 
 - **Complete for implementation and focused validation.** The owner approved the revised full-conjugation design and subsequent release. S-CONJ-STUDY-02 and the global study session are complete. FR-02/05/13, AC-08/15/16. This decision replaces the historical reveal colors and parentheses in SPEC §5.4. No change to SPEC, scoring, progress storage, exercise data or the published-form exception.
