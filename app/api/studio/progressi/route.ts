@@ -3,7 +3,8 @@ import { getCurrentAccount, AuthorizationError } from "@/lib/auth/authorization"
 import { authError, authHeaders, readAuthBody, validAuthOrigin } from "@/lib/auth/http";
 import { RequestInputError, inputErrorResponse } from "@/lib/abuse/body";
 import { guardAbuse } from "@/lib/abuse/limits";
-import { accountProgress, actionSchema, canSync, studyOwner } from "@/lib/study/account-progress";
+import { accountProgress, actionSchema } from "@/lib/study/account-progress";
+import { canSync, studyOwner } from "@/lib/study/identity";
 import { StudyError } from "@/lib/study/read-conjugations";
 
 async function progress(request: NextRequest, write: boolean) {

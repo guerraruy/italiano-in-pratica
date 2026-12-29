@@ -7,5 +7,5 @@ export default function RegisterPage() {
     <p>{accountIt.optional}</p><LearnerSession register />
     <Link href="/privacy" className="action-secondary">Informativa sulla privacy</Link>
     <div className="flex flex-wrap gap-3"><Link href="/account/accedi" className="action-secondary">{accountIt.login}</Link>
-      <Link href="/catalogo" className="action-secondary">{accountIt.practice}</Link></div></section>;
+      <Link href="/esercizi" className="action-secondary">{accountIt.practice}</Link></div></section>;
 }

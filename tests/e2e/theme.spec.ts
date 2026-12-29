@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test("theme: responsive catalog, blue hover/focus, reduced motion and compact spacing", async ({ page }, info) => {
-  await page.goto("/");
+  await page.goto("/esercizi");
   const grid = page.locator(".category-list");
   const card = grid.locator(".category-row").first();
   await expect(card).toBeVisible();
@@ -56,7 +56,7 @@ test("theme: responsive catalog, blue hover/focus, reduced motion and compact sp
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Articoli");
   const redirect = await page.request.get("/catalogo", { maxRedirects: 0 });
   expect(redirect.status()).toBe(308);
-  expect(redirect.headers().location).toBe("/");
+  expect(redirect.headers().location).toBe("/esercizi");
 });
 
 test("theme: shared primary buttons, neutral secondary controls and blue form focus", async ({ page }, info) => {

@@ -137,3 +137,25 @@
   .page button, .icon, .lesson { transition: background-color 150ms, color 150ms; }
   .topic button > svg { transition: transform 150ms; }
 }
+
+.page .toolbar { margin-bottom: .75rem; }
+.progressBar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: .5rem; margin-bottom: 1rem; color: var(--muted); font-size: .9375rem;
+}
+.progressBar button {
+  display: inline-flex; gap: .5rem; align-items: center; justify-content: center;
+  font-weight: 600; color: #204dbc; background: white; border-radius: .75rem;
+  padding: .5rem .875rem; border: 1px solid #c9d4e4;
+}
+.progressBar button:hover, .progressBar button[aria-pressed=true] { border-color: #305bc2; background: #e8f1ff; }
+.warning { color: #98311e; margin-bottom: 1rem; }
+.count { font-variant-numeric: tabular-nums; min-width: 2.75rem; padding: .25rem .4rem; font-size: .9375rem; }
+.lesson { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; }
+.lesson > svg:last-child { grid-column: 4; }
+@media (width < 41rem), (53rem <= width < 63rem) {
+  .lesson { grid-template-columns: minmax(0,1fr) auto; gap: .4rem; }
+  .lesson > svg:first-child { display: none; }
+  .lesson > span[data-state] { grid-column: 1; justify-self: start; }
+  .lesson > svg:last-child { grid-column: 2; grid-row: 1 / 3; }
+}

@@ -16,10 +16,10 @@ export function HistoryFailure({error,title}:{error:unknown;title:string}) {
   return <section className="space-y-6"><h1 className="text-3xl font-bold text-primary-ink">{title}</h1>
     <p role="alert">{error instanceof AuthorizationError ? error.status===403 ? t.denied : error.message : error instanceof HistoryError ? error.message : t.unavailable}</p>
     <Link className="action-secondary" href="/account">{t.account}</Link> {!(error instanceof AuthorizationError) && <Link className="action-secondary" href="/account/attivita">{t.first}</Link>}
-    <Link className="action-secondary" href="/catalogo">{t.catalog}</Link></section>;
+    <Link className="action-secondary" href="/esercizi">{t.catalog}</Link></section>;
 }
 export function HistoryEmpty({progress=false,olderPage=false}:{progress?:boolean;olderPage?:boolean}) {
-  return <div className="space-y-4"><p>{progress?t.emptyProgress:olderPage?t.emptyPage:t.empty}</p><Link className="action-primary" href="/catalogo">{t.catalog}</Link></div>;
+  return <div className="space-y-4"><p>{progress?t.emptyProgress:olderPage?t.emptyPage:t.empty}</p><Link className="action-primary" href="/esercizi">{t.catalog}</Link></div>;
 }
 export function HistoryFamilyContext({ group }: { group: { title: string; family_title: string } }) {
   return hasGenericHistoryTitle(group) ? <p className="mt-2 text-stone-600">{t.currentFamily}: {group.family_title}</p> : null;

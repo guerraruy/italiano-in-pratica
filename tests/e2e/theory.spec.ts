@@ -51,3 +51,76 @@ test("theory: public discovery, safe Markdown, keyboard navigation and responsiv
     expect(await page.content()).not.toContain("Product and Technical Specification");
   }
 });
+
+test("theory: individual guest progress survives reload and is available from home", async ({ page }) => {
+  await page.goto("/teoria/teoria-fixture-start");
+  const check = page.getByRole("checkbox", { name: "Lezione studiata" });
+  await expect(check).toBeEnabled();
+  await expect(check).not.toBeChecked();
+  const review = page.getByRole("button", { name: /Da ripassare/ });
+  await review.press("Enter");
+  await expect(check).toBeChecked();
+  await page.reload();
+  await expect(review).toHaveAttribute("aria-pressed", "true");
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ripasso (1)" }).click();
+  const matches = page.getByRole("navigation", { name: "Lezioni di teoria" }).getByRole("link");
+  await expect(matches).toHaveCount(1);
+  await expect(matches).toHaveAccessibleDescription("Da ripassare");
+  await matches.click();
+  await page.getByRole("button", { name: "Rimuovi valutazione" }).click();
+  await expect(check).toBeChecked();
+  await check.uncheck();
+  await page.goto("/teoria");
+  await expect(page.getByRole("button", { name: "Ripasso (0)" })).toBeVisible();
+});
+
+test("theory: approved learners sync their own marks across sessions and isolate guest data", async ({ page, browser }, info) => {
+  test.skip(info.project.name !== "desktop-1280", "Account persistence is independent of viewport size.");
+  const { openAdminAuthFixture } = await import("../fixtures/admin-auth");
+  const fixture = await openAdminAuthFixture();
+  const origin = "http://127.0.0.1:3100";
+  const path = "/teoria/teoria-fixture-start";
+  const second = await browser.newContext({ baseURL: origin });
+  const login = async (client: typeof page.request, { email, password }: { email: string; password: string }) => {
+    const response = await client.post("/api/auth/learner-login", { headers: { origin }, data: { email, password } });
+    expect(response.status()).toBe(200);
+  };
+  try {
+    const a = await fixture.identity("student"), b = await fixture.identity("student");
+    const check = page.getByRole("checkbox", { name: "Lezione studiata" });
+    await page.goto(path);
+    await page.getByRole("button", { name: /^Acquisita/ }).click();
+    await expect(check).toBeChecked();
+    await login(page.request, a);
+    await page.reload();
+    await expect(check).toBeEnabled();
+    await expect(check).not.toBeChecked();
+    await page.getByRole("button", { name: /^Da consolidare/ }).click();
+    await expect(check).toBeChecked();
+    await login(second.request, b);
+    const other = await second.newPage();
+    await other.goto("/");
+    await expect(other.getByRole("button", { name: "Ripasso (0)" })).toBeVisible();
+    await second.clearCookies();
+    await login(second.request, a);
+    await other.reload();
+    await other.getByRole("button", { name: "Ripasso (1)" }).click();
+    const lesson = other.getByRole("link", { name: "Introduzione sintetica", exact: true });
+    await expect(lesson).toHaveAccessibleDescription("Da consolidare");
+    await lesson.click();
+    const remote = other.getByRole("checkbox", { name: "Lezione studiata" });
+    await expect(remote).toBeChecked();
+    await remote.click();
+    await expect(remote).not.toBeChecked();
+    await page.reload();
+    await expect(check).toBeEnabled();
+    await expect(check).not.toBeChecked();
+    await page.context().clearCookies();
+    await page.reload();
+    await expect(page.getByRole("button", { name: /^Acquisita/ })).toHaveAttribute("aria-pressed", "true");
+  } finally {
+    await second.close();
+    await fixture.close();
+  }
+});

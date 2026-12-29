@@ -125,7 +125,7 @@ export function SelectivePractice({ editionId, selective, categoryHref, studyLin
         const clear = () => { setPrepared(null); setError(''); };
         return <div className={!topicRevision && !started ? 'mx-auto -mt-7 max-w-4xl sm:-mt-10' : undefined}>
           {!started && <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3">
-            <Link className="inline-flex min-h-11 items-center gap-2 font-semibold text-primary-ink hover:underline" href={categoryHref ?? '/'}>
+            <Link className="inline-flex min-h-11 items-center gap-2 font-semibold text-primary-ink hover:underline" href={categoryHref ?? '/esercizi'}>
               <span className="text-xl" aria-hidden="true">←</span> Torna ai gruppi
             </Link>
             {studyLinks}

@@ -30,7 +30,7 @@ it("shows only the masked address and authorized destinations to an administrato
   expect(screen.getByText("u••••@example.com")).toBeVisible();
   expect(container.innerHTML).not.toContain("utente@example.com");
   expect(link("Amministrazione")).toHaveAttribute("href", "/admin");
-  expect(link("Continua a esercitarti")).toHaveAttribute("href", "/catalogo");
+  expect(link("Continua a esercitarti")).toHaveAttribute("href", "/esercizi");
   expect(link("Informativa sulla privacy")).toHaveAttribute("href", "/privacy");
   expect(link("Elimina il mio account")).toBeNull();
   expect(link("Le mie attività")).toBeNull();
@@ -58,7 +58,7 @@ it.each([
   await show("student", status, verified, confirmed);
   expect(screen.getByText(message)).toBeVisible();
   if (!verified || !confirmed) expect(screen.queryByText(accountIt.verified)).toBeNull();
-  expect(link("Continua a esercitarti")).toHaveAttribute("href", "/catalogo");
+  expect(link("Continua a esercitarti")).toHaveAttribute("href", "/esercizi");
   expect(link("Elimina il mio account")).toHaveAttribute("href", "/account/elimina");
   expect(link("Le mie attività")).toBeNull();
   expect(link("I miei progressi")).toBeNull();
@@ -73,7 +73,7 @@ it("redirects signed-out visitors and keeps a safe fallback on service failure",
   expect(screen.getByRole("alert")).toHaveTextContent(accountIt.unavailable);
   expect(container.innerHTML).not.toContain("PRIVATE");
   expect(screen.getByRole("button", { name: "Esci" })).toBeEnabled();
-  expect(link("Continua a esercitarti")).toHaveAttribute("href", "/catalogo");
+  expect(link("Continua a esercitarti")).toHaveAttribute("href", "/esercizi");
 });
 
 it("retains logout failure recovery, the pending state and the learner login destination", async () => {

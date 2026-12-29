@@ -31,7 +31,7 @@ export function Results({ attempt, result, busy, savingAgain = false, error, onR
     </> : <p role="alert" className="mt-4">{t.missingResults}</p>}
     <div className="mt-6 flex flex-col gap-3 sm:flex-row">
       <button type="button" className="action-primary" disabled={busy || !attempt} onClick={onRetry}>{busy && !savingAgain && <Spinner />}{busy && !savingAgain ? t.starting : t.retry}</button>
-      <Link className="action-secondary" href="/catalogo">{t.catalog}</Link>
+      <Link className="action-secondary" href="/esercizi">{t.catalog}</Link>
     </div>
     <span className="sr-only" role="status">{busy ? savingAgain ? t.saving : t.starting : ""}</span>
     {error && <p role="alert" className="mt-4 font-medium text-red-800">{error}</p>}

@@ -22,7 +22,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       <h1 className="text-3xl font-bold">{adminIt.title}</h1>
       <p role="alert">{error instanceof AuthorizationError && error.status === 403 ? adminIt.denied : adminIt.unavailable}</p>
       <AdminSession logout />
-      <Link href="/catalogo" className="action-secondary">{it.catalog.back}</Link>
+      <Link href="/esercizi" className="action-secondary">{it.catalog.back}</Link>
     </section>;
   }
   const query = await searchParams;

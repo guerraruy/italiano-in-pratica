@@ -135,7 +135,7 @@ test("category-display: continuous administration, secure editing and stable pub
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: info.outputPath("category-admin.png"), fullPage: true });
     await context.clearCookies();
-    await page.goto("/");
+    await page.goto("/esercizi");
     const link = page.getByRole("button", { name: /^Coniugazioni da praticare / });
     await expect(link).toHaveAttribute("aria-expanded", "false");
     await expect(link).not.toHaveAttribute("aria-describedby");
@@ -161,7 +161,7 @@ test("category-display: continuous administration, secure editing and stable pub
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Coniugazioni da praticare");
     await expect(firstGroup).toBeVisible();
     await page.goto("/catalogo/ripasso-sintetico/1"); await expect(page.getByRole("button", { name: "Inizia il test", exact: true })).toBeVisible();
-    const html = await (await page.request.get("/")).text();
+    const html = await (await page.request.get("/esercizi")).text();
     for (const key of ["accepted_answers", "correct_option_id", "import_fingerprint"]) expect(html).not.toContain(key);
   } finally {
     await fixture.db.query("update public.category_display_settings set title=$1,description=$2,updated_at=$3 where category_id='conjugation'", [original.title, original.description, original.updated_at]);

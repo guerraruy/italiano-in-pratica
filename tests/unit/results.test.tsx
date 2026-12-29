@@ -64,7 +64,7 @@ describe("results", () => {
     expect(screen.getAllByRole("button", { name: "Mostra spiegazione" })).toHaveLength(1);
     expect(screen.getByText("Il complemento oggetto richiede «lo».")).not.toBeVisible();
     expect(screen.queryByText("option-a")).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Torna al catalogo" })).toHaveAttribute("href", "/catalogo");
+    expect(screen.getByRole("link", { name: "Torna al catalogo" })).toHaveAttribute("href", "/esercizi");
   });
   it("fails gracefully with missing corrections instead of exposing IDs or editable answers", () => {
     show({ ...result, items: [] });

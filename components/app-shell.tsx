@@ -28,12 +28,12 @@ export function AppShell({ children, accountNavigation }: { children: ReactNode;
           </Link>
           <nav aria-label={it.navigation} className={styles.nav}>
             <div className={styles.primary}>
-              <NavigationLink href="/">{it.exercises}</NavigationLink>
+              <NavigationLink href="/teoria">{theoryIt.title}</NavigationLink>
               <NavigationLink href="/studia/coniugazioni" aria-label={studyIt.title}>
                 <span className={styles.full}>{studyIt.title}</span>
                 <span className={styles.short}>{it.conjugations}</span>
               </NavigationLink>
-              <NavigationLink href="/teoria">{theoryIt.title}</NavigationLink>
+              <NavigationLink href="/esercizi">{it.exercises}</NavigationLink>
             </div>
             <AccountMenu>
               {accountNavigation ?? <NavigationLink href="/admin" prefetch={false}>{adminIt.title}</NavigationLink>}

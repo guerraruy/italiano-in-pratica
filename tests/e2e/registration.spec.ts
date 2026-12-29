@@ -23,7 +23,7 @@ async function signIn(page: Page, identity: { email: string; password: string })
   await expect(page).toHaveURL("/account");
 }
 async function practice(page: Page) {
-  await page.goto("/"); await expect(page.getByRole("heading", { name: "Scegli un esercizio" })).toBeVisible();
+  await page.goto("/esercizi"); await expect(page.getByRole("heading", { name: "Scegli un esercizio" })).toBeVisible();
   await page.goto("/catalogo/ripasso-sintetico/1");
   const verbs = page.getByRole("group", { name: "Verbi", exact: true });
   await verbs.getByRole("checkbox", { name: "Tutti", exact: true }).uncheck();

@@ -90,7 +90,7 @@ test("security: actual public HTML, Flight, network, errors, static assets and c
   } finally { await positiveContext.close(); }
   const stop = collectResponses(page);
   let explicitHtml = 0, explicitFlight = 0;
-  for (const path of ["/", "/privacy", "/catalogo/categorie/grammar%3Aarticoli", `/catalogo/${f.slug}/1`]) {
+  for (const path of ["/", "/esercizi", "/privacy", "/catalogo/categorie/grammar%3Aarticoli", `/catalogo/${f.slug}/1`]) {
     await page.goto(path); await expect(page.getByRole("main")).toBeVisible();
     await page.waitForLoadState("networkidle");
     clean(await privateResponse(await page.request.get(path))); explicitHtml++;

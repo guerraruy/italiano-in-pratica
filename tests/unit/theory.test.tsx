@@ -198,8 +198,8 @@ describe("hierarchical theory navigation", () => {
         { slug: "seconda", title: "Seconda", folders: ["verbi", "tempi"], markdown: "" },
         { slug: "terza", title: "Terza", folders: ["verbi"], markdown: "" },
       ]} />);
-      expect(screen.getByRole("button", { name: "Lessico, 1 lezione" })).toHaveAttribute("aria-pressed", "true");
-      const verbs = screen.getByRole("button", { name: "Verbi, 2 lezioni" });
+      expect(screen.getByRole("button", { name: "Lessico, 1 lezione, 0 studiate" })).toHaveAttribute("aria-pressed", "true");
+      const verbs = screen.getByRole("button", { name: "Verbi, 2 lezioni, 0 studiate" });
       verbs.focus();
       await user.keyboard("{Enter}");
       expect(verbs).toHaveFocus();

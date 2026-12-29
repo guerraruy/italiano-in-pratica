@@ -16,7 +16,7 @@ async function chooseVersion(page: Page, category: string, version: number, stor
     await expect(page.locator("main h1")).toHaveText(category);
   } else {
     await page.getByRole("button", { name: `${category} 2 gruppi`, exact: true }).click();
-    await expect(page).toHaveURL("/");
+    await expect(page).toHaveURL("/esercizi");
   }
   const link = page.locator(`main a[href="/catalogo/${category === "Articoli" ? "articoli" : category === "Coniugazione dei verbi" ? "ripasso-sintetico" : "pronomi"}/${version}"]`);
   await expect(link).toContainText(`${stored} domande disponibili`);

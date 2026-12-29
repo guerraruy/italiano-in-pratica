@@ -14,6 +14,7 @@ export default function PrivacyPage() {
       <section className="space-y-3" aria-labelledby="account">
         <h2 id="account" className="text-xl font-bold">Esercizi e account.</h2>
         <p>Puoi consultare i contenuti, svolgere esercizi e vedere le correzioni senza creare un account. Un cookie tecnico di sessione permette di completare il tentativo, che ha una validità di due ore. Il servizio non conserva una cronologia permanente degli ospiti. Se richiedi un account, usiamo il tuo indirizzo email, le credenziali gestite da Supabase Auth, lo stato dell’account e le relative date per verificare l’indirizzo, consentire l’accesso e gestire l’approvazione manuale. Agli studenti verificati e approvati il servizio permette di ritrovare i risultati, le risposte e i progressi sui diversi dispositivi. L’account e la cronologia sono facoltativi. L’indirizzo email e una password sono necessari per usare queste funzioni.</p>
+        <p>In «Teoria» puoi segnare le lezioni studiate e indicare quanto le conosci. Aprire una lezione non modifica i progressi. Senza accesso, le scelte restano nel profilo del browser, visibili anche a chi lo condivide. Con un account verificato e approvato vengono salvate separatamente nel tuo account fino alla rimozione della spunta o alla cancellazione dell’account. Puoi anche rimuovere soltanto la valutazione.</p>
         <p>In «Studia le coniugazioni» conserviamo solo gli ultimi cinque esiti per forma. Senza accesso, i progressi restano nel browser e sono visibili a chi usa lo stesso profilo del browser. Con un account verificato e approvato vengono salvati separatamente nel tuo account. In questo caso il server verifica le risposte senza conservarne il testo. Puoi azzerare le statistiche di un verbo e di un tempo o tutte quelle delle coniugazioni. I dati del browser restano separati da quelli dell’account.</p>
       </section>
       <section className="space-y-3" aria-labelledby="finalita">
@@ -36,7 +37,7 @@ export default function PrivacyPage() {
         <h2 id="diritti" className="text-xl font-bold">Cancellazione e diritti.</h2>
         <p>Da <em>Il mio account</em> puoi chiedere la cancellazione del tuo account studente confermando la tua identità. Il servizio elimina l’identità di accesso, il profilo, i tentativi, le risposte salvate e gli eventi di approvazione che ti riguardano. Puoi contattare il titolare se non riesci ad accedere o a completare la procedura. I dati già presenti nei log dei fornitori, nelle copie di sicurezza o nelle email ricevute seguono i rispettivi tempi di conservazione. Puoi chiedere accesso, rettifica, cancellazione e limitazione del trattamento, opporti al trattamento basato sul legittimo interesse e chiedere la portabilità quando applicabile. Puoi presentare un reclamo al Garante per la protezione dei dati personali o a un’altra autorità di controllo competente.</p>
       </section>
-      <Link href="/" className="action-secondary">Torna agli esercizi</Link>
+      <Link href="/esercizi" className="action-secondary">Torna agli esercizi</Link>
     </article>
   );
 }

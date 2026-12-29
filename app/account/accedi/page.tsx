@@ -8,5 +8,5 @@ export default async function LearnerLoginPage({ searchParams }: { searchParams:
     {(await searchParams).password === "aggiornata" && <p role="status">{recoveryIt.success}</p>}
     <p>{accountIt.optional}</p><LearnerSession />
     <div className="flex flex-wrap gap-3"><Link href="/registrati" className="action-secondary">{accountIt.register}</Link>
-      <Link href="/catalogo" className="action-secondary">{accountIt.practice}</Link></div></section>;
+      <Link href="/esercizi" className="action-secondary">{accountIt.practice}</Link></div></section>;
 }

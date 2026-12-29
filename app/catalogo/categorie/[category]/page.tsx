@@ -15,7 +15,7 @@ export default async function CategoryPage({ params, searchParams }: { params: P
   const page=await categoryPage(id,cursor);
   if(!page.quizzes.length)notFound();
   return <>
-    <Link className="action-secondary mb-8" href="/catalogo">{it.catalog.back}</Link>
+    <Link className="action-secondary mb-8" href="/esercizi">{it.catalog.back}</Link>
     <h1 className="text-4xl font-semibold text-primary-ink">{categoryDisplay(id, await getPublicCategorySettings()).title}</h1>
     <CategoryVersions quizzes={page.quizzes} />
     {page.next&&<Link className="action-secondary mt-4" href={`?cursor=${encodeURIComponent(page.next)}`}>Altri gruppi</Link>}

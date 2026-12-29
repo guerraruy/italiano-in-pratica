@@ -1,4 +1,5 @@
 import "server-only";
+import { canSync } from "./identity";
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { getCurrentAccount } from "@/lib/auth/authorization";
@@ -22,14 +23,8 @@ export const actionSchema = z.strictObject({
   ]),
 });
 type Account = NonNullable<Awaited<ReturnType<typeof getCurrentAccount>>>;
-export function canSync(account: Account) {
-  return account.status.email_verified && !!account.user.email_confirmed_at && account.status.approval_status === "approved";
-}
 const token = (owner: string, version: string | null) =>
   createHash("sha256").update(JSON.stringify(["study-v1", owner, version])).digest("hex");
-
-// Pin an open page to its original account even if another tab changes cookies.
-export const studyOwner = (id: string) => createHash("sha256").update("study-page:" + id).digest("hex");
 
 async function access(account: Account, expected: string | null, replacement: Progress | null) {
   if (!canSync(account)) throw new StudyError(undefined, 403);

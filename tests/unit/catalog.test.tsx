@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { Catalog, CategoryVersions, QuizDescription } from "@/components/catalog";
 import { catalogCategories, categoryHref, decodeCategoryParam, type CatalogQuiz } from "@/lib/catalog/catalog";
-import HomePage from "@/app/page";
+import ExercisesPage from "@/app/esercizi/page";
 import CatalogPage from "@/app/catalogo/page";
 import { getCatalog } from "@/lib/catalog/queries";
 import { categoryPage, catalogCategoryPage } from "@/lib/catalog/pages";
@@ -16,9 +16,9 @@ const quiz: CatalogQuiz = { slug: "ripasso", title: "Coniugazione dei verbi", de
   { number: 2, title: "Versione 2", questionCount: 40, categories: [] },
 ] };
 describe("category-first catalog", () => {
-  it("renders the root from the existing server catalog data without an intermediate action", async () => {
+  it("renders the exercise index from the existing server catalog data without an intermediate action", async () => {
     vi.mocked(categoryPage).mockResolvedValueOnce({ quizzes: [quiz], next: null });
-    render(await HomePage({}));
+    render(await ExercisesPage({}));
     expect(categoryPage).toHaveBeenCalledExactlyOnceWith();
     expect(catalogCategoryPage).not.toHaveBeenCalled();
     expect(getCatalog).not.toHaveBeenCalled();
@@ -47,7 +47,7 @@ describe("category-first catalog", () => {
     const partial = { quizzes: [{ ...quiz, editions: [quiz.editions[0]] }], next: "next" };
     vi.mocked(categoryPage).mockResolvedValueOnce(partial).mockResolvedValueOnce(partial);
     vi.mocked(catalogCategoryPage).mockResolvedValueOnce({ ids: ["conjugation", "pronouns"], next: "page2" });
-    render(await HomePage({}));
+    render(await ExercisesPage({}));
     const row = screen.getByRole("button", { name: "Coniugazione dei verbi Vedi gruppi" });
     expect(screen.getByRole("link", { name: "Altre categorie" })).toHaveAttribute("href", "?cursor=page2");
     expect(screen.queryByText("2 argomenti")).not.toBeInTheDocument();
@@ -60,7 +60,7 @@ describe("category-first catalog", () => {
   it("recovers from a failed lookup without losing the category cursor", async () => {
     vi.mocked(catalogCategoryPage).mockResolvedValueOnce({ ids: ["conjugation"], next: null });
     vi.mocked(categoryPage).mockRejectedValueOnce(Error("private")).mockResolvedValueOnce({ quizzes: [quiz], next: null });
-    render(await HomePage({ searchParams: Promise.resolve({ cursor: "second" }) }));
+    render(await ExercisesPage({ searchParams: Promise.resolve({ cursor: "second" }) }));
     expect(catalogCategoryPage).toHaveBeenCalledWith("second");
     expect(categoryPage).not.toHaveBeenCalled();
     const row = screen.getByRole("button");
@@ -71,21 +71,21 @@ describe("category-first catalog", () => {
     fireEvent.click(row);
     expect(await screen.findByRole("link", { name: /Gruppo 2/ })).toHaveAttribute("href", "/catalogo/ripasso/2");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Prima pagina" })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: "Prima pagina" })).toHaveAttribute("href", "/esercizi");
   });
   it("keeps the catalog empty state at the root", async () => {
     vi.mocked(categoryPage).mockResolvedValueOnce({ quizzes: [], next: null });
-    render(await HomePage({}));
+    render(await ExercisesPage({}));
     expect(screen.getByRole("status")).toHaveTextContent("Non ci sono ancora test pubblicati.");
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
   it("lets catalog failures reach the shared route error boundary", async () => {
     vi.mocked(categoryPage).mockRejectedValueOnce(new Error("Non è stato possibile caricare la pagina."));
-    await expect(HomePage({})).rejects.toThrow("Non è stato possibile caricare la pagina.");
+    await expect(ExercisesPage({})).rejects.toThrow("Non è stato possibile caricare la pagina.");
   });
   it("permanently redirects the legacy catalog index without another data read", () => {
     expect(() => CatalogPage()).toThrow("redirect");
-    expect(permanentRedirect).toHaveBeenCalledExactlyOnceWith("/");
+    expect(permanentRedirect).toHaveBeenCalledExactlyOnceWith("/esercizi");
     expect(getCatalog).not.toHaveBeenCalled();
   });
   it.each(["conjugation", "pronouns", "grammar:articoli", "grammar:preposizioni semplici", "grammar:percentuale%3A", "grammar:100%", "grammar:perché"])("encodes and decodes the exact category identity once: %s", (id) => {

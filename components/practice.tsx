@@ -18,7 +18,7 @@ import type { AttemptFilters, PracticeSubject, PublicAttempt } from "@/lib/attem
 import type { AttemptResult } from "@/lib/attempts/result";
 import { practiceIt as t } from "@/lib/strings/practice-it";
 
-export function Practice({ editionId, subject, categoryHref = "/", children, prepared, inlineStart, onStarted, onStartBusyChange }: { editionId: string; subject: PracticeSubject | null; categoryHref?: string; children?: ReactNode; inlineStart?: boolean; prepared?: { filters: AttemptFilters; count: number; size: AttemptSize; revision?: string }; onStarted?: () => void; onStartBusyChange?: (busy: boolean) => void }) {
+export function Practice({ editionId, subject, categoryHref = "/esercizi", children, prepared, inlineStart, onStarted, onStartBusyChange }: { editionId: string; subject: PracticeSubject | null; categoryHref?: string; children?: ReactNode; inlineStart?: boolean; prepared?: { filters: AttemptFilters; count: number; size: AttemptSize; revision?: string }; onStarted?: () => void; onStartBusyChange?: (busy: boolean) => void }) {
   const [selection, setSelection] = useState<PracticeSelection>(() => practiceDefaults(subject));
   const configuration = prepared ? { filters: prepared.filters, count: prepared.count, combinationSizes: [] } : practiceConfiguration(subject, selection);
   const independent = subject?.independentSize === true;

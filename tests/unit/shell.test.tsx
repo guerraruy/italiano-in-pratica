@@ -20,9 +20,9 @@ describe("Italian application shell", () => {
     expect(within(header).getAllByRole("link")).toHaveLength(5);
     const navigation = screen.getByRole("navigation");
     expect(within(navigation).getAllByRole("link")).toHaveLength(4);
-    const labels = ["Esercizi", "Studia le coniugazioni", "Teoria", "Amministrazione"];
+    const labels = ["Teoria", "Studia le coniugazioni", "Esercizi", "Amministrazione"];
     within(navigation).getAllByRole("link").forEach((link, index) => expect(link).toHaveAccessibleName(labels[index]));
-    expect(within(navigation).getByRole("link", { name: "Esercizi" })).toHaveAttribute("href", "/");
+    expect(within(navigation).getByRole("link", { name: "Esercizi" })).toHaveAttribute("href", "/esercizi");
     expect(within(navigation).getByRole("link", { name: "Teoria" })).toHaveAttribute("href", "/teoria");
     expect(within(navigation).getByRole("link", { name: "Amministrazione" })).toHaveAttribute("href", "/admin");
     expect(within(header).queryByRole("link", { name: "Pagina iniziale" })).not.toBeInTheDocument();
@@ -56,7 +56,7 @@ describe("Italian application shell", () => {
   });
 
   it.each([
-    ["/", "Esercizi"], ["/catalogo/categorie/conjugation", "Esercizi"],
+    ["/", "Teoria"], ["/teoria", "Teoria"], ["/esercizi", "Esercizi"], ["/catalogo/categorie/conjugation", "Esercizi"],
     ["/studia/coniugazioni", "Studia le coniugazioni"], ["/teoria/argomento", "Teoria"],
     ["/admin", "Amministrazione"], ["/privacy", null],
   ])("marks only the matching navigation on %s", (pathname, label) => {

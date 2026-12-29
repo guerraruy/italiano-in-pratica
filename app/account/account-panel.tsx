@@ -50,7 +50,7 @@ function Action({ href, icon, title, description, primary = false }: {
   href: string; icon: keyof typeof icons; title: string; description: string; primary?: boolean;
 }) {
   const id = "account-" + icon;
-  return <Link href={href} prefetch={href === "/catalogo" ? undefined : false}
+  return <Link href={href} prefetch={href === "/esercizi" ? undefined : false}
     aria-labelledby={id} aria-describedby={id + "-detail"}
     className="flex min-h-11 items-center gap-3 rounded-xl px-2.5 py-4 text-slate-800 hover:bg-primary-soft focus-visible:bg-primary-soft sm:gap-4 sm:px-3 sm:py-5">
     <span className={`grid size-10 shrink-0 place-items-center rounded-xl sm:size-12 ${primary ? "bg-primary text-white" : "bg-primary-soft text-primary-ink"}`}>
@@ -65,7 +65,7 @@ function Action({ href, icon, title, description, primary = false }: {
 }
 
 export function PracticeLink({ primary = true }: { primary?: boolean }) {
-  return <Action primary={primary} href="/catalogo" icon="book" title={t.practice} description={t.overview.catalog} />;
+  return <Action primary={primary} href="/esercizi" icon="book" title={t.practice} description={t.overview.catalog} />;
 }
 
 export function AccountPanel({ role, state, maskedEmail }: {

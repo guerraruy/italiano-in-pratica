@@ -9,6 +9,6 @@ export default function LoginPage() {
     <h1 className="text-3xl font-bold text-primary-ink">{adminIt.login}</h1>
     <p>{adminIt.introduction}</p>
     <AdminSession />
-    <Link href="/catalogo" className="action-secondary">{it.catalog.back}</Link>
+    <Link href="/esercizi" className="action-secondary">{it.catalog.back}</Link>
   </section>;
 }

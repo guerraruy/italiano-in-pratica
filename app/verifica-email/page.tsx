@@ -7,5 +7,5 @@ export default async function VerifyPage({ searchParams }: { searchParams: Promi
     <p role={failed ? "alert" : "status"}>{failed ? accountIt.invalidLink : accountIt.instructions}</p>
     <div className="flex flex-wrap gap-3"><Link href="/account/accedi" className="action-secondary">{accountIt.login}</Link>
       <Link href="/registrati" className="action-secondary">{accountIt.register}</Link>
-      <Link href="/catalogo" className="action-secondary">{accountIt.practice}</Link></div></section>;
+      <Link href="/esercizi" className="action-secondary">{accountIt.practice}</Link></div></section>;
 }

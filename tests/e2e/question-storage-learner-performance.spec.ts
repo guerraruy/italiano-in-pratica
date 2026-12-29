@@ -74,7 +74,7 @@ test("serial percentiles, handler RSS, bounded writer overlap and one shaped lea
     const result = JSON.parse((await read(r)).toString());
     expect(result).toMatchObject({ total: 6, attempted: 6, correct: 6, percentage: 100 });
   };
-  const catalog = async (c: APIRequestContext) => { const body = await read(await c.get("/")); expect(body.toString()).toContain("Coniugazioni verbali"); };
+  const catalog = async (c: APIRequestContext) => { const body = await read(await c.get("/esercizi")); expect(body.toString()).toContain("Coniugazioni verbali"); };
   const prepare = async (c: APIRequestContext) => {
     const r = await c.post("/api/practice/prepare", { data: { editionId: group, filters } });
     expect(JSON.parse((await read(r, 200, true)).toString()).selectedCount).toBe(6);
@@ -206,7 +206,7 @@ test("serial percentiles, handler RSS, bounded writer overlap and one shaped lea
     cdp.on("Network.loadingFinished", e => { const r = requests.get(e.requestId); if (r) { r.completedMs = (e.timestamp - r.started) * 1000; r.wireBytes = e.encodedDataLength; } });
     cdp.on("Network.loadingFailed", e => { const r = requests.get(e.requestId); if (r) r.failure = e.canceled ? "cancelled" : "failed"; });
     const usable: Record<string, number> = {};
-    let began = performance.now(); await page.goto("/"); await expect(page.getByRole("button", { name: /^Coniugazioni verbali / })).toBeVisible(); usable.catalogMs = performance.now() - began;
+    let began = performance.now(); await page.goto("/esercizi"); await expect(page.getByRole("button", { name: /^Coniugazioni verbali / })).toBeVisible(); usable.catalogMs = performance.now() - began;
     await page.getByRole("button", { name: /^Coniugazioni verbali / }).click();
     began = performance.now(); await page.locator('a[href="/catalogo/ripasso-sintetico/1"]').click();
     await expect(page.getByRole("button", { name: "Inizia il test", exact: true })).toBeEnabled(); usable.preparationMs = performance.now() - began;

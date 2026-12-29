@@ -13,7 +13,7 @@ async function layout(page: Page) {
 test("catalog: anonymous category → version → preparation without repeated subject selection", async ({ page }, info) => {
   const payloads: Promise<string>[] = [];
   page.on("response", (response) => { if (/html|x-component|javascript|json/.test(response.headers()["content-type"] ?? "")) payloads.push(response.text().catch(() => "")); });
-  await page.goto("/");
+  await page.goto("/esercizi");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Scegli un esercizio");
   await expect(page.locator("html")).toHaveAttribute("lang", "it");
   await expect(page.locator("main select")).toHaveCount(0);
@@ -21,7 +21,7 @@ test("catalog: anonymous category → version → preparation without repeated s
   await expect(page.getByRole("link", { name: "Articoli Prepara il test", exact: true })).toBeVisible();
   await layout(page); await page.screenshot({ path: info.outputPath("catalog.png"), fullPage: true });
   await page.getByRole("button", { name: /^Coniugazioni verbali / }).click();
-  await expect(page).toHaveURL("/");
+  await expect(page).toHaveURL("/esercizi");
   const toggle = page.getByRole("button", { name: "Coniugazioni verbali 2 gruppi" });
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
   await toggle.focus();
@@ -51,11 +51,11 @@ test("catalog: anonymous category → version → preparation without repeated s
 test("catalog: categories scope versions, preserve direct links and handle invalid destinations", async ({ page }) => {
   const redirect = await page.request.get("/catalogo", { maxRedirects: 0 });
   expect(redirect.status()).toBe(308);
-  expect(redirect.headers().location).toBe("/");
+  expect(redirect.headers().location).toBe("/esercizi");
   await page.goto("/catalogo");
-  await expect(page).toHaveURL("/");
+  await expect(page).toHaveURL("/esercizi");
   await page.getByRole("button", { name: /^Pronomi diretti e indiretti / }).click();
-  await expect(page).toHaveURL("/");
+  await expect(page).toHaveURL("/esercizi");
   await expect(page.locator("main a[href*='/pronomi/']")).toHaveCount(2);
   for (const link of await page.locator("main a[href*='/pronomi/']").all()) expect(await link.getAttribute("href")).toMatch(/^\/catalogo\/pronomi\/[12]$/);
   await page.getByRole("link", { name: /^Pronomi · Gruppo 1.*32 domande/ }).click();
@@ -64,7 +64,7 @@ test("catalog: categories scope versions, preserve direct links and handle inval
   await pronouns.getByRole("checkbox", { name: "Tutti", exact: true }).uncheck();
   await expect(pronouns.getByRole("checkbox")).toHaveCount(5);
   await expect(page.getByLabel("Verbo", { exact: true })).toHaveCount(0);
-  await page.goto("/");
+  await page.goto("/esercizi");
   await page.getByRole("link", { name: "Articoli Prepara il test" }).click();
   await expect(page).toHaveURL("/catalogo/articoli/1");
   await expect(page.locator("main select")).toHaveCount(0);

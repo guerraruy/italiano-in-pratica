@@ -1,4 +1,5 @@
 import "server-only";
+import { validTheorySlug } from "./progress";
 import { open, readdir } from "node:fs/promises";
 import { constants } from "node:fs";
 import path from "node:path";
@@ -8,7 +9,7 @@ import remarkGfm from "remark-gfm";
 import { localQuotaMode } from "@/lib/abuse/identity";
 
 export type Lesson = { slug: string; title: string; summary?: string; level?: string; markdown: string; folders?: string[] };
-export const validTheorySlug = (slug: string) => slug.length <= 120 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug);
+export { validTheorySlug } from "./progress";
 // A fixed fixture folder is available only to the fully guarded disposable harness.
 // No environment value or route parameter can select an arbitrary filesystem root.
 export function theoryDirectory() {
