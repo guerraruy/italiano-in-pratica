@@ -1,0 +1,45 @@
+name: Italiano in Pratica production health
+
+on:
+  schedule:
+    - cron: '41 6,14,22 * * *'
+      timezone: Europe/Rome
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  verb-list:
+    if: github.repository == 'guerraruy/italiano-in-pratica' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Check the published verb list
+        shell: bash
+        run: |
+          set -euo pipefail
+          url='https://italiano.ruyguerra.dev/api/studio/coniugazioni/verbi?prefix=andare'
+          body="$RUNNER_TEMP/verb-list.json"
+          # The home page may return 200 even when the database is unavailable.
+          for attempt in 1 2 3; do
+            if ! status=$(curl --silent --show-error --connect-timeout 5 --max-time 15 \
+              --max-filesize 16384 --header 'Accept: application/json' \
+              --output "$body" --write-out '%{http_code}' "$url"); then
+              reason="Connection or transfer failed"
+            elif [[ "$status" != 200 ]]; then
+              reason="HTTP $status"
+            elif jq --exit-status --slurp '
+              length == 1 and (.[0] |
+                type == "object" and (has("error") | not) and
+                (.values | type == "array" and all(.[]; type == "string") and index("andare") != null)
+              )' "$body" >/dev/null 2>&1; then
+              echo "The published verb list contains andare (attempt $attempt)."
+              exit 0
+            else
+              reason="Invalid JSON or missing published verb"
+            fi
+            echo "Attempt $attempt of 3 failed. $reason."
+            if (( attempt < 3 )); then sleep 10; fi
+          done
+          echo "::error title=Italiano in Pratica unavailable::The production verb lookup failed three times. $reason. Check the live study page and Supabase project status."
+          exit 1
